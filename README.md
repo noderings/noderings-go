@@ -151,7 +151,9 @@ NodeRings staff-only enforcement endpoints.
 [Ansible](https://github.com/noderings/ansible-collection-noderings) ·
 [external-dns webhook](https://github.com/noderings/external-dns-noderings-webhook) ·
 [cert-manager webhook](https://github.com/noderings/cert-manager-webhook-noderings) ·
-[Prometheus service discovery](https://github.com/noderings/prometheus-noderings-sd)
+[Prometheus service discovery](https://github.com/noderings/prometheus-noderings-sd) ·
+[Python SDK](https://github.com/noderings/noderings-python) ·
+[JavaScript/TypeScript SDK](https://github.com/noderings/noderings-js)
 
 ## License
 
