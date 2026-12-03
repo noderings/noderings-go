@@ -10,7 +10,7 @@
 The official Go SDK for the [NodeRings](https://noderings.com) API. It covers the whole public
 API: virtual machines, DNS, firewalls, snapshots and backups, game servers, IP address
 management, the marketplace, billing, access control, support tickets, and the provider side
-for hosts who sell on NodeRings. That is 485 operations in 69 services, all typed.
+for hosts who sell on NodeRings. That is 532 operations in 74 services, all typed.
 
 ```sh
 go get github.com/noderings/noderings-go
@@ -84,7 +84,8 @@ the [API description](https://api.noderings.com/v1/openapi.json).
 |---|---|
 | Compute | `VirtualMachine` (create, start, stop, restart, reinstall, delete, tags, firewall, backups, extra IPs, console), `Snapshot`, `Backup`, `VMTemplate`, `CloudInitUserData`, `CloudInitTemplate`, `InstantApp`, `Metadata` (distro catalog) |
 | Game servers | `GameServer` (46 operations: lifecycle, files, databases, backups, schedules, allocations), `GameServerTemplate` |
-| DNS | `DNSZone`, `DNSRecord`, `DNSSEC`, `Domain` |
+| DNS | `DNSZone`, `DNSRecord`, `DNSSEC`, `Domain` (provider custom domains) |
+| Domain names | `DomainSearch` (search, availability, TLD prices, transfer check), `DomainOrder` (orders, card checkout), `RegisteredDomain` (nameservers, auto-renew, lock, DNSSEC, contacts, renew, auth code, glue), `DomainContact` |
 | Network | `Firewall` (rulesets, rules, address groups), `IPAM` |
 | Marketplace | `Marketplace` (regions, plan codes, offers, plans), `Region`, `Plan`, `ClientProviderReview` |
 | Billing | `Subscription`, `Addon`, `Invoice`, `Payment`, `PaymentMethod`, `Refund`, `Credit`, `Coupon`, `UsageReport`, `ExchangeRate` |
@@ -123,12 +124,21 @@ a create that may have gone through, and no second server is ordered.
 
 **Waiting.** `WaitForVirtualMachineStatus`, `WaitForVirtualMachineDeleted` and the general
 `WaitForVirtualMachine` poll until a condition holds, with an interval and timeout.
+`WaitForDomainOrder` polls a domain order after checkout, backing off, until it is completed,
+partially completed, failed, canceled or expired.
+
+**Domain purchases.** Domains are paid by card only. Create an order with
+`DomainOrder.CreateDomainOrder`, then call `CheckoutDomainOrder` with a saved card, the order's
+`TermsVersion` as `AcceptTermsVersion` and `MitConsent` (required when auto-renew is on); there
+is no implicit acceptance. A card that needs 3-D Secure cannot be confirmed by a token: the
+checkout fails with `Reason()` `REQUIRES_PORTAL_VERIFICATION` and `Metadata("portal_url")` is the
+link where a person finishes the purchase.
 
 ## Testing
 
 | Suite | What it checks |
 |---|---|
-| `go test ./...` | Calls every one of the 485 generated methods against a fake API and checks the HTTP method, the path and its escaping, every query parameter's name, the body and the auth headers against the API description. Also covers retries, `Retry-After`, errors, idempotency keys, iterators, waiting, 64-bit and enum encoding. |
+| `go test ./...` | Calls every one of the 532 generated methods against a fake API and checks the HTTP method, the path and its escaping, every query parameter's name, the body and the auth headers against the API description. Also covers retries, `Retry-After`, errors, idempotency keys, iterators, waiting, 64-bit and enum encoding. |
 | `go test -tags live` | Against the real API: every read that needs no ID, checked for fields the description lacks; SSH keys, a DNS zone with records, firewall rulesets and rules, and cloud-init data created and deleted. With `NODERINGS_TEST_BILLED=1`, a virtual machine is created, started, stopped, tagged, snapshotted, given a firewall and deleted. |
 
 The live suite runs nightly in CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -142,7 +152,7 @@ release can rename a field when the API itself renames it, and [CHANGELOG.md](CH
 so.
 
 Not included: the payment-provider webhook endpoint (it receives calls, it does not make them) and
-NodeRings staff-only enforcement endpoints.
+NodeRings staff-only enforcement and registrar administration endpoints.
 
 ## Related
 

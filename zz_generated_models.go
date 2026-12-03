@@ -179,6 +179,81 @@ type DisableDNSSECBody struct {
 type EnableDNSSECBody struct {
 }
 
+// UpdateDomainContactBody is the API's DomainContactServiceUpdateDomainContactBody object.
+type UpdateDomainContactBody struct {
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Contact *DomainContactInput `json:"contact,omitempty"`
+	Tlds    []string            `json:"tlds,omitempty"`
+}
+
+// CancelDomainOrderBody is the API's DomainOrderServiceCancelDomainOrderBody object.
+type CancelDomainOrderBody struct {
+	Reason string `json:"reason,omitempty"`
+}
+
+// CheckoutDomainOrderBody: CheckoutDomainOrder errors carry a google.rpc.ErrorInfo detail (Domain is
+// the API error domain) with a stable reason the frontend maps:
+//
+//	CARD_DECLINED (FailedPrecondition): the card was declined; try another card (new attempt).
+//	QUOTE_EXPIRED (FailedPrecondition): re-price the order (PriceDomainOrder) and try again.
+//	PRICE_CHANGED (FailedPrecondition): a live price changed; re-price and review.
+//	NAME_UNAVAILABLE (FailedPrecondition): an item is no longer available; metadata "domain" names it.
+//	BILLING_ADDRESS_REQUIRED (FailedPrecondition): save a billing address first.
+//	EVIDENCE_CONFIRMATION_REQUIRED (FailedPrecondition): billing country matches neither card
+//	  nor IP; resend with confirm_billing_country and evidence_country.
+//	IN_REVIEW: not an error; the response state is IN_REVIEW (manual review, card authorized).
+//	REQUIRES_PORTAL_VERIFICATION (FailedPrecondition): 3-D Secure needed but the caller is
+//	  non-interactive (API token, CLI, Terraform, MCP); metadata "portal_url" is the link.
+//
+// Other FailedPrecondition reasons: TERMS_NOT_ACCEPTED, MIT_CONSENT_REQUIRED,
+// CONTACT_REQUIRED, PURCHASE_BLOCKED, EMAIL_NOT_VERIFIED, REGISTRAR_UNAVAILABLE;
+// ResourceExhausted: ORDER_LIMIT.
+type CheckoutDomainOrderBody struct {
+	// Must equal the current terms version (no implicit acceptance).
+	AcceptTermsVersion string `json:"acceptTermsVersion,omitempty"`
+	// Customer confirmed a billing country that matches neither card nor IP.
+	ConfirmBillingCountry *bool `json:"confirmBillingCountry,omitempty"`
+	// Second proof of country when confirm_billing_country is set (ISO 3166-1 alpha-2).
+	EvidenceCountry string `json:"evidenceCountry,omitempty"`
+	IdempotencyKey  string `json:"idempotencyKey,omitempty"`
+	// Consent to merchant-initiated renewal charges.
+	MitConsent *bool `json:"mitConsent,omitempty"`
+	// Card to charge. Domains are card-only: account credit and coupons never apply.
+	PaymentMethodID string `json:"paymentMethodId,omitempty"`
+}
+
+// ConfirmDomainOrderBody is the API's DomainOrderServiceConfirmDomainOrderBody object.
+type ConfirmDomainOrderBody struct {
+	PaymentIntentID string `json:"paymentIntentId,omitempty"`
+}
+
+// PriceDomainOrderBody is the API's DomainOrderServicePriceDomainOrderBody object.
+type PriceDomainOrderBody struct {
+	// Customer confirmed a billing country that matches neither card nor IP
+	// (send when the quote had billing_country_confirmation_required).
+	ConfirmBillingCountry *bool `json:"confirmBillingCountry,omitempty"`
+	// Second proof of country with confirm_billing_country (ISO 3166-1 alpha-2,
+	// e.g. the phone number's country). Must equal the billing country.
+	EvidenceCountry string `json:"evidenceCountry,omitempty"`
+	// Card to quote with (its country is tax location evidence). Empty = default card.
+	PaymentMethodID string `json:"paymentMethodId,omitempty"`
+}
+
+// UpdateDomainOrderBody is the API's DomainOrderServiceUpdateDomainOrderBody object.
+type UpdateDomainOrderBody struct {
+	// Items to add.
+	AddItems []DomainOrderItemInput `json:"addItems,omitempty"`
+	// Registrant contact for every item.
+	ContactID string `json:"contactId,omitempty"`
+	// Changes to existing items.
+	ItemUpdates []DomainOrderItemUpdate `json:"itemUpdates,omitempty"`
+	Nameservers []string                `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode        DomainNsMode `json:"nsMode,omitempty"`
+	RemoveItemIDs []string     `json:"removeItemIds,omitempty"`
+}
+
 // BanOrganizationBody is the API's EnforcementServiceBanOrganizationBody object.
 type BanOrganizationBody struct {
 	Message string `json:"message,omitempty"`
@@ -648,6 +723,177 @@ type UpdateProviderReviewReplyBody struct {
 	ReplyMessage string `json:"replyMessage,omitempty"`
 }
 
+// ApproveOutgoingTransferBody is the API's RegisteredDomainServiceApproveOutgoingTransferBody object.
+type ApproveOutgoingTransferBody struct {
+}
+
+// ConfirmRegistrantChangeBody is the API's RegisteredDomainServiceConfirmRegistrantChangeBody object.
+type ConfirmRegistrantChangeBody struct {
+	Approve *bool `json:"approve,omitempty"`
+}
+
+// DeleteRegisteredDomainBody is the API's RegisteredDomainServiceDeleteRegisteredDomainBody object.
+type DeleteRegisteredDomainBody struct {
+	// Typed confirmation: must equal name.
+	ConfirmName string `json:"confirmName,omitempty"`
+	// Code emailed to the org owners (30 min). Empty = send a code.
+	ConfirmationCode string `json:"confirmationCode,omitempty"`
+	ReauthToken      string `json:"reauthToken,omitempty"`
+}
+
+// GetDomainAuthCodeBody is the API's RegisteredDomainServiceGetDomainAuthCodeBody object.
+type GetDomainAuthCodeBody struct {
+	// Step-up token from ReauthenticateUser (10 minutes).
+	ReauthToken string `json:"reauthToken,omitempty"`
+}
+
+// RenewDomainBody is the API's RegisteredDomainServiceRenewDomainBody object.
+type RenewDomainBody struct {
+	IdempotencyKey string `json:"idempotencyKey,omitempty"`
+	Years          int32  `json:"years,omitempty"`
+}
+
+// ResendRegistrantVerificationBody is the API's RegisteredDomainServiceResendRegistrantVerificationBody object.
+type ResendRegistrantVerificationBody struct {
+}
+
+// ResetDomainAuthCodeBody is the API's RegisteredDomainServiceResetDomainAuthCodeBody object.
+type ResetDomainAuthCodeBody struct {
+	ReauthToken string `json:"reauthToken,omitempty"`
+}
+
+// RestoreDomainBody is the API's RegisteredDomainServiceRestoreDomainBody object.
+type RestoreDomainBody struct {
+	IdempotencyKey string `json:"idempotencyKey,omitempty"`
+}
+
+// RetryDomainTransferBody is the API's RegisteredDomainServiceRetryDomainTransferBody object.
+type RetryDomainTransferBody struct {
+	AuthCode string `json:"authCode,omitempty"`
+}
+
+// SetDomainAutoRenewBody is the API's RegisteredDomainServiceSetDomainAutoRenewBody object.
+type SetDomainAutoRenewBody struct {
+	AutoRenew *bool `json:"autoRenew,omitempty"`
+	// Required when turning auto-renew on.
+	MitConsent *bool `json:"mitConsent,omitempty"`
+	// Card for this domain's renewals (empty = org default card).
+	PaymentMethodID       string `json:"paymentMethodId,omitempty"`
+	WhoisPrivacyAutoRenew *bool  `json:"whoisPrivacyAutoRenew,omitempty"`
+}
+
+// SetDomainDNSSECBody is the API's RegisteredDomainServiceSetDomainDnssecBody object.
+type SetDomainDNSSECBody struct {
+	// CUSTOM mode: DNSKEY records (or ds_records where supported).
+	Dnskeys   []DomainDnskeyRecord `json:"dnskeys,omitempty"`
+	DSRecords []DomainDSRecord     `json:"dsRecords,omitempty"`
+	// - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+	//  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+	Mode DomainDNSSECMode `json:"mode,omitempty"`
+}
+
+// SetDomainNameserversBody is the API's RegisteredDomainServiceSetDomainNameserversBody object.
+type SetDomainNameserversBody struct {
+	// Custom nameservers (2-13) when ns_mode is CUSTOM.
+	Nameservers []string `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode DomainNsMode `json:"nsMode,omitempty"`
+}
+
+// SetDomainPrivacyBody is the API's RegisteredDomainServiceSetDomainPrivacyBody object.
+type SetDomainPrivacyBody struct {
+	Enabled *bool `json:"enabled,omitempty"`
+	// Idempotency key for the privacy order created when enabling needs payment.
+	IdempotencyKey string `json:"idempotencyKey,omitempty"`
+}
+
+// SetDomainTransferLockBody is the API's RegisteredDomainServiceSetDomainTransferLockBody object.
+type SetDomainTransferLockBody struct {
+	Locked *bool `json:"locked,omitempty"`
+	// Step-up token from ReauthenticateUser; required to unlock.
+	ReauthToken string `json:"reauthToken,omitempty"`
+}
+
+// UpdateDomainContactsBody is the API's RegisteredDomainServiceUpdateDomainContactsBody object.
+type UpdateDomainContactsBody struct {
+	AdminContactID string `json:"adminContactId,omitempty"`
+	// Required for a registrant change.
+	ReauthToken         string `json:"reauthToken,omitempty"`
+	RegistrantContactID string `json:"registrantContactId,omitempty"`
+	// ICANN Transfer Policy opt-out of the 60-day lock after a registrant change.
+	SkipTransferLock *bool  `json:"skipTransferLock,omitempty"`
+	TechContactID    string `json:"techContactId,omitempty"`
+}
+
+// UpsertDomainGlueRecordBody is the API's RegisteredDomainServiceUpsertDomainGlueRecordBody object.
+type UpsertDomainGlueRecordBody struct {
+	IPv4 []string `json:"ipv4,omitempty"`
+	IPv6 []string `json:"ipv6,omitempty"`
+}
+
+// AddDomainHoldBody is the API's RegistrarAdminServiceAddDomainHoldBody object.
+type AddDomainHoldBody struct {
+	// Holds sit beside the state; any hold blocks risky mutations.
+	Hold   DomainHold `json:"hold,omitempty"`
+	Reason string     `json:"reason,omitempty"`
+}
+
+// MoveDomainToOrganizationBody is the API's RegistrarAdminServiceMoveDomainToOrganizationBody object.
+type MoveDomainToOrganizationBody struct {
+	// Reference to both owners' written consent.
+	Reason               string `json:"reason,omitempty"`
+	TargetOrganizationID string `json:"targetOrganizationId,omitempty"`
+}
+
+// RemoveDomainHoldBody is the API's RegistrarAdminServiceRemoveDomainHoldBody object.
+type RemoveDomainHoldBody struct {
+	// Holds sit beside the state; any hold blocks risky mutations.
+	Hold   DomainHold `json:"hold,omitempty"`
+	Reason string     `json:"reason,omitempty"`
+}
+
+// ReviewDomainOrderBody is the API's RegistrarAdminServiceReviewDomainOrderBody object.
+type ReviewDomainOrderBody struct {
+	Approve *bool  `json:"approve,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// SetClientHoldBody is the API's RegistrarAdminServiceSetClientHoldBody object.
+type SetClientHoldBody struct {
+	Enabled *bool  `json:"enabled,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// SetTldOfferingBody is the API's RegistrarAdminServiceSetTldOfferingBody object.
+type SetTldOfferingBody struct {
+	Blocked       *bool  `json:"blocked,omitempty"`
+	BlockedReason string `json:"blockedReason,omitempty"`
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category     TldCategory `json:"category,omitempty"`
+	DisplayOrder int32       `json:"displayOrder,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility     TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote string         `json:"eligibilityNote,omitempty"`
+	// Replaces the list when eligibility is RESIDENTS_ONLY.
+	EligibleCountries []string `json:"eligibleCountries,omitempty"`
+	Enabled           *bool    `json:"enabled,omitempty"`
+	Featured          *bool    `json:"featured,omitempty"`
+	// Manual sell price / markup override; null clears it.
+	PriceOverride map[string]any `json:"priceOverride,omitempty"`
+	Provider      string         `json:"provider,omitempty"`
+	Reason        string         `json:"reason,omitempty"`
+	RiskNote      string         `json:"riskNote,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier TldRiskTier `json:"riskTier,omitempty"`
+}
+
+// SyncDomainBody is the API's RegistrarAdminServiceSyncDomainBody object.
+type SyncDomainBody struct {
+}
+
 // CreateRoadmapFeatureRequestCommentBody is the API's RoadmapServiceCreateRoadmapFeatureRequestCommentBody object.
 type CreateRoadmapFeatureRequestCommentBody struct {
 	Body string `json:"body,omitempty"`
@@ -1024,6 +1270,25 @@ const (
 	AddonTypeAdditionalIP AddonType = "ADDON_TYPE_ADDITIONAL_IP"
 )
 
+// AdminDomainOrder is the API's v1AdminDomainOrder object.
+type AdminDomainOrder struct {
+	// Registrar cost of the order (ops only).
+	CostTotal        string         `json:"costTotal,omitempty"`
+	Order            *DomainOrder   `json:"order,omitempty"`
+	OrganizationName string         `json:"organizationName,omitempty"`
+	RiskReasons      []string       `json:"riskReasons,omitempty"`
+	RiskScore        int32          `json:"riskScore,omitempty"`
+	TaxEvidence      map[string]any `json:"taxEvidence,omitempty"`
+}
+
+// AdminRegisteredDomain is the API's v1AdminRegisteredDomain object.
+type AdminRegisteredDomain struct {
+	Domain           *RegisteredDomain `json:"domain,omitempty"`
+	OrganizationName string            `json:"organizationName,omitempty"`
+	Provider         string            `json:"provider,omitempty"`
+	ProviderDomainID string            `json:"providerDomainId,omitempty"`
+}
+
 // Agent is the API's v1Agent object.
 type Agent struct {
 	AgentPublicIP       string             `json:"agentPublicIp,omitempty"`
@@ -1302,6 +1567,21 @@ const (
 	BillingTypePercentage   BillingType = "BILLING_TYPE_PERCENTAGE"
 )
 
+// BlogSubscriptionStatus: State of a blog email subscription.
+//
+//   - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+//   - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+//   - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+type BlogSubscriptionStatus string
+
+// Values of BlogSubscriptionStatus.
+const (
+	BlogSubscriptionStatusUnspecified  BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_UNSPECIFIED"
+	BlogSubscriptionStatusPending      BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_PENDING"
+	BlogSubscriptionStatusVerified     BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_VERIFIED"
+	BlogSubscriptionStatusUnsubscribed BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED"
+)
+
 // CPUType is an API enum.
 type CPUType string
 
@@ -1419,6 +1699,36 @@ type CheckDNSGeoRecordResponse struct {
 	MatchedBy   string `json:"matchedBy,omitempty"`
 	MatchedCode string `json:"matchedCode,omitempty"`
 	Rdata       string `json:"rdata,omitempty"`
+}
+
+// CheckDomainsRequest is the API's v1CheckDomainsRequest object.
+type CheckDomainsRequest struct {
+	Names []string `json:"names,omitempty"`
+}
+
+// CheckDomainsResponse is the API's v1CheckDomainsResponse object.
+type CheckDomainsResponse struct {
+	Results []DomainSearchResult `json:"results,omitempty"`
+}
+
+// CheckTransferRequest is the API's v1CheckTransferRequest object.
+type CheckTransferRequest struct {
+	Names []string `json:"names,omitempty"`
+}
+
+// CheckTransferResponse is the API's v1CheckTransferResponse object.
+type CheckTransferResponse struct {
+	Results []TransferCheckResult `json:"results,omitempty"`
+}
+
+// CheckoutDomainOrderResponse is the API's v1CheckoutDomainOrderResponse object.
+type CheckoutDomainOrderResponse struct {
+	ClientSecret    string       `json:"clientSecret,omitempty"`
+	Order           *DomainOrder `json:"order,omitempty"`
+	PaymentIntentID string       `json:"paymentIntentId,omitempty"`
+	// Card needs 3-D Secure: run stripe.confirmCardPayment(client_secret), then ConfirmDomainOrder.
+	RequiresAction bool             `json:"requiresAction,omitempty"`
+	State          DomainOrderState `json:"state,omitempty"`
 }
 
 // City is the API's v1City object.
@@ -1652,6 +1962,31 @@ const (
 	ComputeTypeGameServer        ComputeType = "COMPUTE_TYPE_GAME_SERVER"
 )
 
+// ConfirmBlogSubscriptionRequest is the API's v1ConfirmBlogSubscriptionRequest object.
+type ConfirmBlogSubscriptionRequest struct {
+	// Token from the confirmation email link.
+	Token string `json:"token,omitempty"`
+}
+
+// ConfirmBlogSubscriptionResponse is the API's v1ConfirmBlogSubscriptionResponse object.
+type ConfirmBlogSubscriptionResponse struct {
+	// Address with the local part masked, for example "j***@example.com".
+	MaskedEmail string `json:"maskedEmail,omitempty"`
+	Message     string `json:"message,omitempty"`
+	// State of a blog email subscription.
+	//
+	//  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+	//  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+	//  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+	Status BlogSubscriptionStatus `json:"status,omitempty"`
+}
+
+// ConfirmRegistrantChangeResponse is the API's v1ConfirmRegistrantChangeResponse object.
+type ConfirmRegistrantChangeResponse struct {
+	DomainName string                `json:"domainName,omitempty"`
+	State      RegistrantChangeState `json:"state,omitempty"`
+}
+
 // ConfirmTicketAttachmentUploadRequest is the API's v1ConfirmTicketAttachmentUploadRequest object.
 type ConfirmTicketAttachmentUploadRequest struct {
 	UploadToken string `json:"uploadToken,omitempty"`
@@ -1707,6 +2042,73 @@ type ConnectTaxSettingsDetails struct {
 	Status        string             `json:"status,omitempty"`
 }
 
+// ContactFieldError is the API's v1ContactFieldError object.
+type ContactFieldError struct {
+	Code string `json:"code,omitempty"`
+	// Field name (or "<tld>.<field>").
+	Field   string `json:"field,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+// ContactFieldOption is the API's v1ContactFieldOption object.
+type ContactFieldOption struct {
+	Label string `json:"label,omitempty"`
+	Value string `json:"value,omitempty"`
+}
+
+// ContactFieldSpec: Spec of one contact form field, rendered dynamically by the frontend.
+type ContactFieldSpec struct {
+	Description string `json:"description,omitempty"`
+	Label       string `json:"label,omitempty"`
+	MaxLength   int32  `json:"maxLength,omitempty"`
+	// Key: a DomainContact field name, or "<tld>.<field>" inside extension_data.
+	Name    string               `json:"name,omitempty"`
+	Options []ContactFieldOption `json:"options,omitempty"`
+	// RE2 pattern the value must match (optional).
+	Pattern     string `json:"pattern,omitempty"`
+	Placeholder string `json:"placeholder,omitempty"`
+	Required    bool   `json:"required,omitempty"`
+	// Only required when this condition holds, e.g. "kind=organization" or "country!=ES".
+	RequiredWhen string `json:"requiredWhen,omitempty"`
+	// TLD the field belongs to (empty for base contact fields).
+	Tld string `json:"tld,omitempty"`
+	// Input type of a dynamic contact field.
+	//
+	//  - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).
+	Type ContactFieldType `json:"type,omitempty"`
+}
+
+// ContactFieldType: Input type of a dynamic contact field.
+//
+//   - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).
+type ContactFieldType string
+
+// Values of ContactFieldType.
+const (
+	ContactFieldTypeUnspecified ContactFieldType = "CONTACT_FIELD_TYPE_UNSPECIFIED"
+	ContactFieldTypeString      ContactFieldType = "CONTACT_FIELD_TYPE_STRING"
+	ContactFieldTypeSelect      ContactFieldType = "CONTACT_FIELD_TYPE_SELECT"
+	ContactFieldTypeBoolean     ContactFieldType = "CONTACT_FIELD_TYPE_BOOLEAN"
+	ContactFieldTypeDate        ContactFieldType = "CONTACT_FIELD_TYPE_DATE"
+	ContactFieldTypeCountry     ContactFieldType = "CONTACT_FIELD_TYPE_COUNTRY"
+	ContactFieldTypeEmail       ContactFieldType = "CONTACT_FIELD_TYPE_EMAIL"
+	ContactFieldTypePhone       ContactFieldType = "CONTACT_FIELD_TYPE_PHONE"
+	ContactFieldTypeAcceptance  ContactFieldType = "CONTACT_FIELD_TYPE_ACCEPTANCE"
+)
+
+// ContactRequirements is the API's v1ContactRequirements object.
+type ContactRequirements struct {
+	// Registrant country must be one of these (empty = any).
+	AllowedCountries []string           `json:"allowedCountries,omitempty"`
+	Fields           []ContactFieldSpec `json:"fields,omitempty"`
+	Note             string             `json:"note,omitempty"`
+	// Operation a TLD requirement lookup is for.
+	Operation DomainOperation `json:"operation,omitempty"`
+	// Registrant must be an organization.
+	OrganizationRequired bool   `json:"organizationRequired,omitempty"`
+	Tld                  string `json:"tld,omitempty"`
+}
+
 // ConversationInfo is the API's v1ConversationInfo object.
 type ConversationInfo struct {
 	ConversationID string `json:"conversationId,omitempty"`
@@ -1731,6 +2133,19 @@ type ConvertCurrencyResponse struct {
 type Country struct {
 	Cities []City `json:"cities,omitempty"`
 	Name   string `json:"name,omitempty"`
+}
+
+// CountryContactRules is the API's v1CountryContactRules object.
+type CountryContactRules struct {
+	Country string `json:"country,omitempty"`
+	Name    string `json:"name,omitempty"`
+	// Calling code, e.g. "+31".
+	PhoneCountryCode   string               `json:"phoneCountryCode,omitempty"`
+	PostalCodeExample  string               `json:"postalCodeExample,omitempty"`
+	PostalCodePattern  string               `json:"postalCodePattern,omitempty"`
+	PostalCodeRequired bool                 `json:"postalCodeRequired,omitempty"`
+	StateRequired      bool                 `json:"stateRequired,omitempty"`
+	States             []ContactFieldOption `json:"states,omitempty"`
 }
 
 // Coupon: A discount. Codes customers type live in CouponCode. Provider coupons apply
@@ -2086,6 +2501,27 @@ type CreateDNSZoneRequest struct {
 type CreateDNSZoneResponse struct {
 	// DnsZone is a hosted authoritative zone. Vanilla records live in PowerDNS, not Ent.
 	Zone *DNSZone `json:"zone,omitempty"`
+}
+
+// CreateDomainContactRequest is the API's v1CreateDomainContactRequest object.
+type CreateDomainContactRequest struct {
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Contact *DomainContactInput `json:"contact,omitempty"`
+	// Validate against the requirements of these TLDs too.
+	Tlds []string `json:"tlds,omitempty"`
+}
+
+// CreateDomainOrderRequest is the API's v1CreateDomainOrderRequest object.
+type CreateDomainOrderRequest struct {
+	// Default registrant contact for all items.
+	ContactID string `json:"contactId,omitempty"`
+	// Client-supplied key; repeating it returns the same order.
+	IdempotencyKey string                 `json:"idempotencyKey,omitempty"`
+	Items          []DomainOrderItemInput `json:"items,omitempty"`
+	Nameservers    []string               `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode DomainNsMode `json:"nsMode,omitempty"`
 }
 
 // CreateDomainRequest is the API's v1CreateDomainRequest object.
@@ -2780,6 +3216,15 @@ type DeleteProviderReviewReplyResponse struct {
 	Review *ProviderReviewListItem `json:"review,omitempty"`
 }
 
+// DeleteRegisteredDomainResponse is the API's v1DeleteRegisteredDomainResponse object.
+type DeleteRegisteredDomainResponse struct {
+	CodeExpiresAt *time.Time `json:"codeExpiresAt,omitempty"`
+	// A confirmation code was emailed; call again with it.
+	CodeSent bool `json:"codeSent,omitempty"`
+	// Deletion was submitted to the registrar.
+	Deleted bool `json:"deleted,omitempty"`
+}
+
 // DeleteRoadmapFeatureRequestCommentResponse is the API's v1DeleteRoadmapFeatureRequestCommentResponse object.
 type DeleteRoadmapFeatureRequestCommentResponse struct {
 	Success bool `json:"success,omitempty"`
@@ -2877,6 +3322,12 @@ type DNSRecord struct {
 type DNSZone struct {
 	// Read-only: set by the API.
 	AssignedNameservers []string `json:"assignedNameservers,omitempty"`
+	// Why a zone does not resolve although its parent delegation may be correct.
+	//
+	//  - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over
+	// from the previous DNS host), so validating resolvers answer SERVFAIL.
+	// Remove that DS at the registrar, or enable DNSSEC here and replace it.
+	DelegationIssue DNSZoneDelegationIssue `json:"delegationIssue,omitempty"`
 	// Read-only: set by the API.
 	DelegationOk bool       `json:"delegationOk,omitempty"`
 	DNSSECMode   DNSSECMode `json:"dnssecMode,omitempty"`
@@ -2886,12 +3337,30 @@ type DNSZone struct {
 	ID   string `json:"id,omitempty"`
 	Name string `json:"name,omitempty"`
 	// Read-only: set by the API.
-	OrganizationID string       `json:"organizationId,omitempty"`
+	OrganizationID string `json:"organizationId,omitempty"`
+	// Key tags of the parent DS records that match no key we serve (DNSSEC_MISMATCH).
+	//
+	// Read-only: set by the API.
+	StaleDSKeyTags []int64      `json:"staleDsKeyTags,omitempty"`
 	State          DNSZoneState `json:"state,omitempty"`
 	Timestamps     *Timestamps  `json:"timestamps,omitempty"`
 	// Read-only: set by the API.
 	UnicastNameservers []string `json:"unicastNameservers,omitempty"`
 }
+
+// DNSZoneDelegationIssue: Why a zone does not resolve although its parent delegation may be correct.
+//
+//   - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over
+//
+// from the previous DNS host), so validating resolvers answer SERVFAIL.
+// Remove that DS at the registrar, or enable DNSSEC here and replace it.
+type DNSZoneDelegationIssue string
+
+// Values of DNSZoneDelegationIssue.
+const (
+	DNSZoneDelegationIssueUnspecified    DNSZoneDelegationIssue = "DNS_ZONE_DELEGATION_ISSUE_UNSPECIFIED"
+	DNSZoneDelegationIssueDNSSECMismatch DNSZoneDelegationIssue = "DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH"
+)
 
 // DNSZoneState is an API enum.
 type DNSZoneState string
@@ -2952,6 +3421,730 @@ type Domain struct {
 	Timestamps       *Timestamps      `json:"timestamps,omitempty"`
 	VerificationType VerificationType `json:"verificationType,omitempty"`
 }
+
+// DomainAvailability: Availability of a name for registration.
+//
+//   - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+//   - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+//   - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+//   - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+//   - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+//   - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+//   - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+//   - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+type DomainAvailability string
+
+// Values of DomainAvailability.
+const (
+	DomainAvailabilityUnspecified DomainAvailability = "DOMAIN_AVAILABILITY_UNSPECIFIED"
+	DomainAvailabilityAvailable   DomainAvailability = "DOMAIN_AVAILABILITY_AVAILABLE"
+	DomainAvailabilityTaken       DomainAvailability = "DOMAIN_AVAILABILITY_TAKEN"
+	DomainAvailabilityPremium     DomainAvailability = "DOMAIN_AVAILABILITY_PREMIUM"
+	DomainAvailabilityUnsupported DomainAvailability = "DOMAIN_AVAILABILITY_UNSUPPORTED"
+	DomainAvailabilityReserved    DomainAvailability = "DOMAIN_AVAILABILITY_RESERVED"
+	DomainAvailabilityInvalid     DomainAvailability = "DOMAIN_AVAILABILITY_INVALID"
+	DomainAvailabilityBlocked     DomainAvailability = "DOMAIN_AVAILABILITY_BLOCKED"
+	DomainAvailabilityUnknown     DomainAvailability = "DOMAIN_AVAILABILITY_UNKNOWN"
+)
+
+// DomainContact is the API's v1DomainContact object.
+type DomainContact struct {
+	City           string `json:"city,omitempty"`
+	ConsentPublish bool   `json:"consentPublish,omitempty"`
+	Country        string `json:"country,omitempty"`
+	// Number of live domains using this contact (cannot be deleted while > 0).
+	//
+	// Read-only: set by the API.
+	DomainCount     int32          `json:"domainCount,omitempty"`
+	Email           string         `json:"email,omitempty"`
+	EmailVerified   bool           `json:"emailVerified,omitempty"`
+	EmailVerifiedAt *time.Time     `json:"emailVerifiedAt,omitempty"`
+	ExtensionData   map[string]any `json:"extensionData,omitempty"`
+	Fax             string         `json:"fax,omitempty"`
+	FirstName       string         `json:"firstName,omitempty"`
+	// Read-only: set by the API.
+	ID           string            `json:"id,omitempty"`
+	IsDefault    bool              `json:"isDefault,omitempty"`
+	Kind         DomainContactKind `json:"kind,omitempty"`
+	Label        string            `json:"label,omitempty"`
+	LastName     string            `json:"lastName,omitempty"`
+	Organization string            `json:"organization,omitempty"`
+	// Read-only: set by the API.
+	OrganizationID string      `json:"organizationId,omitempty"`
+	Phone          string      `json:"phone,omitempty"`
+	PhoneExt       string      `json:"phoneExt,omitempty"`
+	PostalCode     string      `json:"postalCode,omitempty"`
+	State          string      `json:"state,omitempty"`
+	Street         string      `json:"street,omitempty"`
+	Street2        string      `json:"street2,omitempty"`
+	Timestamps     *Timestamps `json:"timestamps,omitempty"`
+	VATID          string      `json:"vatId,omitempty"`
+}
+
+// DomainContactInput: Writable contact fields. ASCII only in v1; the server normalizes and validates.
+type DomainContactInput struct {
+	City           string `json:"city,omitempty"`
+	ConsentPublish *bool  `json:"consentPublish,omitempty"`
+	// ISO 3166-1 alpha-2.
+	Country string `json:"country,omitempty"`
+	Email   string `json:"email,omitempty"`
+	// TLD extension fields keyed by TLD.
+	ExtensionData map[string]any    `json:"extensionData,omitempty"`
+	Fax           string            `json:"fax,omitempty"`
+	FirstName     string            `json:"firstName,omitempty"`
+	IsDefault     *bool             `json:"isDefault,omitempty"`
+	Kind          DomainContactKind `json:"kind,omitempty"`
+	Label         string            `json:"label,omitempty"`
+	LastName      string            `json:"lastName,omitempty"`
+	Organization  string            `json:"organization,omitempty"`
+	// E.164 (+31201234567) or national format with country.
+	Phone      string `json:"phone,omitempty"`
+	PhoneExt   string `json:"phoneExt,omitempty"`
+	PostalCode string `json:"postalCode,omitempty"`
+	State      string `json:"state,omitempty"`
+	Street     string `json:"street,omitempty"`
+	Street2    string `json:"street2,omitempty"`
+	VATID      string `json:"vatId,omitempty"`
+}
+
+// DomainContactKind is an API enum.
+type DomainContactKind string
+
+// Values of DomainContactKind.
+const (
+	DomainContactKindUnspecified  DomainContactKind = "DOMAIN_CONTACT_KIND_UNSPECIFIED"
+	DomainContactKindIndividual   DomainContactKind = "DOMAIN_CONTACT_KIND_INDIVIDUAL"
+	DomainContactKindOrganization DomainContactKind = "DOMAIN_CONTACT_KIND_ORGANIZATION"
+)
+
+// DomainDnskeyRecord is the API's v1DomainDnskeyRecord object.
+type DomainDnskeyRecord struct {
+	Algorithm int64  `json:"algorithm,omitempty"`
+	Flags     int64  `json:"flags,omitempty"`
+	Protocol  int64  `json:"protocol,omitempty"`
+	PublicKey string `json:"publicKey,omitempty"`
+}
+
+// DomainDNSSEC is the API's v1DomainDnssec object.
+type DomainDNSSEC struct {
+	// TLD supports DNSSEC.
+	Allowed    bool                 `json:"allowed,omitempty"`
+	Dnskeys    []DomainDnskeyRecord `json:"dnskeys,omitempty"`
+	DSAtParent bool                 `json:"dsAtParent,omitempty"`
+	// Registrar accepts DS data (not only DNSKEY) for this TLD.
+	DSDataSupported bool `json:"dsDataSupported,omitempty"`
+	// DS records derived from the keys (shown for information on NodeRings DNS).
+	DSRecords []DomainDSRecord `json:"dsRecords,omitempty"`
+	// - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+	//  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+	Mode DomainDNSSECMode `json:"mode,omitempty"`
+	// Earliest time signing can stop after keys were removed (parent DS TTL).
+	SafeToDisableAt *time.Time `json:"safeToDisableAt,omitempty"`
+	// - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+	//  - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.
+	//  - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).
+	Status DomainDNSSECStatus `json:"status,omitempty"`
+}
+
+// DomainDNSSECMode:  - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+//   - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+type DomainDNSSECMode string
+
+// Values of DomainDNSSECMode.
+const (
+	DomainDNSSECModeUnspecified DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_UNSPECIFIED"
+	DomainDNSSECModeOff         DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_OFF"
+	DomainDNSSECModeManaged     DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_MANAGED"
+	DomainDNSSECModeCustom      DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_CUSTOM"
+)
+
+// DomainDNSSECStatus:  - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+//   - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.
+//   - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).
+type DomainDNSSECStatus string
+
+// Values of DomainDNSSECStatus.
+const (
+	DomainDNSSECStatusUnspecified DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_UNSPECIFIED"
+	DomainDNSSECStatusUnsigned    DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_UNSIGNED"
+	DomainDNSSECStatusPending     DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_PENDING"
+	DomainDNSSECStatusActive      DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_ACTIVE"
+	DomainDNSSECStatusMismatch    DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_MISMATCH"
+	DomainDNSSECStatusDisabling   DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_DISABLING"
+)
+
+// DomainDSRecord is the API's v1DomainDsRecord object.
+type DomainDSRecord struct {
+	Algorithm  int64  `json:"algorithm,omitempty"`
+	Digest     string `json:"digest,omitempty"`
+	DigestType int64  `json:"digestType,omitempty"`
+	KeyTag     int64  `json:"keyTag,omitempty"`
+}
+
+// DomainEvent is the API's v1DomainEvent object.
+type DomainEvent struct {
+	ActorID string `json:"actorId,omitempty"`
+	// User email / service account name / "NodeRings".
+	ActorName  string               `json:"actorName,omitempty"`
+	ActorType  DomainEventActorType `json:"actorType,omitempty"`
+	CreateTime *time.Time           `json:"createTime,omitempty"`
+	// Structured details (never secrets).
+	Details map[string]any  `json:"details,omitempty"`
+	ID      string          `json:"id,omitempty"`
+	IP      string          `json:"ip,omitempty"`
+	Kind    DomainEventKind `json:"kind,omitempty"`
+	// Human-readable one-line summary.
+	Summary string `json:"summary,omitempty"`
+}
+
+// DomainEventActorType is an API enum.
+type DomainEventActorType string
+
+// Values of DomainEventActorType.
+const (
+	DomainEventActorTypeUnspecified    DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_UNSPECIFIED"
+	DomainEventActorTypeUser           DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_USER"
+	DomainEventActorTypeServiceAccount DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_SERVICE_ACCOUNT"
+	DomainEventActorTypeSystem         DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_SYSTEM"
+	DomainEventActorTypeOps            DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_OPS"
+)
+
+// DomainEventKind is an API enum.
+type DomainEventKind string
+
+// Values of DomainEventKind.
+const (
+	DomainEventKindUnspecified            DomainEventKind = "DOMAIN_EVENT_KIND_UNSPECIFIED"
+	DomainEventKindRegistered             DomainEventKind = "DOMAIN_EVENT_KIND_REGISTERED"
+	DomainEventKindRegistrationFailed     DomainEventKind = "DOMAIN_EVENT_KIND_REGISTRATION_FAILED"
+	DomainEventKindRenewed                DomainEventKind = "DOMAIN_EVENT_KIND_RENEWED"
+	DomainEventKindRenewalFailed          DomainEventKind = "DOMAIN_EVENT_KIND_RENEWAL_FAILED"
+	DomainEventKindRestored               DomainEventKind = "DOMAIN_EVENT_KIND_RESTORED"
+	DomainEventKindExpired                DomainEventKind = "DOMAIN_EVENT_KIND_EXPIRED"
+	DomainEventKindDeleted                DomainEventKind = "DOMAIN_EVENT_KIND_DELETED"
+	DomainEventKindStateChanged           DomainEventKind = "DOMAIN_EVENT_KIND_STATE_CHANGED"
+	DomainEventKindTransferInStarted      DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_IN_STARTED"
+	DomainEventKindTransferInCompleted    DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_IN_COMPLETED"
+	DomainEventKindTransferInFailed       DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_IN_FAILED"
+	DomainEventKindNsChanged              DomainEventKind = "DOMAIN_EVENT_KIND_NS_CHANGED"
+	DomainEventKindDNSSECChanged          DomainEventKind = "DOMAIN_EVENT_KIND_DNSSEC_CHANGED"
+	DomainEventKindGlueChanged            DomainEventKind = "DOMAIN_EVENT_KIND_GLUE_CHANGED"
+	DomainEventKindContactChangeRequested DomainEventKind = "DOMAIN_EVENT_KIND_CONTACT_CHANGE_REQUESTED"
+	DomainEventKindContactChanged         DomainEventKind = "DOMAIN_EVENT_KIND_CONTACT_CHANGED"
+	DomainEventKindLockChanged            DomainEventKind = "DOMAIN_EVENT_KIND_LOCK_CHANGED"
+	DomainEventKindPrivacyChanged         DomainEventKind = "DOMAIN_EVENT_KIND_PRIVACY_CHANGED"
+	DomainEventKindAuthCodeViewed         DomainEventKind = "DOMAIN_EVENT_KIND_AUTH_CODE_VIEWED"
+	DomainEventKindAuthCodeReset          DomainEventKind = "DOMAIN_EVENT_KIND_AUTH_CODE_RESET"
+	DomainEventKindTransferOutRequested   DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_OUT_REQUESTED"
+	DomainEventKindTransferOutApproved    DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_OUT_APPROVED"
+	DomainEventKindTransferOutCompleted   DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_OUT_COMPLETED"
+	DomainEventKindAutoRenewChanged       DomainEventKind = "DOMAIN_EVENT_KIND_AUTO_RENEW_CHANGED"
+	DomainEventKindHoldAdded              DomainEventKind = "DOMAIN_EVENT_KIND_HOLD_ADDED"
+	DomainEventKindHoldRemoved            DomainEventKind = "DOMAIN_EVENT_KIND_HOLD_REMOVED"
+	DomainEventKindVerificationSent       DomainEventKind = "DOMAIN_EVENT_KIND_VERIFICATION_SENT"
+	DomainEventKindVerificationCompleted  DomainEventKind = "DOMAIN_EVENT_KIND_VERIFICATION_COMPLETED"
+	DomainEventKindMoved                  DomainEventKind = "DOMAIN_EVENT_KIND_MOVED"
+	DomainEventKindSyncedDrift            DomainEventKind = "DOMAIN_EVENT_KIND_SYNCED_DRIFT"
+)
+
+// DomainGlueHostState is an API enum.
+type DomainGlueHostState string
+
+// Values of DomainGlueHostState.
+const (
+	DomainGlueHostStateUnspecified DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_UNSPECIFIED"
+	DomainGlueHostStatePending     DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_PENDING"
+	DomainGlueHostStateActive      DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_ACTIVE"
+	DomainGlueHostStateFailed      DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_FAILED"
+	DomainGlueHostStateDeleting    DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_DELETING"
+)
+
+// DomainGlueRecord is the API's v1DomainGlueRecord object.
+type DomainGlueRecord struct {
+	// Host name under the domain, e.g. ns1.example.com.
+	Host       string              `json:"host,omitempty"`
+	IPv4       []string            `json:"ipv4,omitempty"`
+	IPv6       []string            `json:"ipv6,omitempty"`
+	LastError  string              `json:"lastError,omitempty"`
+	State      DomainGlueHostState `json:"state,omitempty"`
+	Timestamps *Timestamps         `json:"timestamps,omitempty"`
+}
+
+// DomainHold: Holds sit beside the state; any hold blocks risky mutations.
+type DomainHold string
+
+// Values of DomainHold.
+const (
+	DomainHoldUnspecified    DomainHold = "DOMAIN_HOLD_UNSPECIFIED"
+	DomainHoldVerification   DomainHold = "DOMAIN_HOLD_VERIFICATION"
+	DomainHoldAbuse          DomainHold = "DOMAIN_HOLD_ABUSE"
+	DomainHoldPaymentDispute DomainHold = "DOMAIN_HOLD_PAYMENT_DISPUTE"
+	DomainHoldUnpaid         DomainHold = "DOMAIN_HOLD_UNPAID"
+	DomainHoldUdrp           DomainHold = "DOMAIN_HOLD_UDRP"
+	DomainHoldAdmin          DomainHold = "DOMAIN_HOLD_ADMIN"
+)
+
+// DomainInvoice: A paid invoice that covers the domain. Download/view it with InvoiceService
+// using invoice_id.
+type DomainInvoice struct {
+	Currency string `json:"currency,omitempty"`
+	// Lines of this invoice that belong to the domain.
+	Descriptions    []string   `json:"descriptions,omitempty"`
+	DomainOrderID   string     `json:"domainOrderId,omitempty"`
+	DomainRenewalID string     `json:"domainRenewalId,omitempty"`
+	InvoiceID       string     `json:"invoiceId,omitempty"`
+	InvoiceNumber   string     `json:"invoiceNumber,omitempty"`
+	IssuedAt        *time.Time `json:"issuedAt,omitempty"`
+	PaidAt          *time.Time `json:"paidAt,omitempty"`
+	// Source of a domain invoice.
+	//
+	//  - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).
+	//  - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).
+	Source DomainInvoiceSource `json:"source,omitempty"`
+	Status string              `json:"status,omitempty"`
+	// Invoice totals (decimal strings, tax exclusive subtotal).
+	Subtotal  string `json:"subtotal,omitempty"`
+	TaxAmount string `json:"taxAmount,omitempty"`
+	Total     string `json:"total,omitempty"`
+}
+
+// DomainInvoiceSource: Source of a domain invoice.
+//
+//   - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).
+//   - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).
+type DomainInvoiceSource string
+
+// Values of DomainInvoiceSource.
+const (
+	DomainInvoiceSourceUnspecified DomainInvoiceSource = "DOMAIN_INVOICE_SOURCE_UNSPECIFIED"
+	DomainInvoiceSourceOrder       DomainInvoiceSource = "DOMAIN_INVOICE_SOURCE_ORDER"
+	DomainInvoiceSourceAutoRenewal DomainInvoiceSource = "DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL"
+)
+
+// DomainNsMode:  - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+//   - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+type DomainNsMode string
+
+// Values of DomainNsMode.
+const (
+	DomainNsModeUnspecified DomainNsMode = "DOMAIN_NS_MODE_UNSPECIFIED"
+	DomainNsModeNoderings   DomainNsMode = "DOMAIN_NS_MODE_NODERINGS"
+	DomainNsModeCustom      DomainNsMode = "DOMAIN_NS_MODE_CUSTOM"
+)
+
+// DomainOperation: Operation a TLD requirement lookup is for.
+type DomainOperation string
+
+// Values of DomainOperation.
+const (
+	DomainOperationUnspecified DomainOperation = "DOMAIN_OPERATION_UNSPECIFIED"
+	DomainOperationRegister    DomainOperation = "DOMAIN_OPERATION_REGISTER"
+	DomainOperationTransfer    DomainOperation = "DOMAIN_OPERATION_TRANSFER"
+	DomainOperationUpdate      DomainOperation = "DOMAIN_OPERATION_UPDATE"
+)
+
+// DomainOrder is the API's v1DomainOrder object.
+type DomainOrder struct {
+	CompletedAt    *time.Time `json:"completedAt,omitempty"`
+	Currency       string     `json:"currency,omitempty"`
+	FailureCode    string     `json:"failureCode,omitempty"`
+	FailureMessage string     `json:"failureMessage,omitempty"`
+	// Read-only: set by the API.
+	ID             string            `json:"id,omitempty"`
+	IdempotencyKey string            `json:"idempotencyKey,omitempty"`
+	InvoiceID      string            `json:"invoiceId,omitempty"`
+	Items          []DomainOrderItem `json:"items,omitempty"`
+	MitConsent     bool              `json:"mitConsent,omitempty"`
+	// Read-only: set by the API.
+	OrganizationID  string           `json:"organizationId,omitempty"`
+	PaymentMethodID string           `json:"paymentMethodId,omitempty"`
+	QuoteExpiresAt  *time.Time       `json:"quoteExpiresAt,omitempty"`
+	State           DomainOrderState `json:"state,omitempty"`
+	Subtotal        string           `json:"subtotal,omitempty"`
+	TaxAmount       string           `json:"taxAmount,omitempty"`
+	TermsAcceptedAt *time.Time       `json:"termsAcceptedAt,omitempty"`
+	// Current terms version the customer must accept at checkout.
+	TermsVersion string      `json:"termsVersion,omitempty"`
+	Timestamps   *Timestamps `json:"timestamps,omitempty"`
+	Total        string      `json:"total,omitempty"`
+}
+
+// DomainOrderItem is the API's v1DomainOrderItem object.
+type DomainOrderItem struct {
+	AutoRenew bool `json:"autoRenew,omitempty"`
+	// Availability of a name for registration.
+	//
+	//  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+	//  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+	//  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+	//  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+	//  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+	//  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+	//  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+	//  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+	Availability  DomainAvailability `json:"availability,omitempty"`
+	ContactID     string             `json:"contactId,omitempty"`
+	Currency      string             `json:"currency,omitempty"`
+	DNSSEC        bool               `json:"dnssec,omitempty"`
+	DNSSECAllowed bool               `json:"dnssecAllowed,omitempty"`
+	// DNSSEC keys were sent to the registry with the registration.
+	DNSSECPublished bool           `json:"dnssecPublished,omitempty"`
+	DomainName      string         `json:"domainName,omitempty"`
+	ExtensionData   map[string]any `json:"extensionData,omitempty"`
+	FailureCode     string         `json:"failureCode,omitempty"`
+	// Product copy ("What failed. Next step.").
+	FailureMessage string `json:"failureMessage,omitempty"`
+	// An auth code is stored (never returned).
+	HasAuthCode bool `json:"hasAuthCode,omitempty"`
+	// Read-only: set by the API.
+	ID                            string `json:"id,omitempty"`
+	ImportNameserversFromRegistry bool   `json:"importNameserversFromRegistry,omitempty"`
+	// - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+	Kind DomainOrderItemKind `json:"kind,omitempty"`
+	// sell_price + privacy_price + tax_amount.
+	LineTotal   string   `json:"lineTotal,omitempty"`
+	MaxYears    int32    `json:"maxYears,omitempty"`
+	MinYears    int32    `json:"minYears,omitempty"`
+	Nameservers []string `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode         DomainNsMode `json:"nsMode,omitempty"`
+	PrivacyAllowed bool         `json:"privacyAllowed,omitempty"`
+	// WHOIS privacy add-on for the term (0 when not selected).
+	PrivacyPrice       string `json:"privacyPrice,omitempty"`
+	RegisteredDomainID string `json:"registeredDomainId,omitempty"`
+	// Price of one renewal year after this term.
+	RenewalPrice          string `json:"renewalPrice,omitempty"`
+	RequiresExtensionData bool   `json:"requiresExtensionData,omitempty"`
+	// Price of the operation for the chosen years.
+	SellPrice string `json:"sellPrice,omitempty"`
+	// Processing progress of one order item (checkout progress page).
+	//
+	//  - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.
+	//  - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).
+	//  - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.
+	//  - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.
+	Stage          DomainOrderItemStage  `json:"stage,omitempty"`
+	StarterRecords []DomainStarterRecord `json:"starterRecords,omitempty"`
+	// - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ).
+	State             DomainOrderItemState `json:"state,omitempty"`
+	TaxAmount         string               `json:"taxAmount,omitempty"`
+	Tld               string               `json:"tld,omitempty"`
+	UnavailableReason string               `json:"unavailableReason,omitempty"`
+	WhoisPrivacy      bool                 `json:"whoisPrivacy,omitempty"`
+	Years             int32                `json:"years,omitempty"`
+	// A NodeRings zone was created for this item.
+	ZoneCreated bool `json:"zoneCreated,omitempty"`
+}
+
+// DomainOrderItemInput is the API's v1DomainOrderItemInput object.
+type DomainOrderItemInput struct {
+	// Transfer auth code (transfer_in only). Encrypted at rest, never returned.
+	AuthCode  string `json:"authCode,omitempty"`
+	AutoRenew *bool  `json:"autoRenew,omitempty"`
+	// Registrant contact; defaults to the order contact.
+	ContactID  string `json:"contactId,omitempty"`
+	DNSSEC     *bool  `json:"dnssec,omitempty"`
+	DomainName string `json:"domainName,omitempty"`
+	// TLD extension fields, e.g. {"us":{"nexus_category":"C11"}}.
+	// Authority: contact-scope fields (FieldScopeContact) live on the DomainContact
+	// (contact.extension_data); domain-scope fields live here on the item. Both
+	// are accepted here: values set on the item win over the contact for this
+	// registration only (the contact is not changed).
+	ExtensionData map[string]any `json:"extensionData,omitempty"`
+	// Transfer-in: keep the nameservers currently at the registry.
+	ImportNameserversFromRegistry *bool `json:"importNameserversFromRegistry,omitempty"`
+	// - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+	Kind        DomainOrderItemKind `json:"kind,omitempty"`
+	Nameservers []string            `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode         DomainNsMode          `json:"nsMode,omitempty"`
+	StarterRecords []DomainStarterRecord `json:"starterRecords,omitempty"`
+	WhoisPrivacy   *bool                 `json:"whoisPrivacy,omitempty"`
+	Years          int32                 `json:"years,omitempty"`
+}
+
+// DomainOrderItemKind:  - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+type DomainOrderItemKind string
+
+// Values of DomainOrderItemKind.
+const (
+	DomainOrderItemKindUnspecified DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_UNSPECIFIED"
+	DomainOrderItemKindRegister    DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_REGISTER"
+	DomainOrderItemKindTransferIn  DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_TRANSFER_IN"
+	DomainOrderItemKindRenew       DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_RENEW"
+	DomainOrderItemKindRestore     DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_RESTORE"
+	DomainOrderItemKindPrivacy     DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_PRIVACY"
+)
+
+// DomainOrderItemStage: Processing progress of one order item (checkout progress page).
+//
+//   - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.
+//   - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).
+//   - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.
+//   - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.
+type DomainOrderItemStage string
+
+// Values of DomainOrderItemStage.
+const (
+	DomainOrderItemStageUnspecified DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_UNSPECIFIED"
+	DomainOrderItemStagePending     DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_PENDING"
+	DomainOrderItemStageRegistering DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_REGISTERING"
+	DomainOrderItemStageDNS         DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_DNS"
+	DomainOrderItemStageDNSSEC      DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_DNSSEC"
+	DomainOrderItemStageDone        DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_DONE"
+	DomainOrderItemStageFailed      DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_FAILED"
+)
+
+// DomainOrderItemState:  - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ).
+type DomainOrderItemState string
+
+// Values of DomainOrderItemState.
+const (
+	DomainOrderItemStateUnspecified DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_UNSPECIFIED"
+	DomainOrderItemStatePending     DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_PENDING"
+	DomainOrderItemStateSubmitted   DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_SUBMITTED"
+	DomainOrderItemStateSucceeded   DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_SUCCEEDED"
+	DomainOrderItemStateFailed      DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_FAILED"
+	DomainOrderItemStateCanceled    DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_CANCELED"
+)
+
+// DomainOrderItemUpdate: Partial update of one order item.
+type DomainOrderItemUpdate struct {
+	AuthCode      string         `json:"authCode,omitempty"`
+	AutoRenew     *bool          `json:"autoRenew,omitempty"`
+	ContactID     string         `json:"contactId,omitempty"`
+	DNSSEC        *bool          `json:"dnssec,omitempty"`
+	ExtensionData map[string]any `json:"extensionData,omitempty"`
+	ItemID        string         `json:"itemId,omitempty"`
+	Nameservers   []string       `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode         DomainNsMode          `json:"nsMode,omitempty"`
+	StarterRecords []DomainStarterRecord `json:"starterRecords,omitempty"`
+	WhoisPrivacy   *bool                 `json:"whoisPrivacy,omitempty"`
+	Years          int32                 `json:"years,omitempty"`
+}
+
+// DomainOrderQuote is the API's v1DomainOrderQuote object.
+type DomainOrderQuote struct {
+	// Billing country matches neither card nor IP country: ask for confirmation.
+	BillingCountryConfirmationRequired bool                   `json:"billingCountryConfirmationRequired,omitempty"`
+	Currency                           string                 `json:"currency,omitempty"`
+	Lines                              []DomainOrderQuoteLine `json:"lines,omitempty"`
+	// Some item has auto-renew on: MIT consent checkbox required.
+	MitConsentRequired bool             `json:"mitConsentRequired,omitempty"`
+	MitConsentText     string           `json:"mitConsentText,omitempty"`
+	OrderID            string           `json:"orderId,omitempty"`
+	QuoteExpiresAt     *time.Time       `json:"quoteExpiresAt,omitempty"`
+	State              DomainOrderState `json:"state,omitempty"`
+	Subtotal           string           `json:"subtotal,omitempty"`
+	TaxAmount          string           `json:"taxAmount,omitempty"`
+	TaxBreakdown       []DomainTaxLine  `json:"taxBreakdown,omitempty"`
+	// Billing address missing: show the address form (prefilled from the registrant).
+	TaxRequiresAddress bool `json:"taxRequiresAddress,omitempty"`
+	// Link to the terms of terms_version (relative to the site, e.g. "/legal/domain-terms").
+	TermsURL     string `json:"termsUrl,omitempty"`
+	TermsVersion string `json:"termsVersion,omitempty"`
+	Total        string `json:"total,omitempty"`
+}
+
+// DomainOrderQuoteLine is the API's v1DomainOrderQuoteLine object.
+type DomainOrderQuoteLine struct {
+	Available   bool   `json:"available,omitempty"`
+	Description string `json:"description,omitempty"`
+	DomainName  string `json:"domainName,omitempty"`
+	ItemID      string `json:"itemId,omitempty"`
+	// - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+	Kind DomainOrderItemKind `json:"kind,omitempty"`
+	// The price changed since the cart or the last quote.
+	PriceChanged      bool   `json:"priceChanged,omitempty"`
+	PrivacyPrice      string `json:"privacyPrice,omitempty"`
+	RenewalPrice      string `json:"renewalPrice,omitempty"`
+	SellPrice         string `json:"sellPrice,omitempty"`
+	Subtotal          string `json:"subtotal,omitempty"`
+	TaxAmount         string `json:"taxAmount,omitempty"`
+	Total             string `json:"total,omitempty"`
+	UnavailableReason string `json:"unavailableReason,omitempty"`
+	Years             int32  `json:"years,omitempty"`
+}
+
+// DomainOrderState is an API enum.
+type DomainOrderState string
+
+// Values of DomainOrderState.
+const (
+	DomainOrderStateUnspecified        DomainOrderState = "DOMAIN_ORDER_STATE_UNSPECIFIED"
+	DomainOrderStateDraft              DomainOrderState = "DOMAIN_ORDER_STATE_DRAFT"
+	DomainOrderStateQuoted             DomainOrderState = "DOMAIN_ORDER_STATE_QUOTED"
+	DomainOrderStateAwaitingPayment    DomainOrderState = "DOMAIN_ORDER_STATE_AWAITING_PAYMENT"
+	DomainOrderStateAuthorized         DomainOrderState = "DOMAIN_ORDER_STATE_AUTHORIZED"
+	DomainOrderStateInReview           DomainOrderState = "DOMAIN_ORDER_STATE_IN_REVIEW"
+	DomainOrderStateProcessing         DomainOrderState = "DOMAIN_ORDER_STATE_PROCESSING"
+	DomainOrderStateCompleted          DomainOrderState = "DOMAIN_ORDER_STATE_COMPLETED"
+	DomainOrderStatePartiallyCompleted DomainOrderState = "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED"
+	DomainOrderStateFailed             DomainOrderState = "DOMAIN_ORDER_STATE_FAILED"
+	DomainOrderStateCanceled           DomainOrderState = "DOMAIN_ORDER_STATE_CANCELED"
+	DomainOrderStateExpired            DomainOrderState = "DOMAIN_ORDER_STATE_EXPIRED"
+)
+
+// DomainRenewalInfo is the API's v1DomainRenewalInfo object.
+type DomainRenewalInfo struct {
+	Currency string `json:"currency,omitempty"`
+	// Maximum extra years that can be added now (10-year cap).
+	MaxExtendYears int32 `json:"maxExtendYears,omitempty"`
+	// Next automatic renewal attempt (T-25 days before renew_by), if auto-renew is on.
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+	// Privacy add-on renewal per year (0 when off).
+	PrivacyPrice string `json:"privacyPrice,omitempty"`
+	// Price of one renewal year.
+	RenewalPrice string `json:"renewalPrice,omitempty"`
+	// Restore price (shown in redemption).
+	RestorePrice string `json:"restorePrice,omitempty"`
+}
+
+// DomainSearchResult: One row of a search or check result.
+type DomainSearchResult struct {
+	// Availability of a name for registration.
+	//
+	//  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+	//  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+	//  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+	//  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+	//  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+	//  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+	//  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+	//  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+	Availability DomainAvailability `json:"availability,omitempty"`
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category      TldCategory `json:"category,omitempty"`
+	Currency      string      `json:"currency,omitempty"`
+	DNSSECAllowed bool        `json:"dnssecAllowed,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility     TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote string         `json:"eligibilityNote,omitempty"`
+	// ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY.
+	EligibleCountries []string `json:"eligibleCountries,omitempty"`
+	// The exact name the customer typed.
+	ExactMatch bool `json:"exactMatch,omitempty"`
+	// Same label on a featured TLD.
+	Featured bool `json:"featured,omitempty"`
+	// First-year registration price.
+	FirstYearPrice string `json:"firstYearPrice,omitempty"`
+	// first_year_price is an upstream promotion.
+	IsPromotion bool   `json:"isPromotion,omitempty"`
+	MaxYears    int32  `json:"maxYears,omitempty"`
+	MinYears    int32  `json:"minYears,omitempty"`
+	Name        string `json:"name,omitempty"`
+	// The caller's organization already holds this domain (signed-in callers only).
+	OwnedByCaller bool `json:"ownedByCaller,omitempty"`
+	// Renewal is much more expensive than the first year: show a warning chip.
+	PriceGapWarning bool `json:"priceGapWarning,omitempty"`
+	PrivacyAllowed  bool `json:"privacyAllowed,omitempty"`
+	// WHOIS privacy add-on per year; empty when privacy_allowed is false.
+	PrivacyPrice string `json:"privacyPrice,omitempty"`
+	// Product copy for non-available rows (e.g. "Premium — not available yet").
+	Reason string `json:"reason,omitempty"`
+	// Price of each renewal year.
+	RenewalPrice string `json:"renewalPrice,omitempty"`
+	// Extra contact data is required for this TLD (GetTldRequirements).
+	RequiresExtensionData bool   `json:"requiresExtensionData,omitempty"`
+	RiskNote              string `json:"riskNote,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier TldRiskTier `json:"riskTier,omitempty"`
+	// Registrar suggestion.
+	Suggestion    bool   `json:"suggestion,omitempty"`
+	Tld           string `json:"tld,omitempty"`
+	TransferPrice string `json:"transferPrice,omitempty"`
+}
+
+// DomainStarterRecord: Optional starter record for a new NodeRings zone (@ or www to a server).
+type DomainStarterRecord struct {
+	// "@" or "www".
+	Name string `json:"name,omitempty"`
+	// A or AAAA.
+	Type  string `json:"type,omitempty"`
+	Value string `json:"value,omitempty"`
+	// Resolve the address from this VM instead of value.
+	VirtualMachineID string `json:"virtualMachineId,omitempty"`
+}
+
+// DomainTaxLine is the API's v1DomainTaxLine object.
+type DomainTaxLine struct {
+	Amount        string `json:"amount,omitempty"`
+	Jurisdiction  string `json:"jurisdiction,omitempty"`
+	RatePercent   string `json:"ratePercent,omitempty"`
+	ReverseCharge bool   `json:"reverseCharge,omitempty"`
+	// vat, gst, sales_tax, ...
+	TaxType          string `json:"taxType,omitempty"`
+	TaxabilityReason string `json:"taxabilityReason,omitempty"`
+}
+
+// DomainTransferIn is the API's v1DomainTransferIn object.
+type DomainTransferIn struct {
+	FailureReason string     `json:"failureReason,omitempty"`
+	OrderID       string     `json:"orderId,omitempty"`
+	OrderItemID   string     `json:"orderItemId,omitempty"`
+	StartedAt     *time.Time `json:"startedAt,omitempty"`
+	// - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item.
+	State DomainTransferInState `json:"state,omitempty"`
+}
+
+// DomainTransferInState:  - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item.
+type DomainTransferInState string
+
+// Values of DomainTransferInState.
+const (
+	DomainTransferInStateUnspecified      DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_UNSPECIFIED"
+	DomainTransferInStateNone             DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_NONE"
+	DomainTransferInStatePending          DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_PENDING"
+	DomainTransferInStateAuthCodeRejected DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED"
+	DomainTransferInStateCompleted        DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_COMPLETED"
+	DomainTransferInStateFailed           DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_FAILED"
+)
+
+// DomainTransferOut is the API's v1DomainTransferOut object.
+type DomainTransferOut struct {
+	CompletesAt      *time.Time             `json:"completesAt,omitempty"`
+	GainingRegistrar string                 `json:"gainingRegistrar,omitempty"`
+	State            DomainTransferOutState `json:"state,omitempty"`
+}
+
+// DomainTransferOutState is an API enum.
+type DomainTransferOutState string
+
+// Values of DomainTransferOutState.
+const (
+	DomainTransferOutStateUnspecified DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_UNSPECIFIED"
+	DomainTransferOutStateNone        DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_NONE"
+	DomainTransferOutStatePending     DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_PENDING"
+	DomainTransferOutStateApproved    DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_APPROVED"
+	DomainTransferOutStateCompleted   DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_COMPLETED"
+	DomainTransferOutStateRejected    DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_REJECTED"
+)
+
+// DomainVerification is the API's v1DomainVerification object.
+type DomainVerification struct {
+	// Domain is suspended if not verified by then.
+	Deadline   *time.Time               `json:"deadline,omitempty"`
+	Email      string                   `json:"email,omitempty"`
+	LastSentAt *time.Time               `json:"lastSentAt,omitempty"`
+	Status     DomainVerificationStatus `json:"status,omitempty"`
+}
+
+// DomainVerificationStatus is an API enum.
+type DomainVerificationStatus string
+
+// Values of DomainVerificationStatus.
+const (
+	DomainVerificationStatusUnspecified DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_UNSPECIFIED"
+	DomainVerificationStatusVerified    DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_VERIFIED"
+	DomainVerificationStatusPending     DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_PENDING"
+	DomainVerificationStatusFailed      DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_FAILED"
+)
 
 // DownloadFileResponse is the API's v1DownloadFileResponse object.
 type DownloadFileResponse struct {
@@ -3578,6 +4771,16 @@ type GetConnectTaxSettingsResponse struct {
 	Settings *ConnectTaxSettingsDetails `json:"settings,omitempty"`
 }
 
+// GetContactSchemaResponse is the API's v1GetContactSchemaResponse object.
+type GetContactSchemaResponse struct {
+	Countries []CountryContactRules `json:"countries,omitempty"`
+	// Base contact fields.
+	Fields          []ContactFieldSpec    `json:"fields,omitempty"`
+	TldRequirements []ContactRequirements `json:"tldRequirements,omitempty"`
+	// Rule-set version (DomainContact.validation_version).
+	Version int32 `json:"version,omitempty"`
+}
+
 // GetConversationHistoryResponse is the API's v1GetConversationHistoryResponse object.
 type GetConversationHistoryResponse struct {
 	ConversationID string        `json:"conversationId,omitempty"`
@@ -3652,6 +4855,13 @@ type GetDashboardSummaryResponse struct {
 type GetDNSZoneResponse struct {
 	// DnsZone is a hosted authoritative zone. Vanilla records live in PowerDNS, not Ent.
 	Zone *DNSZone `json:"zone,omitempty"`
+}
+
+// GetDomainAuthCodeResponse is the API's v1GetDomainAuthCodeResponse object.
+type GetDomainAuthCodeResponse struct {
+	// Sensitive: show once, never log.
+	AuthCode  string     `json:"authCode,omitempty"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 }
 
 // GetDomainResponse is the API's v1GetDomainResponse object.
@@ -3905,6 +5115,24 @@ type GetProviderTicketNotificationPolicyResponse struct {
 	Policy *ProviderTicketNotificationPolicy `json:"policy,omitempty"`
 }
 
+// GetPublicPlatformStatsResponse is the API's v1GetPublicPlatformStatsResponse object.
+type GetPublicPlatformStatsResponse struct {
+	// When these counters were read from the database.
+	CollectedAt *time.Time `json:"collectedAt,omitempty"`
+	// One product's provisioning counters.
+	ComputeInstances *PublicProductCount `json:"computeInstances,omitempty"`
+	// Records in live zones, read from PowerDNS. SOA, apex NS and DNSSEC material are not counted.
+	DNSRecords int32 `json:"dnsRecords,omitempty"`
+	// False when PowerDNS could not be read; dns_records is then 0.
+	DNSRecordsAvailable bool `json:"dnsRecordsAvailable,omitempty"`
+	// One product's provisioning counters.
+	DNSZones *PublicProductCount `json:"dnsZones,omitempty"`
+	// One product's provisioning counters.
+	GameServers *PublicProductCount `json:"gameServers,omitempty"`
+	// Storefronts published on the marketplace.
+	Providers int32 `json:"providers,omitempty"`
+}
+
 // GetPublicStorefrontResponse is the API's v1GetPublicStorefrontResponse object.
 type GetPublicStorefrontResponse struct {
 	Storefront *PublicStorefront `json:"storefront,omitempty"`
@@ -3915,6 +5143,19 @@ type GetRefundResponse struct {
 	Invoice *Invoice `json:"invoice,omitempty"`
 	Payment *Payment `json:"payment,omitempty"`
 	Refund  *Refund  `json:"refund,omitempty"`
+}
+
+// GetRegistrarBalanceResponse is the API's v1GetRegistrarBalanceResponse object.
+type GetRegistrarBalanceResponse struct {
+	Available string `json:"available,omitempty"`
+	Balance   string `json:"balance,omitempty"`
+	Currency  string `json:"currency,omitempty"`
+	Provider  string `json:"provider,omitempty"`
+	// Sum of active balance reservations.
+	Reserved string `json:"reserved,omitempty"`
+	// Days of scheduled renewals the available balance covers.
+	RunwayDays int32      `json:"runwayDays,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
 }
 
 // GetRoadmapFeatureRequestResponse is the API's v1GetRoadmapFeatureRequestResponse object.
@@ -3975,6 +5216,11 @@ type GetTicketResponse struct {
 	Thread              []TicketMessage                `json:"thread,omitempty"`
 	Ticket              *Ticket                        `json:"ticket,omitempty"`
 	UserDetails         map[string]UserDetails         `json:"userDetails,omitempty"`
+}
+
+// GetTldRequirementsResponse is the API's v1GetTldRequirementsResponse object.
+type GetTldRequirementsResponse struct {
+	Requirements *ContactRequirements `json:"requirements,omitempty"`
 }
 
 // GetUsageRecordResponse is the API's v1GetUsageRecordResponse object.
@@ -4339,6 +5585,22 @@ type ListAgentsResponse struct {
 	TotalCount int32              `json:"totalCount,omitempty"`
 }
 
+// ListAllDomainOrdersResponse is the API's v1ListAllDomainOrdersResponse object.
+type ListAllDomainOrdersResponse struct {
+	Orders     []AdminDomainOrder `json:"orders,omitempty"`
+	Page       int32              `json:"page,omitempty"`
+	PageSize   int32              `json:"pageSize,omitempty"`
+	TotalCount int32              `json:"totalCount,omitempty"`
+}
+
+// ListAllDomainsResponse is the API's v1ListAllDomainsResponse object.
+type ListAllDomainsResponse struct {
+	Domains    []AdminRegisteredDomain `json:"domains,omitempty"`
+	Page       int32                   `json:"page,omitempty"`
+	PageSize   int32                   `json:"pageSize,omitempty"`
+	TotalCount int32                   `json:"totalCount,omitempty"`
+}
+
 // ListAllocationsResponse is the API's v1ListAllocationsResponse object.
 type ListAllocationsResponse struct {
 	Allocations []IPAllocation `json:"allocations,omitempty"`
@@ -4562,6 +5824,43 @@ type ListDNSZonesResponse struct {
 	PageSize   int32     `json:"pageSize,omitempty"`
 	TotalCount int32     `json:"totalCount,omitempty"`
 	Zones      []DNSZone `json:"zones,omitempty"`
+}
+
+// ListDomainContactsResponse is the API's v1ListDomainContactsResponse object.
+type ListDomainContactsResponse struct {
+	Contacts   []DomainContact `json:"contacts,omitempty"`
+	Page       int32           `json:"page,omitempty"`
+	PageSize   int32           `json:"pageSize,omitempty"`
+	TotalCount int32           `json:"totalCount,omitempty"`
+}
+
+// ListDomainEventsResponse is the API's v1ListDomainEventsResponse object.
+type ListDomainEventsResponse struct {
+	Events     []DomainEvent `json:"events,omitempty"`
+	Page       int32         `json:"page,omitempty"`
+	PageSize   int32         `json:"pageSize,omitempty"`
+	TotalCount int32         `json:"totalCount,omitempty"`
+}
+
+// ListDomainGlueRecordsResponse is the API's v1ListDomainGlueRecordsResponse object.
+type ListDomainGlueRecordsResponse struct {
+	Records []DomainGlueRecord `json:"records,omitempty"`
+}
+
+// ListDomainInvoicesResponse is the API's v1ListDomainInvoicesResponse object.
+type ListDomainInvoicesResponse struct {
+	Invoices   []DomainInvoice `json:"invoices,omitempty"`
+	Page       int32           `json:"page,omitempty"`
+	PageSize   int32           `json:"pageSize,omitempty"`
+	TotalCount int32           `json:"totalCount,omitempty"`
+}
+
+// ListDomainOrdersResponse is the API's v1ListDomainOrdersResponse object.
+type ListDomainOrdersResponse struct {
+	Orders     []DomainOrder `json:"orders,omitempty"`
+	Page       int32         `json:"page,omitempty"`
+	PageSize   int32         `json:"pageSize,omitempty"`
+	TotalCount int32         `json:"totalCount,omitempty"`
 }
 
 // ListEffectivePermissionsResponse is the API's v1ListEffectivePermissionsResponse object.
@@ -4889,6 +6188,14 @@ type ListRegionsResponse struct {
 	TotalCount int32    `json:"totalCount,omitempty"`
 }
 
+// ListRegisteredDomainsResponse is the API's v1ListRegisteredDomainsResponse object.
+type ListRegisteredDomainsResponse struct {
+	Domains    []RegisteredDomain `json:"domains,omitempty"`
+	Page       int32              `json:"page,omitempty"`
+	PageSize   int32              `json:"pageSize,omitempty"`
+	TotalCount int32              `json:"totalCount,omitempty"`
+}
+
 // ListRoadmapFeatureRequestCommentsResponse is the API's v1ListRoadmapFeatureRequestCommentsResponse object.
 type ListRoadmapFeatureRequestCommentsResponse struct {
 	Comments []RoadmapFeatureRequestComment `json:"comments,omitempty"`
@@ -4983,6 +6290,22 @@ type ListTicketsResponse struct {
 	Tickets             []Ticket                       `json:"tickets,omitempty"`
 	TotalCount          int32                          `json:"totalCount,omitempty"`
 	UserDetails         map[string]UserDetails         `json:"userDetails,omitempty"`
+}
+
+// ListTldOfferingsResponse is the API's v1ListTldOfferingsResponse object.
+type ListTldOfferingsResponse struct {
+	Offerings  []TldOffering `json:"offerings,omitempty"`
+	Page       int32         `json:"page,omitempty"`
+	PageSize   int32         `json:"pageSize,omitempty"`
+	TotalCount int32         `json:"totalCount,omitempty"`
+}
+
+// ListTldPricesResponse is the API's v1ListTldPricesResponse object.
+type ListTldPricesResponse struct {
+	Page       int32      `json:"page,omitempty"`
+	PageSize   int32      `json:"pageSize,omitempty"`
+	Tlds       []TldPrice `json:"tlds,omitempty"`
+	TotalCount int32      `json:"totalCount,omitempty"`
 }
 
 // ListUsageRecordsResponse is the API's v1ListUsageRecordsResponse object.
@@ -6492,6 +7815,14 @@ type ProviderTicketNotificationPolicy struct {
 	NotifyOnEscalated     *bool          `json:"notifyOnEscalated,omitempty"`
 }
 
+// PublicProductCount: One product's provisioning counters.
+type PublicProductCount struct {
+	// Provisioned in the last 30 days.
+	Last30Days int32 `json:"last30Days,omitempty"`
+	// Provisioned since launch, including ones deleted since.
+	Total int32 `json:"total,omitempty"`
+}
+
 // PublicStorefront is the API's v1PublicStorefront object.
 type PublicStorefront struct {
 	AboutHTML  string     `json:"aboutHtml,omitempty"`
@@ -6548,6 +7879,23 @@ type PurchaseCreditsResponse struct {
 // ReadFileResponse is the API's v1ReadFileResponse object.
 type ReadFileResponse struct {
 	Content []byte `json:"content,omitempty"`
+}
+
+// ReauthenticateUserRequest is the API's v1ReauthenticateUserRequest object.
+type ReauthenticateUserRequest struct {
+	// Current TOTP or an unused recovery code; required when 2FA is enabled.
+	Code string `json:"code,omitempty"`
+	// Required when the account has a local password.
+	Password string `json:"password,omitempty"`
+}
+
+// ReauthenticateUserResponse is the API's v1ReauthenticateUserResponse object.
+type ReauthenticateUserResponse struct {
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	// What was re-checked: "password", "mfa" or "password+mfa".
+	Method string `json:"method,omitempty"`
+	// Step-up token; pass it as reauth_token to sensitive actions.
+	ReauthToken string `json:"reauthToken,omitempty"`
 }
 
 // RecordUsageRequest is the API's v1RecordUsageRequest object.
@@ -6660,6 +8008,97 @@ type RegisterUserRequest struct {
 	TurnstileToken string `json:"turnstileToken,omitempty"`
 }
 
+// RegisteredDomain is the API's v1RegisteredDomain object.
+type RegisteredDomain struct {
+	AdminContact *DomainContact `json:"adminContact,omitempty"`
+	AutoRenew    bool           `json:"autoRenew,omitempty"`
+	// NodeRings DNS zone for this domain, if any.
+	DNSZoneID string        `json:"dnsZoneId,omitempty"`
+	DNSSEC    *DomainDNSSEC `json:"dnssec,omitempty"`
+	ExpiresAt *time.Time    `json:"expiresAt,omitempty"`
+	Holds     []DomainHold  `json:"holds,omitempty"`
+	// Read-only: set by the API.
+	ID           string     `json:"id,omitempty"`
+	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
+	Name         string     `json:"name,omitempty"`
+	Nameservers  []string   `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode DomainNsMode `json:"nsMode,omitempty"`
+	// A registrar update is in progress ("Updating at the registry…").
+	OperationPending bool `json:"operationPending,omitempty"`
+	// Read-only: set by the API.
+	OrganizationID   string            `json:"organizationId,omitempty"`
+	PrivacyAllowed   bool              `json:"privacyAllowed,omitempty"`
+	RegisteredAt     *time.Time        `json:"registeredAt,omitempty"`
+	Registrant       *DomainContact    `json:"registrant,omitempty"`
+	RegistrantChange *RegistrantChange `json:"registrantChange,omitempty"`
+	// Registrant contact id and display name (company, else "First Last");
+	// also set in list responses, where the full contacts are not loaded.
+	//
+	// Read-only: set by the API.
+	RegistrantContactID string `json:"registrantContactId,omitempty"`
+	// Read-only: set by the API.
+	RegistrantDisplayName string `json:"registrantDisplayName,omitempty"`
+	// Sponsoring registrar shown on the domain page (RAA reseller duty).
+	RegistrarName string `json:"registrarName,omitempty"`
+	// Date the domain stops working if not renewed (registrar renewal date).
+	RenewBy                *time.Time         `json:"renewBy,omitempty"`
+	Renewal                *DomainRenewalInfo `json:"renewal,omitempty"`
+	RenewalPaymentMethodID string             `json:"renewalPaymentMethodId,omitempty"`
+	// Lifecycle state of a registered domain.
+	State                 RegisteredDomainState `json:"state,omitempty"`
+	TechContact           *DomainContact        `json:"techContact,omitempty"`
+	Timestamps            *Timestamps           `json:"timestamps,omitempty"`
+	Tld                   string                `json:"tld,omitempty"`
+	TransferIn            *DomainTransferIn     `json:"transferIn,omitempty"`
+	TransferLock          bool                  `json:"transferLock,omitempty"`
+	TransferLockUntil     *time.Time            `json:"transferLockUntil,omitempty"`
+	TransferOut           *DomainTransferOut    `json:"transferOut,omitempty"`
+	Verification          *DomainVerification   `json:"verification,omitempty"`
+	WhoisPrivacy          bool                  `json:"whoisPrivacy,omitempty"`
+	WhoisPrivacyAutoRenew bool                  `json:"whoisPrivacyAutoRenew,omitempty"`
+	WhoisPrivacyPaidUntil *time.Time            `json:"whoisPrivacyPaidUntil,omitempty"`
+}
+
+// RegisteredDomainState: Lifecycle state of a registered domain.
+type RegisteredDomainState string
+
+// Values of RegisteredDomainState.
+const (
+	RegisteredDomainStateUnspecified        RegisteredDomainState = "REGISTERED_DOMAIN_STATE_UNSPECIFIED"
+	RegisteredDomainStateRegistering        RegisteredDomainState = "REGISTERED_DOMAIN_STATE_REGISTERING"
+	RegisteredDomainStateActive             RegisteredDomainState = "REGISTERED_DOMAIN_STATE_ACTIVE"
+	RegisteredDomainStateTransferInPending  RegisteredDomainState = "REGISTERED_DOMAIN_STATE_TRANSFER_IN_PENDING"
+	RegisteredDomainStateTransferOutPending RegisteredDomainState = "REGISTERED_DOMAIN_STATE_TRANSFER_OUT_PENDING"
+	RegisteredDomainStateExpiring           RegisteredDomainState = "REGISTERED_DOMAIN_STATE_EXPIRING"
+	RegisteredDomainStateExpired            RegisteredDomainState = "REGISTERED_DOMAIN_STATE_EXPIRED"
+	RegisteredDomainStateRedemption         RegisteredDomainState = "REGISTERED_DOMAIN_STATE_REDEMPTION"
+	RegisteredDomainStatePendingDelete      RegisteredDomainState = "REGISTERED_DOMAIN_STATE_PENDING_DELETE"
+	RegisteredDomainStateTransferredOut     RegisteredDomainState = "REGISTERED_DOMAIN_STATE_TRANSFERRED_OUT"
+	RegisteredDomainStateDeleted            RegisteredDomainState = "REGISTERED_DOMAIN_STATE_DELETED"
+	RegisteredDomainStateFailed             RegisteredDomainState = "REGISTERED_DOMAIN_STATE_FAILED"
+)
+
+// RegistrantChange is the API's v1RegistrantChange object.
+type RegistrantChange struct {
+	ExpiresAt    *time.Time            `json:"expiresAt,omitempty"`
+	NewContactID string                `json:"newContactId,omitempty"`
+	State        RegistrantChangeState `json:"state,omitempty"`
+}
+
+// RegistrantChangeState is an API enum.
+type RegistrantChangeState string
+
+// Values of RegistrantChangeState.
+const (
+	RegistrantChangeStateUnspecified RegistrantChangeState = "REGISTRANT_CHANGE_STATE_UNSPECIFIED"
+	RegistrantChangeStatePending     RegistrantChangeState = "REGISTRANT_CHANGE_STATE_PENDING"
+	RegistrantChangeStateApproved    RegistrantChangeState = "REGISTRANT_CHANGE_STATE_APPROVED"
+	RegistrantChangeStateRejected    RegistrantChangeState = "REGISTRANT_CHANGE_STATE_REJECTED"
+	RegistrantChangeStateExpired     RegistrantChangeState = "REGISTRANT_CHANGE_STATE_EXPIRED"
+)
+
 // ReinstallStatus is an API enum.
 type ReinstallStatus string
 
@@ -6700,6 +8139,11 @@ type ReplaceRoleForServiceAccountRequest struct {
 type ReplaceRoleForUserRequest struct {
 	RoleID string `json:"roleId,omitempty"`
 	UserID string `json:"userId,omitempty"`
+}
+
+// ResendRegistrantVerificationResponse is the API's v1ResendRegistrantVerificationResponse object.
+type ResendRegistrantVerificationResponse struct {
+	Verification *DomainVerification `json:"verification,omitempty"`
 }
 
 // ResendVerificationEmailRequest is the API's v1ResendVerificationEmailRequest object.
@@ -6750,6 +8194,14 @@ type RetryPaymentResponse struct {
 	Subscription  *Subscription `json:"subscription,omitempty"`
 	TaskID        string        `json:"taskId,omitempty"`
 	TransactionID string        `json:"transactionId,omitempty"`
+}
+
+// RetryRegistrarOperationRequest is the API's v1RetryRegistrarOperationRequest object.
+type RetryRegistrarOperationRequest struct {
+	// Exactly one of order_item_id / renewal_id.
+	OrderItemID string `json:"orderItemId,omitempty"`
+	Reason      string `json:"reason,omitempty"`
+	RenewalID   string `json:"renewalId,omitempty"`
 }
 
 // RevokeCouponResponse is the API's v1RevokeCouponResponse object.
@@ -6902,6 +8354,31 @@ type ScanDNSZoneRecordsResponse struct {
 	Records []DNSRecord `json:"records,omitempty"`
 }
 
+// SearchDomainsRequest is the API's v1SearchDomainsRequest object.
+type SearchDomainsRequest struct {
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category TldCategory `json:"category,omitempty"`
+	// Check only the exact name, served from the availability cache (type-ahead).
+	ExactOnly *bool `json:"exactOnly,omitempty"`
+	// Include registrar name suggestions (when the adapter supports them).
+	IncludeSuggestions *bool `json:"includeSuggestions,omitempty"`
+	// A name (evergreen-coffee.com), a label (evergreencoffee) or short keywords.
+	Query string `json:"query,omitempty"`
+	// Restrict results to these TLDs (without leading dot). Empty = featured TLDs.
+	Tlds []string `json:"tlds,omitempty"`
+	// Turnstile token; required for anonymous callers.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// SearchDomainsResponse is the API's v1SearchDomainsResponse object.
+type SearchDomainsResponse struct {
+	// Label extracted from the query (LDH, lower case).
+	NormalizedLabel string `json:"normalizedLabel,omitempty"`
+	Query           string `json:"query,omitempty"`
+	// Exact match first, then featured TLDs, then suggestions (max 25).
+	Results []DomainSearchResult `json:"results,omitempty"`
+}
+
 // SearchMarketplaceRequest: Natural-language marketplace search (anonymous landing page).
 type SearchMarketplaceRequest struct {
 	FilterBillingType BillingType `json:"filterBillingType,omitempty"`
@@ -7020,6 +8497,13 @@ type SessionInfo struct {
 // SetDefaultPaymentMethodResponse is the API's v1SetDefaultPaymentMethodResponse object.
 type SetDefaultPaymentMethodResponse struct {
 	PaymentMethod *PaymentMethod `json:"paymentMethod,omitempty"`
+}
+
+// SetDomainPrivacyResponse is the API's v1SetDomainPrivacyResponse object.
+type SetDomainPrivacyResponse struct {
+	Domain *RegisteredDomain `json:"domain,omitempty"`
+	// Set when enabling privacy needs payment: continue at /domains/checkout/<order_id>.
+	OrderID string `json:"orderId,omitempty"`
 }
 
 // SetGameNestOrderingRequest is the API's v1SetGameNestOrderingRequest object.
@@ -7214,6 +8698,25 @@ type SubscribeResponse struct {
 	Subscription *Subscription `json:"subscription,omitempty"`
 }
 
+// SubscribeToBlogRequest is the API's v1SubscribeToBlogRequest object.
+type SubscribeToBlogRequest struct {
+	// Address that should receive new posts.
+	Email string `json:"email,omitempty"`
+	// Where the form was shown, for example "blog_index" or "post:what-noderings-is".
+	Source string `json:"source,omitempty"`
+	// Cloudflare Turnstile token from the widget. Required when the backend enables Turnstile for blog sign-ups.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+	// Honeypot. Real readers never see or fill this field.
+	Website string `json:"website,omitempty"`
+}
+
+// SubscribeToBlogResponse is the API's v1SubscribeToBlogResponse object.
+type SubscribeToBlogResponse struct {
+	Message string `json:"message,omitempty"`
+	// Always true when the request was accepted. The same answer is returned for new, pending and already confirmed addresses so the API does not reveal who is subscribed.
+	Success bool `json:"success,omitempty"`
+}
+
 // Subscription is the API's v1Subscription object.
 type Subscription struct {
 	// Service account that started this subscription. Empty when a user did, or when neither is recorded.
@@ -7296,6 +8799,20 @@ const (
 // SuccessResponse is the API's v1SuccessResponse object.
 type SuccessResponse struct {
 	Success bool `json:"success,omitempty"`
+}
+
+// SyncTldCatalogRequest is the API's v1SyncTldCatalogRequest object.
+type SyncTldCatalogRequest struct {
+	// Empty = every configured provider.
+	Provider string `json:"provider,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+// SyncTldCatalogResponse is the API's v1SyncTldCatalogResponse object.
+type SyncTldCatalogResponse struct {
+	// The sync was queued on the registrar task queue.
+	Queued bool   `json:"queued,omitempty"`
+	TaskID string `json:"taskId,omitempty"`
 }
 
 // Ticket is the API's v1Ticket object.
@@ -7448,6 +8965,99 @@ type Timestamps struct {
 	UpdateTime *time.Time `json:"updateTime,omitempty"`
 }
 
+// TldCategory: Grouping for "Show more extensions" in search and the pricing page (§8.2).
+type TldCategory string
+
+// Values of TldCategory.
+const (
+	TldCategoryUnspecified TldCategory = "TLD_CATEGORY_UNSPECIFIED"
+	TldCategoryGeneric     TldCategory = "TLD_CATEGORY_GENERIC"
+	TldCategoryCountry     TldCategory = "TLD_CATEGORY_COUNTRY"
+	TldCategoryTech        TldCategory = "TLD_CATEGORY_TECH"
+	TldCategoryBusiness    TldCategory = "TLD_CATEGORY_BUSINESS"
+	TldCategoryCreative    TldCategory = "TLD_CATEGORY_CREATIVE"
+	TldCategoryCommunity   TldCategory = "TLD_CATEGORY_COMMUNITY"
+	TldCategoryGeographic  TldCategory = "TLD_CATEGORY_GEOGRAPHIC"
+	TldCategoryLifestyle   TldCategory = "TLD_CATEGORY_LIFESTYLE"
+	TldCategoryShopping    TldCategory = "TLD_CATEGORY_SHOPPING"
+	TldCategoryOther       TldCategory = "TLD_CATEGORY_OTHER"
+)
+
+// TldEligibility: Who may register under a TLD (§8.2).
+//
+//   - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+type TldEligibility string
+
+// Values of TldEligibility.
+const (
+	TldEligibilityUnspecified   TldEligibility = "TLD_ELIGIBILITY_UNSPECIFIED"
+	TldEligibilityAnyone        TldEligibility = "TLD_ELIGIBILITY_ANYONE"
+	TldEligibilityResidentsOnly TldEligibility = "TLD_ELIGIBILITY_RESIDENTS_ONLY"
+)
+
+// TldOffering: Catalog row with costs (ops only).
+type TldOffering struct {
+	Blocked       bool   `json:"blocked,omitempty"`
+	BlockedReason string `json:"blockedReason,omitempty"`
+	CostCurrency  string `json:"costCurrency,omitempty"`
+	CostPrivacy   string `json:"costPrivacy,omitempty"`
+	CostRegister  string `json:"costRegister,omitempty"`
+	CostRenew     string `json:"costRenew,omitempty"`
+	CostRestore   string `json:"costRestore,omitempty"`
+	CostTransfer  string `json:"costTransfer,omitempty"`
+	// Why the catalog sync left or switched the TLD off (no USD price, manual docs, unrenderable fields, ...).
+	DisabledReason string `json:"disabledReason,omitempty"`
+	Enabled        bool   `json:"enabled,omitempty"`
+	// Public price row (also the ICANN ERRP fee schedule).
+	Price         *TldPrice      `json:"price,omitempty"`
+	PriceOverride map[string]any `json:"priceOverride,omitempty"`
+	Provider      string         `json:"provider,omitempty"`
+	SyncedAt      *time.Time     `json:"syncedAt,omitempty"`
+	Tld           string         `json:"tld,omitempty"`
+}
+
+// TldPrice: Public price row (also the ICANN ERRP fee schedule).
+type TldPrice struct {
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category      TldCategory `json:"category,omitempty"`
+	Currency      string      `json:"currency,omitempty"`
+	DisplayOrder  int32       `json:"displayOrder,omitempty"`
+	DNSSECAllowed bool        `json:"dnssecAllowed,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility     TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote string         `json:"eligibilityNote,omitempty"`
+	// ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY.
+	EligibleCountries     []string `json:"eligibleCountries,omitempty"`
+	Featured              bool     `json:"featured,omitempty"`
+	IsPromotion           bool     `json:"isPromotion,omitempty"`
+	MaxYears              int32    `json:"maxYears,omitempty"`
+	MinYears              int32    `json:"minYears,omitempty"`
+	PrivacyAllowed        bool     `json:"privacyAllowed,omitempty"`
+	PrivacyPrice          string   `json:"privacyPrice,omitempty"`
+	RegisterPrice         string   `json:"registerPrice,omitempty"`
+	RenewPrice            string   `json:"renewPrice,omitempty"`
+	RequiresExtensionData bool     `json:"requiresExtensionData,omitempty"`
+	RestorePrice          string   `json:"restorePrice,omitempty"`
+	RiskNote              string   `json:"riskNote,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier          TldRiskTier `json:"riskTier,omitempty"`
+	Tld               string      `json:"tld,omitempty"`
+	TransferPrice     string      `json:"transferPrice,omitempty"`
+	TransferSupported bool        `json:"transferSupported,omitempty"`
+}
+
+// TldRiskTier:  - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+type TldRiskTier string
+
+// Values of TldRiskTier.
+const (
+	TldRiskTierUnspecified TldRiskTier = "TLD_RISK_TIER_UNSPECIFIED"
+	TldRiskTierNormal      TldRiskTier = "TLD_RISK_TIER_NORMAL"
+	TldRiskTierHigh        TldRiskTier = "TLD_RISK_TIER_HIGH"
+)
+
 // TokenRequest is the API's v1TokenRequest object.
 type TokenRequest struct {
 	ClientID     string `json:"clientId,omitempty"`
@@ -7468,9 +9078,49 @@ type TokenResponse struct {
 	TokenType    string `json:"tokenType,omitempty"`
 }
 
+// TransferCheckResult is the API's v1TransferCheckResult object.
+type TransferCheckResult struct {
+	AuthCodeRequired   bool     `json:"authCodeRequired,omitempty"`
+	Currency           string   `json:"currency,omitempty"`
+	CurrentNameservers []string `json:"currentNameservers,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility       TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote   string         `json:"eligibilityNote,omitempty"`
+	EligibleCountries []string       `json:"eligibleCountries,omitempty"`
+	// The transfer adds one year to the registration.
+	IncludesRenewalYear bool   `json:"includesRenewalYear,omitempty"`
+	Name                string `json:"name,omitempty"`
+	// Why it cannot be transferred (product copy).
+	Reason        string `json:"reason,omitempty"`
+	TransferPrice string `json:"transferPrice,omitempty"`
+	Transferable  bool   `json:"transferable,omitempty"`
+	// Warnings to show (unlock at the old registrar, disable DNSSEC, 60-day rules).
+	Warnings []string `json:"warnings,omitempty"`
+}
+
 // UndoCancelRenewalRequest is the API's v1UndoCancelRenewalRequest object.
 type UndoCancelRenewalRequest struct {
 	SubscriptionID string `json:"subscriptionId,omitempty"`
+}
+
+// UnsubscribeFromBlogRequest is the API's v1UnsubscribeFromBlogRequest object.
+type UnsubscribeFromBlogRequest struct {
+	// Token from the unsubscribe link in any blog email.
+	Token string `json:"token,omitempty"`
+}
+
+// UnsubscribeFromBlogResponse is the API's v1UnsubscribeFromBlogResponse object.
+type UnsubscribeFromBlogResponse struct {
+	MaskedEmail string `json:"maskedEmail,omitempty"`
+	Message     string `json:"message,omitempty"`
+	// State of a blog email subscription.
+	//
+	//  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+	//  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+	//  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+	Status BlogSubscriptionStatus `json:"status,omitempty"`
 }
 
 // UpdateAgentResponse is the API's v1UpdateAgentResponse object.
@@ -7499,6 +9149,23 @@ type UpdateConnectTaxSettingsRequest struct {
 // UpdateConnectTaxSettingsResponse is the API's v1UpdateConnectTaxSettingsResponse object.
 type UpdateConnectTaxSettingsResponse struct {
 	Settings *ConnectTaxSettingsDetails `json:"settings,omitempty"`
+}
+
+// UpdateDomainContactResponse is the API's v1UpdateDomainContactResponse object.
+type UpdateDomainContactResponse struct {
+	AffectedDomains []string       `json:"affectedDomains,omitempty"`
+	Contact         *DomainContact `json:"contact,omitempty"`
+	// Name, organization or email changed on a registrant of live domains:
+	// a change-of-registrant confirmation was started for these domains.
+	RegistrantChangeRequired bool `json:"registrantChangeRequired,omitempty"`
+}
+
+// UpdateDomainContactsResponse is the API's v1UpdateDomainContactsResponse object.
+type UpdateDomainContactsResponse struct {
+	Domain                    *RegisteredDomain `json:"domain,omitempty"`
+	RegistrantChangeExpiresAt *time.Time        `json:"registrantChangeExpiresAt,omitempty"`
+	// A change of registrant was started; it waits for email approval.
+	RegistrantChangePending bool `json:"registrantChangePending,omitempty"`
 }
 
 // UpdateGroupResponse is the API's v1UpdateGroupResponse object.
@@ -7782,6 +9449,23 @@ type VMTemplate struct {
 	Status         Protov1Status `json:"status,omitempty"`
 	TemplateID     int32         `json:"templateId,omitempty"`
 	Timestamps     *Timestamps   `json:"timestamps,omitempty"`
+}
+
+// ValidateDomainContactRequest is the API's v1ValidateDomainContactRequest object.
+type ValidateDomainContactRequest struct {
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Contact *DomainContactInput `json:"contact,omitempty"`
+	Tlds    []string            `json:"tlds,omitempty"`
+}
+
+// ValidateDomainContactResponse is the API's v1ValidateDomainContactResponse object.
+type ValidateDomainContactResponse struct {
+	Errors []ContactFieldError `json:"errors,omitempty"`
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Normalized *DomainContactInput `json:"normalized,omitempty"`
+	Valid      bool                `json:"valid,omitempty"`
+	// Non-blocking (e.g. role address for an individual).
+	Warnings []ContactFieldError `json:"warnings,omitempty"`
 }
 
 // ValidateNodeTopologyRequest is the API's v1ValidateNodeTopologyRequest object.

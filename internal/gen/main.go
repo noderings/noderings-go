@@ -18,10 +18,11 @@ import (
 )
 
 // Tags left out of the SDK: inbound payment-provider webhooks and staff-only
-// enforcement endpoints, which no SDK user can call.
+// enforcement and registrar administration endpoints, which no SDK user can call.
 var excludedTags = map[string]bool{
-	"WebhookService":     true,
-	"EnforcementService": true,
+	"WebhookService":        true,
+	"EnforcementService":    true,
+	"RegistrarAdminService": true,
 }
 
 type spec struct {

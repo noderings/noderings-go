@@ -6,6 +6,16 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Domain registration: `DomainSearch`, `DomainOrder`, `RegisteredDomain` and `DomainContact`
+  services (`/v1/registrar/...`), from the refreshed API description. Registrar
+  administration endpoints are staff-only and left out.
+- `WaitForDomainOrder` and `DomainOrderFinal`; `WaitOptions.MaxInterval` for helpers that back off.
+- `Error.Metadata` reads a value of the error's ErrorInfo detail, such as `portal_url`.
+- Also new in the API description: blog subscriptions, public platform stats,
+  `User.ReauthenticateUser`, and DNS zone delegation issue fields.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

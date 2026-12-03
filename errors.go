@@ -75,6 +75,18 @@ func (e *Error) Reason() string {
 	return ""
 }
 
+// Metadata returns a metadata value of the first google.rpc.ErrorInfo detail,
+// or "". For example, a domain checkout that needs 3-D Secure fails with
+// reason REQUIRES_PORTAL_VERIFICATION and the portal link in "portal_url".
+func (e *Error) Metadata(key string) string {
+	for _, d := range e.Details {
+		if strings.HasSuffix(d.Type, "google.rpc.ErrorInfo") && d.Reason != "" {
+			return d.Metadata[key]
+		}
+	}
+	return ""
+}
+
 // IsQuotaExceeded reports whether a plan quota is used up (a reason ending in
 // LIMIT_REACHED), as opposed to a short-term rate limit.
 func (e *Error) IsQuotaExceeded() bool {

@@ -458,6 +458,45 @@ func (s *BackupService) RestoreBackup(ctx context.Context, vmID string, backupID
 	return out, nil
 }
 
+// BlogSubscriptionService calls the NodeRings BlogSubscriptionService API.
+type BlogSubscriptionService struct{ client *Client }
+
+// ConfirmBlogSubscription: Confirm an address with the token from the confirmation email.
+//
+// It calls POST /v1/blog/subscriptions/confirm.
+func (s *BlogSubscriptionService) ConfirmBlogSubscription(ctx context.Context, body *ConfirmBlogSubscriptionRequest) (*ConfirmBlogSubscriptionResponse, error) {
+	out := new(ConfirmBlogSubscriptionResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/blog/subscriptions/confirm", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SubscribeToBlog: Start a subscription and send the confirmation email.
+//
+// It calls POST /v1/blog/subscriptions.
+func (s *BlogSubscriptionService) SubscribeToBlog(ctx context.Context, body *SubscribeToBlogRequest) (*SubscribeToBlogResponse, error) {
+	out := new(SubscribeToBlogResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/blog/subscriptions", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UnsubscribeFromBlog: Stop emails with the token from an unsubscribe link.
+//
+// It calls POST /v1/blog/subscriptions/unsubscribe.
+func (s *BlogSubscriptionService) UnsubscribeFromBlog(ctx context.Context, body *UnsubscribeFromBlogRequest) (*UnsubscribeFromBlogResponse, error) {
+	out := new(UnsubscribeFromBlogResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/blog/subscriptions/unsubscribe", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BusinessMonitoringService calls the NodeRings BusinessMonitoringService API.
 type BusinessMonitoringService struct{ client *Client }
 
@@ -2005,6 +2044,438 @@ func (s *DNSSECService) EnableDNSSEC(ctx context.Context, zoneID string, body *E
 func (s *DNSSECService) GetDNSSEC(ctx context.Context, zoneID string) (*DNSSECInfo, error) {
 	out := new(DNSSECInfo)
 	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/dns/zones/" + url.PathEscape(zoneID) + "/dnssec", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DomainContactService calls the NodeRings DomainContactService API.
+type DomainContactService struct{ client *Client }
+
+// CreateDomainContact calls POST /v1/registrar/contacts.
+func (s *DomainContactService) CreateDomainContact(ctx context.Context, body *CreateDomainContactRequest) (*DomainContact, error) {
+	out := new(DomainContact)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/contacts", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteDomainContact calls DELETE /v1/registrar/contacts/{id}.
+func (s *DomainContactService) DeleteDomainContact(ctx context.Context, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/registrar/contacts/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetContactSchemaParams are the query parameters of DomainContactService.GetContactSchema.
+type GetContactSchemaParams struct {
+	// Limit country rules to one country (ISO alpha-2); empty = all.
+	Country string
+	// Include extension field specs for these TLDs.
+	Tlds []string
+}
+
+func (p *GetContactSchemaParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "country", p.Country)
+	addQuery(q, "tlds", p.Tlds)
+	return q
+}
+
+// GetContactSchema: Per-country rules and base field specs for the client-side (zod) schema.
+//
+// It calls GET /v1/registrar/contact-schema.
+func (s *DomainContactService) GetContactSchema(ctx context.Context, params *GetContactSchemaParams) (*GetContactSchemaResponse, error) {
+	out := new(GetContactSchemaResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/contact-schema", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDomainContact calls GET /v1/registrar/contacts/{id}.
+func (s *DomainContactService) GetDomainContact(ctx context.Context, id string) (*DomainContact, error) {
+	out := new(DomainContact)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/contacts/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainContactsParams are the query parameters of DomainContactService.ListDomainContacts.
+type ListDomainContactsParams struct {
+	Page     int32
+	PageSize int32
+	Search   string
+}
+
+func (p *ListDomainContactsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "search", p.Search)
+	return q
+}
+
+// ListDomainContacts calls GET /v1/registrar/contacts.
+func (s *DomainContactService) ListDomainContacts(ctx context.Context, params *ListDomainContactsParams) (*ListDomainContactsResponse, error) {
+	out := new(ListDomainContactsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/contacts", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainContactsAll returns an iterator over every result of ListDomainContacts, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *DomainContactService) ListDomainContactsAll(ctx context.Context, params *ListDomainContactsParams) iter.Seq2[DomainContact, error] {
+	return func(yield func(DomainContact, error) bool) {
+		var p ListDomainContactsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainContacts(ctx, &p)
+			if err != nil {
+				var zero DomainContact
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Contacts {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Contacts)
+			if len(page.Contacts) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// UpdateDomainContact calls PUT /v1/registrar/contacts/{id}.
+func (s *DomainContactService) UpdateDomainContact(ctx context.Context, id string, body *UpdateDomainContactBody) (*UpdateDomainContactResponse, error) {
+	out := new(UpdateDomainContactResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/contacts/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ValidateDomainContact: Dry run for forms: errors, warnings and normalized values.
+//
+// It calls POST /v1/registrar/contacts/validate.
+func (s *DomainContactService) ValidateDomainContact(ctx context.Context, body *ValidateDomainContactRequest) (*ValidateDomainContactResponse, error) {
+	out := new(ValidateDomainContactResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/contacts/validate", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DomainOrderService calls the NodeRings DomainOrderService API.
+type DomainOrderService struct{ client *Client }
+
+// CancelDomainOrder calls POST /v1/registrar/orders/{id}/cancel.
+func (s *DomainOrderService) CancelDomainOrder(ctx context.Context, id string, body *CancelDomainOrderBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/cancel", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CheckoutDomainOrder: Authorize payment and start processing. May return requires_action + client_secret.
+//
+// It calls POST /v1/registrar/orders/{id}/checkout.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *DomainOrderService) CheckoutDomainOrder(ctx context.Context, id string, body *CheckoutDomainOrderBody) (*CheckoutDomainOrderResponse, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(CheckoutDomainOrderResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/checkout", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConfirmDomainOrder: After 3-D Secure: re-reads the PaymentIntent from Stripe and continues.
+//
+// It calls POST /v1/registrar/orders/{id}/confirm.
+func (s *DomainOrderService) ConfirmDomainOrder(ctx context.Context, id string, body *ConfirmDomainOrderBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/confirm", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateDomainOrder calls POST /v1/registrar/orders.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *DomainOrderService) CreateDomainOrder(ctx context.Context, body *CreateDomainOrderRequest) (*DomainOrder, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDomainOrder calls GET /v1/registrar/orders/{id}.
+func (s *DomainOrderService) GetDomainOrder(ctx context.Context, id string) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/orders/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainOrdersParams are the query parameters of DomainOrderService.ListDomainOrders.
+type ListDomainOrdersParams struct {
+	Page     int32
+	PageSize int32
+	States   []DomainOrderState
+}
+
+func (p *ListDomainOrdersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "states", p.States)
+	return q
+}
+
+// ListDomainOrders calls GET /v1/registrar/orders.
+func (s *DomainOrderService) ListDomainOrders(ctx context.Context, params *ListDomainOrdersParams) (*ListDomainOrdersResponse, error) {
+	out := new(ListDomainOrdersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/orders", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainOrdersAll returns an iterator over every result of ListDomainOrders, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *DomainOrderService) ListDomainOrdersAll(ctx context.Context, params *ListDomainOrdersParams) iter.Seq2[DomainOrder, error] {
+	return func(yield func(DomainOrder, error) bool) {
+		var p ListDomainOrdersParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainOrders(ctx, &p)
+			if err != nil {
+				var zero DomainOrder
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Orders {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Orders)
+			if len(page.Orders) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// PriceDomainOrder: Re-quote with live prices and tax (Stripe Tax).
+//
+// It calls POST /v1/registrar/orders/{id}/price.
+func (s *DomainOrderService) PriceDomainOrder(ctx context.Context, id string, body *PriceDomainOrderBody) (*DomainOrderQuote, error) {
+	out := new(DomainOrderQuote)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/price", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateDomainOrder: Items, years, privacy, auto-renew, contact and DNS choices.
+//
+// It calls PATCH /v1/registrar/orders/{id}.
+func (s *DomainOrderService) UpdateDomainOrder(ctx context.Context, id string, body *UpdateDomainOrderBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/registrar/orders/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DomainSearchService calls the NodeRings DomainSearchService API.
+type DomainSearchService struct{ client *Client }
+
+// CheckDomains: Live, uncached availability (add-to-cart and checkout). Login required.
+//
+// It calls POST /v1/registrar/check.
+func (s *DomainSearchService) CheckDomains(ctx context.Context, body *CheckDomainsRequest) (*CheckDomainsResponse, error) {
+	out := new(CheckDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/check", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CheckTransfer: Whether names can be transferred in, with price and warnings.
+//
+// It calls POST /v1/registrar/transfer-check.
+func (s *DomainSearchService) CheckTransfer(ctx context.Context, body *CheckTransferRequest) (*CheckTransferResponse, error) {
+	out := new(CheckTransferResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/transfer-check", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetTldRequirementsParams are the query parameters of DomainSearchService.GetTldRequirements.
+type GetTldRequirementsParams struct {
+	Operation DomainOperation
+}
+
+func (p *GetTldRequirementsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "operation", p.Operation)
+	return q
+}
+
+// GetTldRequirements: Contact fields a TLD needs for an operation (dynamic extension fields).
+//
+// It calls GET /v1/registrar/tlds/{tld}/requirements.
+func (s *DomainSearchService) GetTldRequirements(ctx context.Context, tld string, params *GetTldRequirementsParams) (*GetTldRequirementsResponse, error) {
+	out := new(GetTldRequirementsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/tlds/" + url.PathEscape(tld) + "/requirements", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTldPricesParams are the query parameters of DomainSearchService.ListTldPrices.
+type ListTldPricesParams struct {
+	FeaturedOnly *bool
+	// Only TLDs of this category (unspecified = all enabled TLDs).
+	Category TldCategory
+	Page     int32
+	PageSize int32
+}
+
+func (p *ListTldPricesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "featuredOnly", p.FeaturedOnly)
+	addQuery(q, "category", p.Category)
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListTldPrices: Anonymous. Public TLD price list (registration, renewal, transfer, restore, privacy).
+//
+// It calls GET /v1/registrar/tlds.
+func (s *DomainSearchService) ListTldPrices(ctx context.Context, params *ListTldPricesParams) (*ListTldPricesResponse, error) {
+	out := new(ListTldPricesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/tlds", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTldPricesAll returns an iterator over every result of ListTldPrices, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *DomainSearchService) ListTldPricesAll(ctx context.Context, params *ListTldPricesParams) iter.Seq2[TldPrice, error] {
+	return func(yield func(TldPrice, error) bool) {
+		var p ListTldPricesParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListTldPrices(ctx, &p)
+			if err != nil {
+				var zero TldPrice
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Tlds {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Tlds)
+			if len(page.Tlds) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// SearchDomains: Anonymous. Search a name, label or keywords; exact match first, then featured TLDs, then suggestions.
+//
+// It calls POST /v1/registrar/search.
+func (s *DomainSearchService) SearchDomains(ctx context.Context, body *SearchDomainsRequest) (*SearchDomainsResponse, error) {
+	out := new(SearchDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/search", query: nil, body: bodyOrNil(body), idempotent: false}, out)
 	if err != nil {
 		return nil, err
 	}
@@ -4569,6 +5040,21 @@ func (s *MarketplaceService) GetMarketplacePlan(ctx context.Context, planID stri
 func (s *MarketplaceService) GetProvider(ctx context.Context, providerID string) (*GetProviderResponse, error) {
 	out := new(GetProviderResponse)
 	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/marketplace/providers/" + url.PathEscape(providerID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicPlatformStats: Platform-wide totals for the public homepage: Compute Instances and game
+// servers provisioned, DNS zones and records hosted, live storefronts.
+// Anonymous and cached for a few minutes; carries no tenant data. The
+// frontend reads it once per build, not per page view.
+//
+// It calls GET /v1/public/stats.
+func (s *MarketplaceService) GetPublicPlatformStats(ctx context.Context) (*GetPublicPlatformStatsResponse, error) {
+	out := new(GetPublicPlatformStatsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/stats", query: nil, body: nil, idempotent: false}, out)
 	if err != nil {
 		return nil, err
 	}
@@ -7970,6 +8456,434 @@ func (s *RegionService) ListRegionsAll(ctx context.Context, params *ListRegionsP
 	}
 }
 
+// RegisteredDomainService calls the NodeRings RegisteredDomainService API.
+type RegisteredDomainService struct{ client *Client }
+
+// ApproveOutgoingTransfer calls POST /v1/registrar/domains/{name}/transfer-out/approve.
+func (s *RegisteredDomainService) ApproveOutgoingTransfer(ctx context.Context, name string, body *ApproveOutgoingTransferBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/transfer-out/approve", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConfirmRegistrantChange: Anonymous via the signed token from the approval email.
+//
+// It calls POST /v1/registrar/registrant-changes/{token}.
+func (s *RegisteredDomainService) ConfirmRegistrantChange(ctx context.Context, token string, body *ConfirmRegistrantChangeBody) (*ConfirmRegistrantChangeResponse, error) {
+	out := new(ConfirmRegistrantChangeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/registrant-changes/" + url.PathEscape(token), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteDomainGlueRecord calls DELETE /v1/registrar/domains/{name}/glue/{host}.
+func (s *RegisteredDomainService) DeleteDomainGlueRecord(ctx context.Context, name string, host string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/glue/" + url.PathEscape(host), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteRegisteredDomain: Two steps: without confirmation_code a code is emailed to the org owners.
+// POST (not DELETE) so the confirmation code and reauth token travel in the body,
+// not in the URL.
+//
+// It calls POST /v1/registrar/domains/{name}/delete.
+func (s *RegisteredDomainService) DeleteRegisteredDomain(ctx context.Context, name string, body *DeleteRegisteredDomainBody) (*DeleteRegisteredDomainResponse, error) {
+	out := new(DeleteRegisteredDomainResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/delete", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDomainAuthCode: POST so the reauth token travels in the body. Sensitive response.
+//
+// It calls POST /v1/registrar/domains/{name}/auth-code.
+func (s *RegisteredDomainService) GetDomainAuthCode(ctx context.Context, name string, body *GetDomainAuthCodeBody) (*GetDomainAuthCodeResponse, error) {
+	out := new(GetDomainAuthCodeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/auth-code", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetRegisteredDomain calls GET /v1/registrar/domains/{name}.
+func (s *RegisteredDomainService) GetRegisteredDomain(ctx context.Context, name string) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainEventsParams are the query parameters of RegisteredDomainService.ListDomainEvents.
+type ListDomainEventsParams struct {
+	Page     int32
+	PageSize int32
+	Kinds    []DomainEventKind
+}
+
+func (p *ListDomainEventsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "kinds", p.Kinds)
+	return q
+}
+
+// ListDomainEvents calls GET /v1/registrar/domains/{name}/events.
+func (s *RegisteredDomainService) ListDomainEvents(ctx context.Context, name string, params *ListDomainEventsParams) (*ListDomainEventsResponse, error) {
+	out := new(ListDomainEventsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/events", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainEventsAll returns an iterator over every result of ListDomainEvents, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegisteredDomainService) ListDomainEventsAll(ctx context.Context, name string, params *ListDomainEventsParams) iter.Seq2[DomainEvent, error] {
+	return func(yield func(DomainEvent, error) bool) {
+		var p ListDomainEventsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainEvents(ctx, name, &p)
+			if err != nil {
+				var zero DomainEvent
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Events {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Events)
+			if len(page.Events) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListDomainGlueRecords calls GET /v1/registrar/domains/{name}/glue.
+func (s *RegisteredDomainService) ListDomainGlueRecords(ctx context.Context, name string) (*ListDomainGlueRecordsResponse, error) {
+	out := new(ListDomainGlueRecordsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/glue", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainInvoicesParams are the query parameters of RegisteredDomainService.ListDomainInvoices.
+type ListDomainInvoicesParams struct {
+	Page     int32
+	PageSize int32
+}
+
+func (p *ListDomainInvoicesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListDomainInvoices: Billing tab: paid invoices covering the domain (checkout orders and
+// automatic renewals, which have no order). Newest first.
+//
+// It calls GET /v1/registrar/domains/{name}/invoices.
+func (s *RegisteredDomainService) ListDomainInvoices(ctx context.Context, name string, params *ListDomainInvoicesParams) (*ListDomainInvoicesResponse, error) {
+	out := new(ListDomainInvoicesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/invoices", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainInvoicesAll returns an iterator over every result of ListDomainInvoices, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegisteredDomainService) ListDomainInvoicesAll(ctx context.Context, name string, params *ListDomainInvoicesParams) iter.Seq2[DomainInvoice, error] {
+	return func(yield func(DomainInvoice, error) bool) {
+		var p ListDomainInvoicesParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainInvoices(ctx, name, &p)
+			if err != nil {
+				var zero DomainInvoice
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Invoices {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Invoices)
+			if len(page.Invoices) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListRegisteredDomainsParams are the query parameters of RegisteredDomainService.ListRegisteredDomains.
+type ListRegisteredDomainsParams struct {
+	Page     int32
+	PageSize int32
+	States   []RegisteredDomainState
+	// Substring match on the name.
+	Search string
+	// Renew-by within 30 days.
+	ExpiringSoon *bool
+	// Has a hold, verification pending, failed renewal or pending transfer out.
+	NeedsAttention *bool
+}
+
+func (p *ListRegisteredDomainsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "states", p.States)
+	addQuery(q, "search", p.Search)
+	addQuery(q, "expiringSoon", p.ExpiringSoon)
+	addQuery(q, "needsAttention", p.NeedsAttention)
+	return q
+}
+
+// ListRegisteredDomains calls GET /v1/registrar/domains.
+func (s *RegisteredDomainService) ListRegisteredDomains(ctx context.Context, params *ListRegisteredDomainsParams) (*ListRegisteredDomainsResponse, error) {
+	out := new(ListRegisteredDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListRegisteredDomainsAll returns an iterator over every result of ListRegisteredDomains, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegisteredDomainService) ListRegisteredDomainsAll(ctx context.Context, params *ListRegisteredDomainsParams) iter.Seq2[RegisteredDomain, error] {
+	return func(yield func(RegisteredDomain, error) bool) {
+		var p ListRegisteredDomainsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListRegisteredDomains(ctx, &p)
+			if err != nil {
+				var zero RegisteredDomain
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Domains {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Domains)
+			if len(page.Domains) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// RenewDomain: Creates a renew order (checkout path, 3-D Secure possible).
+//
+// It calls POST /v1/registrar/domains/{name}/renew.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *RegisteredDomainService) RenewDomain(ctx context.Context, name string, body *RenewDomainBody) (*DomainOrder, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/renew", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResendRegistrantVerification calls POST /v1/registrar/domains/{name}/verification/resend.
+func (s *RegisteredDomainService) ResendRegistrantVerification(ctx context.Context, name string, body *ResendRegistrantVerificationBody) (*ResendRegistrantVerificationResponse, error) {
+	out := new(ResendRegistrantVerificationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/verification/resend", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResetDomainAuthCode calls POST /v1/registrar/domains/{name}/auth-code/reset.
+func (s *RegisteredDomainService) ResetDomainAuthCode(ctx context.Context, name string, body *ResetDomainAuthCodeBody) (*GetDomainAuthCodeResponse, error) {
+	out := new(GetDomainAuthCodeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/auth-code/reset", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RestoreDomain: Creates a restore order.
+//
+// It calls POST /v1/registrar/domains/{name}/restore.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *RegisteredDomainService) RestoreDomain(ctx context.Context, name string, body *RestoreDomainBody) (*DomainOrder, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/restore", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RetryDomainTransfer: Resubmits a failed incoming transfer with a corrected auth code (restarts
+// the registry operation). Only while the order still holds the payment for
+// the item; otherwise TRANSFER_NEW_ORDER_REQUIRED.
+//
+// It calls POST /v1/registrar/order-items/{orderItemId}/retry-transfer.
+func (s *RegisteredDomainService) RetryDomainTransfer(ctx context.Context, orderItemID string, body *RetryDomainTransferBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/order-items/" + url.PathEscape(orderItemID) + "/retry-transfer", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainAutoRenew calls PUT /v1/registrar/domains/{name}/auto-renew.
+func (s *RegisteredDomainService) SetDomainAutoRenew(ctx context.Context, name string, body *SetDomainAutoRenewBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/auto-renew", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainDNSSEC: Mode + custom keys.
+//
+// It calls PUT /v1/registrar/domains/{name}/dnssec.
+func (s *RegisteredDomainService) SetDomainDNSSEC(ctx context.Context, name string, body *SetDomainDNSSECBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/dnssec", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainNameservers calls PUT /v1/registrar/domains/{name}/nameservers.
+func (s *RegisteredDomainService) SetDomainNameservers(ctx context.Context, name string, body *SetDomainNameserversBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/nameservers", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainPrivacy: Enabling may create a privacy order to pay (order_id in the response).
+//
+// It calls PUT /v1/registrar/domains/{name}/privacy.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *RegisteredDomainService) SetDomainPrivacy(ctx context.Context, name string, body *SetDomainPrivacyBody) (*SetDomainPrivacyResponse, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(SetDomainPrivacyResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/privacy", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainTransferLock: Unlocking requires a step-up reauth_token.
+//
+// It calls PUT /v1/registrar/domains/{name}/lock.
+func (s *RegisteredDomainService) SetDomainTransferLock(ctx context.Context, name string, body *SetDomainTransferLockBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/lock", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateDomainContacts: May start the change-of-registrant flow.
+//
+// It calls PUT /v1/registrar/domains/{name}/contacts.
+func (s *RegisteredDomainService) UpdateDomainContacts(ctx context.Context, name string, body *UpdateDomainContactsBody) (*UpdateDomainContactsResponse, error) {
+	out := new(UpdateDomainContactsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/contacts", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpsertDomainGlueRecord calls PUT /v1/registrar/domains/{name}/glue/{host}.
+func (s *RegisteredDomainService) UpsertDomainGlueRecord(ctx context.Context, name string, host string, body *UpsertDomainGlueRecordBody) (*DomainGlueRecord, error) {
+	out := new(DomainGlueRecord)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/glue/" + url.PathEscape(host), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RoadmapService calls the NodeRings RoadmapService API.
 type RoadmapService struct{ client *Client }
 
@@ -9506,6 +10420,21 @@ func (s *UserService) Logout(ctx context.Context, body *LogoutRequest) (*Success
 	return out, nil
 }
 
+// ReauthenticateUser: Step-up re-authentication: re-checks the password and/or the 2FA code and
+// returns a 10-minute token bound to the session. Required by sensitive actions
+// (domain auth code, transfer unlock, registrant change, domain delete).
+// Service accounts cannot obtain it.
+//
+// It calls POST /v1/auth/reauthenticate.
+func (s *UserService) ReauthenticateUser(ctx context.Context, body *ReauthenticateUserRequest) (*ReauthenticateUserResponse, error) {
+	out := new(ReauthenticateUserResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/auth/reauthenticate", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RegenerateMFABackupCodes calls POST /v1/auth/mfa/backup-codes/regenerate.
 func (s *UserService) RegenerateMFABackupCodes(ctx context.Context, body *RegenerateMFABackupCodesRequest) (*RegenerateMFABackupCodesResponse, error) {
 	out := new(RegenerateMFABackupCodesResponse)
@@ -9973,6 +10902,8 @@ type services struct {
 	Agent *AgentService
 	// Backup calls the BackupService API.
 	Backup *BackupService
+	// BlogSubscription calls the BlogSubscriptionService API.
+	BlogSubscription *BlogSubscriptionService
 	// BusinessMonitoring calls the BusinessMonitoringService API.
 	BusinessMonitoring *BusinessMonitoringService
 	// Chat calls the ChatService API.
@@ -9995,6 +10926,12 @@ type services struct {
 	DNSZone *DNSZoneService
 	// DNSSEC calls the DnssecService API.
 	DNSSEC *DNSSECService
+	// DomainContact calls the DomainContactService API.
+	DomainContact *DomainContactService
+	// DomainOrder calls the DomainOrderService API.
+	DomainOrder *DomainOrderService
+	// DomainSearch calls the DomainSearchService API.
+	DomainSearch *DomainSearchService
 	// Domain calls the DomainService API.
 	Domain *DomainService
 	// EnvironmentVariable calls the EnvironmentVariableService API.
@@ -10081,6 +11018,8 @@ type services struct {
 	Refund *RefundService
 	// Region calls the RegionService API.
 	Region *RegionService
+	// RegisteredDomain calls the RegisteredDomainService API.
+	RegisteredDomain *RegisteredDomainService
 	// Roadmap calls the RoadmapService API.
 	Roadmap *RoadmapService
 	// Role calls the RoleService API.
@@ -10111,6 +11050,7 @@ func (c *Client) initServices() {
 	c.Addon = &AddonService{client: c}
 	c.Agent = &AgentService{client: c}
 	c.Backup = &BackupService{client: c}
+	c.BlogSubscription = &BlogSubscriptionService{client: c}
 	c.BusinessMonitoring = &BusinessMonitoringService{client: c}
 	c.Chat = &ChatService{client: c}
 	c.ClientDashboard = &ClientDashboardService{client: c}
@@ -10122,6 +11062,9 @@ func (c *Client) initServices() {
 	c.DNSRecord = &DNSRecordService{client: c}
 	c.DNSZone = &DNSZoneService{client: c}
 	c.DNSSEC = &DNSSECService{client: c}
+	c.DomainContact = &DomainContactService{client: c}
+	c.DomainOrder = &DomainOrderService{client: c}
+	c.DomainSearch = &DomainSearchService{client: c}
 	c.Domain = &DomainService{client: c}
 	c.EnvironmentVariable = &EnvironmentVariableService{client: c}
 	c.ExchangeRate = &ExchangeRateService{client: c}
@@ -10165,6 +11108,7 @@ func (c *Client) initServices() {
 	c.ProviderTicketNotification = &ProviderTicketNotificationService{client: c}
 	c.Refund = &RefundService{client: c}
 	c.Region = &RegionService{client: c}
+	c.RegisteredDomain = &RegisteredDomainService{client: c}
 	c.Roadmap = &RoadmapService{client: c}
 	c.Role = &RoleService{client: c}
 	c.SSHKey = &SSHKeyService{client: c}

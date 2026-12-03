@@ -163,7 +163,8 @@ func TestEveryOperation(t *testing.T) {
 	}
 	// Every operation of the spec is generated, except the excluded areas.
 	for id := range spec {
-		if covered[id] || strings.HasPrefix(id, "WebhookService_") || strings.HasPrefix(id, "EnforcementService_") {
+		if covered[id] || strings.HasPrefix(id, "WebhookService_") || strings.HasPrefix(id, "EnforcementService_") ||
+			strings.HasPrefix(id, "RegistrarAdminService_") {
 			continue
 		}
 		t.Errorf("operation %s has no generated method", id)

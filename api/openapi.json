@@ -374,6 +374,120 @@
    "DnssecServiceEnableDnssecBody": {
     "type": "object"
    },
+   "DomainContactServiceUpdateDomainContactBody": {
+    "properties": {
+     "contact": {
+      "$ref": "#/components/schemas/v1DomainContactInput"
+     },
+     "tlds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "DomainOrderServiceCancelDomainOrderBody": {
+    "properties": {
+     "reason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DomainOrderServiceCheckoutDomainOrderBody": {
+    "description": "CheckoutDomainOrder errors carry a google.rpc.ErrorInfo detail (Domain is\nthe API error domain) with a stable reason the frontend maps:\n  CARD_DECLINED (FailedPrecondition): the card was declined; try another card (new attempt).\n  QUOTE_EXPIRED (FailedPrecondition): re-price the order (PriceDomainOrder) and try again.\n  PRICE_CHANGED (FailedPrecondition): a live price changed; re-price and review.\n  NAME_UNAVAILABLE (FailedPrecondition): an item is no longer available; metadata \"domain\" names it.\n  BILLING_ADDRESS_REQUIRED (FailedPrecondition): save a billing address first.\n  EVIDENCE_CONFIRMATION_REQUIRED (FailedPrecondition): billing country matches neither card\n    nor IP; resend with confirm_billing_country and evidence_country.\n  IN_REVIEW: not an error; the response state is IN_REVIEW (manual review, card authorized).\n  REQUIRES_PORTAL_VERIFICATION (FailedPrecondition): 3-D Secure needed but the caller is\n    non-interactive (API token, CLI, Terraform, MCP); metadata \"portal_url\" is the link.\nOther FailedPrecondition reasons: TERMS_NOT_ACCEPTED, MIT_CONSENT_REQUIRED,\nCONTACT_REQUIRED, PURCHASE_BLOCKED, EMAIL_NOT_VERIFIED, REGISTRAR_UNAVAILABLE;\nResourceExhausted: ORDER_LIMIT.",
+    "properties": {
+     "acceptTermsVersion": {
+      "description": "Must equal the current terms version (no implicit acceptance).",
+      "type": "string"
+     },
+     "confirmBillingCountry": {
+      "description": "Customer confirmed a billing country that matches neither card nor IP.",
+      "type": "boolean"
+     },
+     "evidenceCountry": {
+      "description": "Second proof of country when confirm_billing_country is set (ISO 3166-1 alpha-2).",
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     },
+     "mitConsent": {
+      "description": "Consent to merchant-initiated renewal charges.",
+      "type": "boolean"
+     },
+     "paymentMethodId": {
+      "description": "Card to charge. Domains are card-only: account credit and coupons never apply.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DomainOrderServiceConfirmDomainOrderBody": {
+    "properties": {
+     "paymentIntentId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DomainOrderServicePriceDomainOrderBody": {
+    "properties": {
+     "confirmBillingCountry": {
+      "description": "Customer confirmed a billing country that matches neither card nor IP\n(send when the quote had billing_country_confirmation_required).",
+      "type": "boolean"
+     },
+     "evidenceCountry": {
+      "description": "Second proof of country with confirm_billing_country (ISO 3166-1 alpha-2,\ne.g. the phone number's country). Must equal the billing country.",
+      "type": "string"
+     },
+     "paymentMethodId": {
+      "description": "Card to quote with (its country is tax location evidence). Empty = default card.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "DomainOrderServiceUpdateDomainOrderBody": {
+    "properties": {
+     "addItems": {
+      "description": "Items to add.",
+      "items": {
+       "$ref": "#/components/schemas/v1DomainOrderItemInput"
+      },
+      "type": "array"
+     },
+     "contactId": {
+      "description": "Registrant contact for every item.",
+      "type": "string"
+     },
+     "itemUpdates": {
+      "description": "Changes to existing items.",
+      "items": {
+       "$ref": "#/components/schemas/v1DomainOrderItemUpdate"
+      },
+      "type": "array"
+     },
+     "nameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
+     },
+     "removeItemIds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "EnforcementServiceBanOrganizationBody": {
     "properties": {
      "message": {
@@ -1181,6 +1295,311 @@
     },
     "type": "object"
    },
+   "RegisteredDomainServiceApproveOutgoingTransferBody": {
+    "type": "object"
+   },
+   "RegisteredDomainServiceConfirmRegistrantChangeBody": {
+    "properties": {
+     "approve": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceDeleteRegisteredDomainBody": {
+    "properties": {
+     "confirmName": {
+      "description": "Typed confirmation: must equal name.",
+      "type": "string"
+     },
+     "confirmationCode": {
+      "description": "Code emailed to the org owners (30 min). Empty = send a code.",
+      "type": "string"
+     },
+     "reauthToken": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceGetDomainAuthCodeBody": {
+    "properties": {
+     "reauthToken": {
+      "description": "Step-up token from ReauthenticateUser (10 minutes).",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceRenewDomainBody": {
+    "properties": {
+     "idempotencyKey": {
+      "type": "string"
+     },
+     "years": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceResendRegistrantVerificationBody": {
+    "type": "object"
+   },
+   "RegisteredDomainServiceResetDomainAuthCodeBody": {
+    "properties": {
+     "reauthToken": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceRestoreDomainBody": {
+    "properties": {
+     "idempotencyKey": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceRetryDomainTransferBody": {
+    "properties": {
+     "authCode": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceSetDomainAutoRenewBody": {
+    "properties": {
+     "autoRenew": {
+      "type": "boolean"
+     },
+     "mitConsent": {
+      "description": "Required when turning auto-renew on.",
+      "type": "boolean"
+     },
+     "paymentMethodId": {
+      "description": "Card for this domain's renewals (empty = org default card).",
+      "type": "string"
+     },
+     "whoisPrivacyAutoRenew": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceSetDomainDnssecBody": {
+    "properties": {
+     "dnskeys": {
+      "description": "CUSTOM mode: DNSKEY records (or ds_records where supported).",
+      "items": {
+       "$ref": "#/components/schemas/v1DomainDnskeyRecord"
+      },
+      "type": "array"
+     },
+     "dsRecords": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainDsRecord"
+      },
+      "type": "array"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/v1DomainDnssecMode"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceSetDomainNameserversBody": {
+    "properties": {
+     "nameservers": {
+      "description": "Custom nameservers (2-13) when ns_mode is CUSTOM.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceSetDomainPrivacyBody": {
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "idempotencyKey": {
+      "description": "Idempotency key for the privacy order created when enabling needs payment.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceSetDomainTransferLockBody": {
+    "properties": {
+     "locked": {
+      "type": "boolean"
+     },
+     "reauthToken": {
+      "description": "Step-up token from ReauthenticateUser; required to unlock.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceUpdateDomainContactsBody": {
+    "properties": {
+     "adminContactId": {
+      "type": "string"
+     },
+     "reauthToken": {
+      "description": "Required for a registrant change.",
+      "type": "string"
+     },
+     "registrantContactId": {
+      "type": "string"
+     },
+     "skipTransferLock": {
+      "description": "ICANN Transfer Policy opt-out of the 60-day lock after a registrant change.",
+      "type": "boolean"
+     },
+     "techContactId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegisteredDomainServiceUpsertDomainGlueRecordBody": {
+    "properties": {
+     "ipv4": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ipv6": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceAddDomainHoldBody": {
+    "properties": {
+     "hold": {
+      "$ref": "#/components/schemas/v1DomainHold"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceMoveDomainToOrganizationBody": {
+    "properties": {
+     "reason": {
+      "description": "Reference to both owners' written consent.",
+      "type": "string"
+     },
+     "targetOrganizationId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceRemoveDomainHoldBody": {
+    "properties": {
+     "hold": {
+      "$ref": "#/components/schemas/v1DomainHold"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceReviewDomainOrderBody": {
+    "properties": {
+     "approve": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceSetClientHoldBody": {
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceSetTldOfferingBody": {
+    "properties": {
+     "blocked": {
+      "type": "boolean"
+     },
+     "blockedReason": {
+      "type": "string"
+     },
+     "category": {
+      "$ref": "#/components/schemas/v1TldCategory"
+     },
+     "displayOrder": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "eligibility": {
+      "$ref": "#/components/schemas/v1TldEligibility"
+     },
+     "eligibilityNote": {
+      "type": "string"
+     },
+     "eligibleCountries": {
+      "description": "Replaces the list when eligibility is RESIDENTS_ONLY.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "featured": {
+      "type": "boolean"
+     },
+     "priceOverride": {
+      "description": "Manual sell price / markup override; null clears it.",
+      "type": "object"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "riskNote": {
+      "type": "string"
+     },
+     "riskTier": {
+      "$ref": "#/components/schemas/v1TldRiskTier"
+     }
+    },
+    "type": "object"
+   },
+   "RegistrarAdminServiceSyncDomainBody": {
+    "type": "object"
+   },
    "RoadmapServiceCreateRoadmapFeatureRequestCommentBody": {
     "properties": {
      "body": {
@@ -1922,6 +2341,51 @@
     ],
     "type": "string"
    },
+   "v1AdminDomainOrder": {
+    "properties": {
+     "costTotal": {
+      "description": "Registrar cost of the order (ops only).",
+      "type": "string"
+     },
+     "order": {
+      "$ref": "#/components/schemas/v1DomainOrder"
+     },
+     "organizationName": {
+      "type": "string"
+     },
+     "riskReasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "riskScore": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "taxEvidence": {
+      "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "v1AdminRegisteredDomain": {
+    "properties": {
+     "domain": {
+      "$ref": "#/components/schemas/v1RegisteredDomain"
+     },
+     "organizationName": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "providerDomainId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "v1Agent": {
     "properties": {
      "agentPublicIp": {
@@ -2342,6 +2806,17 @@
     "title": "- BILLING_TYPE_PERCENTAGE: Percentage-based pricing (e.g., 30% of parent plan)",
     "type": "string"
    },
+   "v1BlogSubscriptionStatus": {
+    "default": "BLOG_SUBSCRIPTION_STATUS_UNSPECIFIED",
+    "description": "State of a blog email subscription.\n\n - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.\n - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.\n - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.",
+    "enum": [
+     "BLOG_SUBSCRIPTION_STATUS_UNSPECIFIED",
+     "BLOG_SUBSCRIPTION_STATUS_PENDING",
+     "BLOG_SUBSCRIPTION_STATUS_VERIFIED",
+     "BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED"
+    ],
+    "type": "string"
+   },
    "v1CPUType": {
     "default": "CPU_TYPE_UNSPECIFIED",
     "enum": [
@@ -2577,6 +3052,71 @@
      },
      "rdata": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1CheckDomainsRequest": {
+    "properties": {
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1CheckDomainsResponse": {
+    "properties": {
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainSearchResult"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1CheckTransferRequest": {
+    "properties": {
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1CheckTransferResponse": {
+    "properties": {
+     "results": {
+      "items": {
+       "$ref": "#/components/schemas/v1TransferCheckResult"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1CheckoutDomainOrderResponse": {
+    "properties": {
+     "clientSecret": {
+      "type": "string"
+     },
+     "order": {
+      "$ref": "#/components/schemas/v1DomainOrder"
+     },
+     "paymentIntentId": {
+      "type": "string"
+     },
+     "requiresAction": {
+      "description": "Card needs 3-D Secure: run stripe.confirmCardPayment(client_secret), then ConfirmDomainOrder.",
+      "type": "boolean"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainOrderState"
      }
     },
     "type": "object"
@@ -3016,6 +3556,41 @@
     "title": "Compute type enum for plan classification\nBased on plan code category values: GC, HF, VHF, HP, GP, CPU, MEM, STO, GS",
     "type": "string"
    },
+   "v1ConfirmBlogSubscriptionRequest": {
+    "properties": {
+     "token": {
+      "description": "Token from the confirmation email link.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1ConfirmBlogSubscriptionResponse": {
+    "properties": {
+     "maskedEmail": {
+      "description": "Address with the local part masked, for example \"j***@example.com\".",
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/v1BlogSubscriptionStatus"
+     }
+    },
+    "type": "object"
+   },
+   "v1ConfirmRegistrantChangeResponse": {
+    "properties": {
+     "domainName": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1RegistrantChangeState"
+     }
+    },
+    "type": "object"
+   },
    "v1ConfirmTicketAttachmentUploadRequest": {
     "properties": {
      "uploadToken": {
@@ -3162,6 +3737,126 @@
     },
     "type": "object"
    },
+   "v1ContactFieldError": {
+    "properties": {
+     "code": {
+      "type": "string"
+     },
+     "field": {
+      "description": "Field name (or \"<tld>.<field>\").",
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1ContactFieldOption": {
+    "properties": {
+     "label": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1ContactFieldSpec": {
+    "description": "Spec of one contact form field, rendered dynamically by the frontend.",
+    "properties": {
+     "description": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "maxLength": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "name": {
+      "description": "Key: a DomainContact field name, or \"<tld>.<field>\" inside extension_data.",
+      "type": "string"
+     },
+     "options": {
+      "items": {
+       "$ref": "#/components/schemas/v1ContactFieldOption"
+      },
+      "type": "array"
+     },
+     "pattern": {
+      "description": "RE2 pattern the value must match (optional).",
+      "type": "string"
+     },
+     "placeholder": {
+      "type": "string"
+     },
+     "required": {
+      "type": "boolean"
+     },
+     "requiredWhen": {
+      "description": "Only required when this condition holds, e.g. \"kind=organization\" or \"country!=ES\".",
+      "type": "string"
+     },
+     "tld": {
+      "description": "TLD the field belongs to (empty for base contact fields).",
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/v1ContactFieldType"
+     }
+    },
+    "type": "object"
+   },
+   "v1ContactFieldType": {
+    "default": "CONTACT_FIELD_TYPE_UNSPECIFIED",
+    "description": "Input type of a dynamic contact field.\n\n - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).",
+    "enum": [
+     "CONTACT_FIELD_TYPE_UNSPECIFIED",
+     "CONTACT_FIELD_TYPE_STRING",
+     "CONTACT_FIELD_TYPE_SELECT",
+     "CONTACT_FIELD_TYPE_BOOLEAN",
+     "CONTACT_FIELD_TYPE_DATE",
+     "CONTACT_FIELD_TYPE_COUNTRY",
+     "CONTACT_FIELD_TYPE_EMAIL",
+     "CONTACT_FIELD_TYPE_PHONE",
+     "CONTACT_FIELD_TYPE_ACCEPTANCE"
+    ],
+    "type": "string"
+   },
+   "v1ContactRequirements": {
+    "properties": {
+     "allowedCountries": {
+      "description": "Registrant country must be one of these (empty = any).",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/v1ContactFieldSpec"
+      },
+      "type": "array"
+     },
+     "note": {
+      "type": "string"
+     },
+     "operation": {
+      "$ref": "#/components/schemas/v1DomainOperation"
+     },
+     "organizationRequired": {
+      "description": "Registrant must be an organization.",
+      "type": "boolean"
+     },
+     "tld": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "v1ConversationInfo": {
     "properties": {
      "conversationId": {
@@ -3222,6 +3917,39 @@
      }
     },
     "title": "Country, City, Datacenter hierarchy messages",
+    "type": "object"
+   },
+   "v1CountryContactRules": {
+    "properties": {
+     "country": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "phoneCountryCode": {
+      "description": "Calling code, e.g. \"+31\".",
+      "type": "string"
+     },
+     "postalCodeExample": {
+      "type": "string"
+     },
+     "postalCodePattern": {
+      "type": "string"
+     },
+     "postalCodeRequired": {
+      "type": "boolean"
+     },
+     "stateRequired": {
+      "type": "boolean"
+     },
+     "states": {
+      "items": {
+       "$ref": "#/components/schemas/v1ContactFieldOption"
+      },
+      "type": "array"
+     }
+    },
     "type": "object"
    },
    "v1Coupon": {
@@ -3990,6 +4718,49 @@
     "properties": {
      "zone": {
       "$ref": "#/components/schemas/v1DnsZone"
+     }
+    },
+    "type": "object"
+   },
+   "v1CreateDomainContactRequest": {
+    "properties": {
+     "contact": {
+      "$ref": "#/components/schemas/v1DomainContactInput"
+     },
+     "tlds": {
+      "description": "Validate against the requirements of these TLDs too.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1CreateDomainOrderRequest": {
+    "properties": {
+     "contactId": {
+      "description": "Default registrant contact for all items.",
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "description": "Client-supplied key; repeating it returns the same order.",
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainOrderItemInput"
+      },
+      "type": "array"
+     },
+     "nameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
      }
     },
     "type": "object"
@@ -5465,6 +6236,23 @@
     },
     "type": "object"
    },
+   "v1DeleteRegisteredDomainResponse": {
+    "properties": {
+     "codeExpiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "codeSent": {
+      "description": "A confirmation code was emailed; call again with it.",
+      "type": "boolean"
+     },
+     "deleted": {
+      "description": "Deletion was submitted to the registrar.",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "v1DeleteRoadmapFeatureRequestCommentResponse": {
     "properties": {
      "success": {
@@ -5643,6 +6431,9 @@
       "readOnly": true,
       "type": "array"
      },
+     "delegationIssue": {
+      "$ref": "#/components/schemas/v1DnsZoneDelegationIssue"
+     },
      "delegationOk": {
       "readOnly": true,
       "type": "boolean"
@@ -5665,6 +6456,15 @@
       "readOnly": true,
       "type": "string"
      },
+     "staleDsKeyTags": {
+      "description": "Key tags of the parent DS records that match no key we serve (DNSSEC_MISMATCH).",
+      "items": {
+       "format": "int64",
+       "type": "integer"
+      },
+      "readOnly": true,
+      "type": "array"
+     },
      "state": {
       "$ref": "#/components/schemas/v1DnsZoneState"
      },
@@ -5680,6 +6480,15 @@
      }
     },
     "type": "object"
+   },
+   "v1DnsZoneDelegationIssue": {
+    "default": "DNS_ZONE_DELEGATION_ISSUE_UNSPECIFIED",
+    "description": "Why a zone does not resolve although its parent delegation may be correct.\n\n - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over\nfrom the previous DNS host), so validating resolvers answer SERVFAIL.\nRemove that DS at the registrar, or enable DNSSEC here and replace it.",
+    "enum": [
+     "DNS_ZONE_DELEGATION_ISSUE_UNSPECIFIED",
+     "DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH"
+    ],
+    "type": "string"
    },
    "v1DnsZoneState": {
     "default": "DNS_ZONE_STATE_UNSPECIFIED",
@@ -5782,6 +6591,1244 @@
      }
     },
     "type": "object"
+   },
+   "v1DomainAvailability": {
+    "default": "DOMAIN_AVAILABILITY_UNSPECIFIED",
+    "description": "Availability of a name for registration.\n\n - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.\n - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).\n - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.\n - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.\n - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.\n - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.\n - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.\n - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.",
+    "enum": [
+     "DOMAIN_AVAILABILITY_UNSPECIFIED",
+     "DOMAIN_AVAILABILITY_AVAILABLE",
+     "DOMAIN_AVAILABILITY_TAKEN",
+     "DOMAIN_AVAILABILITY_PREMIUM",
+     "DOMAIN_AVAILABILITY_UNSUPPORTED",
+     "DOMAIN_AVAILABILITY_RESERVED",
+     "DOMAIN_AVAILABILITY_INVALID",
+     "DOMAIN_AVAILABILITY_BLOCKED",
+     "DOMAIN_AVAILABILITY_UNKNOWN"
+    ],
+    "type": "string"
+   },
+   "v1DomainContact": {
+    "properties": {
+     "city": {
+      "type": "string"
+     },
+     "consentPublish": {
+      "type": "boolean"
+     },
+     "country": {
+      "type": "string"
+     },
+     "domainCount": {
+      "description": "Number of live domains using this contact (cannot be deleted while > 0).",
+      "format": "int32",
+      "readOnly": true,
+      "type": "integer"
+     },
+     "email": {
+      "type": "string"
+     },
+     "emailVerified": {
+      "type": "boolean"
+     },
+     "emailVerifiedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "extensionData": {
+      "type": "object"
+     },
+     "fax": {
+      "type": "string"
+     },
+     "firstName": {
+      "type": "string"
+     },
+     "id": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "isDefault": {
+      "type": "boolean"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/v1DomainContactKind"
+     },
+     "label": {
+      "type": "string"
+     },
+     "lastName": {
+      "type": "string"
+     },
+     "organization": {
+      "type": "string"
+     },
+     "organizationId": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "phone": {
+      "type": "string"
+     },
+     "phoneExt": {
+      "type": "string"
+     },
+     "postalCode": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "street": {
+      "type": "string"
+     },
+     "street2": {
+      "type": "string"
+     },
+     "timestamps": {
+      "$ref": "#/components/schemas/v1Timestamps"
+     },
+     "vatId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainContactInput": {
+    "description": "Writable contact fields. ASCII only in v1; the server normalizes and validates.",
+    "properties": {
+     "city": {
+      "type": "string"
+     },
+     "consentPublish": {
+      "type": "boolean"
+     },
+     "country": {
+      "description": "ISO 3166-1 alpha-2.",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "extensionData": {
+      "description": "TLD extension fields keyed by TLD.",
+      "type": "object"
+     },
+     "fax": {
+      "type": "string"
+     },
+     "firstName": {
+      "type": "string"
+     },
+     "isDefault": {
+      "type": "boolean"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/v1DomainContactKind"
+     },
+     "label": {
+      "type": "string"
+     },
+     "lastName": {
+      "type": "string"
+     },
+     "organization": {
+      "type": "string"
+     },
+     "phone": {
+      "description": "E.164 (+31201234567) or national format with country.",
+      "type": "string"
+     },
+     "phoneExt": {
+      "type": "string"
+     },
+     "postalCode": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "street": {
+      "type": "string"
+     },
+     "street2": {
+      "type": "string"
+     },
+     "vatId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainContactKind": {
+    "default": "DOMAIN_CONTACT_KIND_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_CONTACT_KIND_UNSPECIFIED",
+     "DOMAIN_CONTACT_KIND_INDIVIDUAL",
+     "DOMAIN_CONTACT_KIND_ORGANIZATION"
+    ],
+    "type": "string"
+   },
+   "v1DomainDnskeyRecord": {
+    "properties": {
+     "algorithm": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "flags": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "protocol": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "publicKey": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainDnssec": {
+    "properties": {
+     "allowed": {
+      "description": "TLD supports DNSSEC.",
+      "type": "boolean"
+     },
+     "dnskeys": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainDnskeyRecord"
+      },
+      "type": "array"
+     },
+     "dsAtParent": {
+      "type": "boolean"
+     },
+     "dsDataSupported": {
+      "description": "Registrar accepts DS data (not only DNSKEY) for this TLD.",
+      "type": "boolean"
+     },
+     "dsRecords": {
+      "description": "DS records derived from the keys (shown for information on NodeRings DNS).",
+      "items": {
+       "$ref": "#/components/schemas/v1DomainDsRecord"
+      },
+      "type": "array"
+     },
+     "mode": {
+      "$ref": "#/components/schemas/v1DomainDnssecMode"
+     },
+     "safeToDisableAt": {
+      "description": "Earliest time signing can stop after keys were removed (parent DS TTL).",
+      "format": "date-time",
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/v1DomainDnssecStatus"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainDnssecMode": {
+    "default": "DOMAIN_DNSSEC_MODE_UNSPECIFIED",
+    "description": " - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.\n - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).",
+    "enum": [
+     "DOMAIN_DNSSEC_MODE_UNSPECIFIED",
+     "DOMAIN_DNSSEC_MODE_OFF",
+     "DOMAIN_DNSSEC_MODE_MANAGED",
+     "DOMAIN_DNSSEC_MODE_CUSTOM"
+    ],
+    "type": "string"
+   },
+   "v1DomainDnssecStatus": {
+    "default": "DOMAIN_DNSSEC_STATUS_UNSPECIFIED",
+    "description": " - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.\n - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.\n - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).",
+    "enum": [
+     "DOMAIN_DNSSEC_STATUS_UNSPECIFIED",
+     "DOMAIN_DNSSEC_STATUS_UNSIGNED",
+     "DOMAIN_DNSSEC_STATUS_PENDING",
+     "DOMAIN_DNSSEC_STATUS_ACTIVE",
+     "DOMAIN_DNSSEC_STATUS_MISMATCH",
+     "DOMAIN_DNSSEC_STATUS_DISABLING"
+    ],
+    "type": "string"
+   },
+   "v1DomainDsRecord": {
+    "properties": {
+     "algorithm": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "digest": {
+      "type": "string"
+     },
+     "digestType": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "keyTag": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainEvent": {
+    "properties": {
+     "actorId": {
+      "type": "string"
+     },
+     "actorName": {
+      "description": "User email / service account name / \"NodeRings\".",
+      "type": "string"
+     },
+     "actorType": {
+      "$ref": "#/components/schemas/v1DomainEventActorType"
+     },
+     "createTime": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "details": {
+      "description": "Structured details (never secrets).",
+      "type": "object"
+     },
+     "id": {
+      "type": "string"
+     },
+     "ip": {
+      "type": "string"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/v1DomainEventKind"
+     },
+     "summary": {
+      "description": "Human-readable one-line summary.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainEventActorType": {
+    "default": "DOMAIN_EVENT_ACTOR_TYPE_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_EVENT_ACTOR_TYPE_UNSPECIFIED",
+     "DOMAIN_EVENT_ACTOR_TYPE_USER",
+     "DOMAIN_EVENT_ACTOR_TYPE_SERVICE_ACCOUNT",
+     "DOMAIN_EVENT_ACTOR_TYPE_SYSTEM",
+     "DOMAIN_EVENT_ACTOR_TYPE_OPS"
+    ],
+    "type": "string"
+   },
+   "v1DomainEventKind": {
+    "default": "DOMAIN_EVENT_KIND_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_EVENT_KIND_UNSPECIFIED",
+     "DOMAIN_EVENT_KIND_REGISTERED",
+     "DOMAIN_EVENT_KIND_REGISTRATION_FAILED",
+     "DOMAIN_EVENT_KIND_RENEWED",
+     "DOMAIN_EVENT_KIND_RENEWAL_FAILED",
+     "DOMAIN_EVENT_KIND_RESTORED",
+     "DOMAIN_EVENT_KIND_EXPIRED",
+     "DOMAIN_EVENT_KIND_DELETED",
+     "DOMAIN_EVENT_KIND_STATE_CHANGED",
+     "DOMAIN_EVENT_KIND_TRANSFER_IN_STARTED",
+     "DOMAIN_EVENT_KIND_TRANSFER_IN_COMPLETED",
+     "DOMAIN_EVENT_KIND_TRANSFER_IN_FAILED",
+     "DOMAIN_EVENT_KIND_NS_CHANGED",
+     "DOMAIN_EVENT_KIND_DNSSEC_CHANGED",
+     "DOMAIN_EVENT_KIND_GLUE_CHANGED",
+     "DOMAIN_EVENT_KIND_CONTACT_CHANGE_REQUESTED",
+     "DOMAIN_EVENT_KIND_CONTACT_CHANGED",
+     "DOMAIN_EVENT_KIND_LOCK_CHANGED",
+     "DOMAIN_EVENT_KIND_PRIVACY_CHANGED",
+     "DOMAIN_EVENT_KIND_AUTH_CODE_VIEWED",
+     "DOMAIN_EVENT_KIND_AUTH_CODE_RESET",
+     "DOMAIN_EVENT_KIND_TRANSFER_OUT_REQUESTED",
+     "DOMAIN_EVENT_KIND_TRANSFER_OUT_APPROVED",
+     "DOMAIN_EVENT_KIND_TRANSFER_OUT_COMPLETED",
+     "DOMAIN_EVENT_KIND_AUTO_RENEW_CHANGED",
+     "DOMAIN_EVENT_KIND_HOLD_ADDED",
+     "DOMAIN_EVENT_KIND_HOLD_REMOVED",
+     "DOMAIN_EVENT_KIND_VERIFICATION_SENT",
+     "DOMAIN_EVENT_KIND_VERIFICATION_COMPLETED",
+     "DOMAIN_EVENT_KIND_MOVED",
+     "DOMAIN_EVENT_KIND_SYNCED_DRIFT"
+    ],
+    "type": "string"
+   },
+   "v1DomainGlueHostState": {
+    "default": "DOMAIN_GLUE_HOST_STATE_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_GLUE_HOST_STATE_UNSPECIFIED",
+     "DOMAIN_GLUE_HOST_STATE_PENDING",
+     "DOMAIN_GLUE_HOST_STATE_ACTIVE",
+     "DOMAIN_GLUE_HOST_STATE_FAILED",
+     "DOMAIN_GLUE_HOST_STATE_DELETING"
+    ],
+    "type": "string"
+   },
+   "v1DomainGlueRecord": {
+    "properties": {
+     "host": {
+      "description": "Host name under the domain, e.g. ns1.example.com.",
+      "type": "string"
+     },
+     "ipv4": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "ipv6": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "lastError": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainGlueHostState"
+     },
+     "timestamps": {
+      "$ref": "#/components/schemas/v1Timestamps"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainHold": {
+    "default": "DOMAIN_HOLD_UNSPECIFIED",
+    "description": "Holds sit beside the state; any hold blocks risky mutations.",
+    "enum": [
+     "DOMAIN_HOLD_UNSPECIFIED",
+     "DOMAIN_HOLD_VERIFICATION",
+     "DOMAIN_HOLD_ABUSE",
+     "DOMAIN_HOLD_PAYMENT_DISPUTE",
+     "DOMAIN_HOLD_UNPAID",
+     "DOMAIN_HOLD_UDRP",
+     "DOMAIN_HOLD_ADMIN"
+    ],
+    "type": "string"
+   },
+   "v1DomainInvoice": {
+    "description": "A paid invoice that covers the domain. Download/view it with InvoiceService\nusing invoice_id.",
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "descriptions": {
+      "description": "Lines of this invoice that belong to the domain.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "domainOrderId": {
+      "type": "string"
+     },
+     "domainRenewalId": {
+      "type": "string"
+     },
+     "invoiceId": {
+      "type": "string"
+     },
+     "invoiceNumber": {
+      "type": "string"
+     },
+     "issuedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "paidAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "source": {
+      "$ref": "#/components/schemas/v1DomainInvoiceSource"
+     },
+     "status": {
+      "type": "string"
+     },
+     "subtotal": {
+      "description": "Invoice totals (decimal strings, tax exclusive subtotal).",
+      "type": "string"
+     },
+     "taxAmount": {
+      "type": "string"
+     },
+     "total": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainInvoiceSource": {
+    "default": "DOMAIN_INVOICE_SOURCE_UNSPECIFIED",
+    "description": "Source of a domain invoice.\n\n - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).\n - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).",
+    "enum": [
+     "DOMAIN_INVOICE_SOURCE_UNSPECIFIED",
+     "DOMAIN_INVOICE_SOURCE_ORDER",
+     "DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL"
+    ],
+    "type": "string"
+   },
+   "v1DomainNsMode": {
+    "default": "DOMAIN_NS_MODE_UNSPECIFIED",
+    "description": " - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).\n - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.",
+    "enum": [
+     "DOMAIN_NS_MODE_UNSPECIFIED",
+     "DOMAIN_NS_MODE_NODERINGS",
+     "DOMAIN_NS_MODE_CUSTOM"
+    ],
+    "type": "string"
+   },
+   "v1DomainOperation": {
+    "default": "DOMAIN_OPERATION_UNSPECIFIED",
+    "description": "Operation a TLD requirement lookup is for.",
+    "enum": [
+     "DOMAIN_OPERATION_UNSPECIFIED",
+     "DOMAIN_OPERATION_REGISTER",
+     "DOMAIN_OPERATION_TRANSFER",
+     "DOMAIN_OPERATION_UPDATE"
+    ],
+    "type": "string"
+   },
+   "v1DomainOrder": {
+    "properties": {
+     "completedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "failureCode": {
+      "type": "string"
+     },
+     "failureMessage": {
+      "type": "string"
+     },
+     "id": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "idempotencyKey": {
+      "type": "string"
+     },
+     "invoiceId": {
+      "type": "string"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainOrderItem"
+      },
+      "type": "array"
+     },
+     "mitConsent": {
+      "type": "boolean"
+     },
+     "organizationId": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "paymentMethodId": {
+      "type": "string"
+     },
+     "quoteExpiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainOrderState"
+     },
+     "subtotal": {
+      "type": "string"
+     },
+     "taxAmount": {
+      "type": "string"
+     },
+     "termsAcceptedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "termsVersion": {
+      "description": "Current terms version the customer must accept at checkout.",
+      "type": "string"
+     },
+     "timestamps": {
+      "$ref": "#/components/schemas/v1Timestamps"
+     },
+     "total": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainOrderItem": {
+    "properties": {
+     "autoRenew": {
+      "type": "boolean"
+     },
+     "availability": {
+      "$ref": "#/components/schemas/v1DomainAvailability"
+     },
+     "contactId": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "dnssec": {
+      "type": "boolean"
+     },
+     "dnssecAllowed": {
+      "type": "boolean"
+     },
+     "dnssecPublished": {
+      "description": "DNSSEC keys were sent to the registry with the registration.",
+      "type": "boolean"
+     },
+     "domainName": {
+      "type": "string"
+     },
+     "extensionData": {
+      "type": "object"
+     },
+     "failureCode": {
+      "type": "string"
+     },
+     "failureMessage": {
+      "description": "Product copy (\"What failed. Next step.\").",
+      "type": "string"
+     },
+     "hasAuthCode": {
+      "description": "An auth code is stored (never returned).",
+      "type": "boolean"
+     },
+     "id": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "importNameserversFromRegistry": {
+      "type": "boolean"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/v1DomainOrderItemKind"
+     },
+     "lineTotal": {
+      "description": "sell_price + privacy_price + tax_amount.",
+      "type": "string"
+     },
+     "maxYears": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "minYears": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "nameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
+     },
+     "privacyAllowed": {
+      "type": "boolean"
+     },
+     "privacyPrice": {
+      "description": "WHOIS privacy add-on for the term (0 when not selected).",
+      "type": "string"
+     },
+     "registeredDomainId": {
+      "type": "string"
+     },
+     "renewalPrice": {
+      "description": "Price of one renewal year after this term.",
+      "type": "string"
+     },
+     "requiresExtensionData": {
+      "type": "boolean"
+     },
+     "sellPrice": {
+      "description": "Price of the operation for the chosen years.",
+      "type": "string"
+     },
+     "stage": {
+      "$ref": "#/components/schemas/v1DomainOrderItemStage"
+     },
+     "starterRecords": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainStarterRecord"
+      },
+      "type": "array"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainOrderItemState"
+     },
+     "taxAmount": {
+      "type": "string"
+     },
+     "tld": {
+      "type": "string"
+     },
+     "unavailableReason": {
+      "type": "string"
+     },
+     "whoisPrivacy": {
+      "type": "boolean"
+     },
+     "years": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "zoneCreated": {
+      "description": "A NodeRings zone was created for this item.",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainOrderItemInput": {
+    "properties": {
+     "authCode": {
+      "description": "Transfer auth code (transfer_in only). Encrypted at rest, never returned.",
+      "type": "string"
+     },
+     "autoRenew": {
+      "type": "boolean"
+     },
+     "contactId": {
+      "description": "Registrant contact; defaults to the order contact.",
+      "type": "string"
+     },
+     "dnssec": {
+      "type": "boolean"
+     },
+     "domainName": {
+      "type": "string"
+     },
+     "extensionData": {
+      "description": "TLD extension fields, e.g. {\"us\":{\"nexus_category\":\"C11\"}}.\nAuthority: contact-scope fields (FieldScopeContact) live on the DomainContact\n(contact.extension_data); domain-scope fields live here on the item. Both\nare accepted here: values set on the item win over the contact for this\nregistration only (the contact is not changed).",
+      "type": "object"
+     },
+     "importNameserversFromRegistry": {
+      "description": "Transfer-in: keep the nameservers currently at the registry.",
+      "type": "boolean"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/v1DomainOrderItemKind"
+     },
+     "nameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
+     },
+     "starterRecords": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainStarterRecord"
+      },
+      "type": "array"
+     },
+     "whoisPrivacy": {
+      "type": "boolean"
+     },
+     "years": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainOrderItemKind": {
+    "default": "DOMAIN_ORDER_ITEM_KIND_UNSPECIFIED",
+    "description": " - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.",
+    "enum": [
+     "DOMAIN_ORDER_ITEM_KIND_UNSPECIFIED",
+     "DOMAIN_ORDER_ITEM_KIND_REGISTER",
+     "DOMAIN_ORDER_ITEM_KIND_TRANSFER_IN",
+     "DOMAIN_ORDER_ITEM_KIND_RENEW",
+     "DOMAIN_ORDER_ITEM_KIND_RESTORE",
+     "DOMAIN_ORDER_ITEM_KIND_PRIVACY"
+    ],
+    "type": "string"
+   },
+   "v1DomainOrderItemStage": {
+    "default": "DOMAIN_ORDER_ITEM_STAGE_UNSPECIFIED",
+    "description": "Processing progress of one order item (checkout progress page).\n\n - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.\n - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).\n - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.\n - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.",
+    "enum": [
+     "DOMAIN_ORDER_ITEM_STAGE_UNSPECIFIED",
+     "DOMAIN_ORDER_ITEM_STAGE_PENDING",
+     "DOMAIN_ORDER_ITEM_STAGE_REGISTERING",
+     "DOMAIN_ORDER_ITEM_STAGE_DNS",
+     "DOMAIN_ORDER_ITEM_STAGE_DNSSEC",
+     "DOMAIN_ORDER_ITEM_STAGE_DONE",
+     "DOMAIN_ORDER_ITEM_STAGE_FAILED"
+    ],
+    "type": "string"
+   },
+   "v1DomainOrderItemState": {
+    "default": "DOMAIN_ORDER_ITEM_STATE_UNSPECIFIED",
+    "description": " - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ).",
+    "enum": [
+     "DOMAIN_ORDER_ITEM_STATE_UNSPECIFIED",
+     "DOMAIN_ORDER_ITEM_STATE_PENDING",
+     "DOMAIN_ORDER_ITEM_STATE_SUBMITTED",
+     "DOMAIN_ORDER_ITEM_STATE_SUCCEEDED",
+     "DOMAIN_ORDER_ITEM_STATE_FAILED",
+     "DOMAIN_ORDER_ITEM_STATE_CANCELED"
+    ],
+    "type": "string"
+   },
+   "v1DomainOrderItemUpdate": {
+    "description": "Partial update of one order item.",
+    "properties": {
+     "authCode": {
+      "type": "string"
+     },
+     "autoRenew": {
+      "type": "boolean"
+     },
+     "contactId": {
+      "type": "string"
+     },
+     "dnssec": {
+      "type": "boolean"
+     },
+     "extensionData": {
+      "type": "object"
+     },
+     "itemId": {
+      "type": "string"
+     },
+     "nameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
+     },
+     "starterRecords": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainStarterRecord"
+      },
+      "type": "array"
+     },
+     "whoisPrivacy": {
+      "type": "boolean"
+     },
+     "years": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainOrderQuote": {
+    "properties": {
+     "billingCountryConfirmationRequired": {
+      "description": "Billing country matches neither card nor IP country: ask for confirmation.",
+      "type": "boolean"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainOrderQuoteLine"
+      },
+      "type": "array"
+     },
+     "mitConsentRequired": {
+      "description": "Some item has auto-renew on: MIT consent checkbox required.",
+      "type": "boolean"
+     },
+     "mitConsentText": {
+      "type": "string"
+     },
+     "orderId": {
+      "type": "string"
+     },
+     "quoteExpiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainOrderState"
+     },
+     "subtotal": {
+      "type": "string"
+     },
+     "taxAmount": {
+      "type": "string"
+     },
+     "taxBreakdown": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainTaxLine"
+      },
+      "type": "array"
+     },
+     "taxRequiresAddress": {
+      "description": "Billing address missing: show the address form (prefilled from the registrant).",
+      "type": "boolean"
+     },
+     "termsUrl": {
+      "description": "Link to the terms of terms_version (relative to the site, e.g. \"/legal/domain-terms\").",
+      "type": "string"
+     },
+     "termsVersion": {
+      "type": "string"
+     },
+     "total": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainOrderQuoteLine": {
+    "properties": {
+     "available": {
+      "type": "boolean"
+     },
+     "description": {
+      "type": "string"
+     },
+     "domainName": {
+      "type": "string"
+     },
+     "itemId": {
+      "type": "string"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/v1DomainOrderItemKind"
+     },
+     "priceChanged": {
+      "description": "The price changed since the cart or the last quote.",
+      "type": "boolean"
+     },
+     "privacyPrice": {
+      "type": "string"
+     },
+     "renewalPrice": {
+      "type": "string"
+     },
+     "sellPrice": {
+      "type": "string"
+     },
+     "subtotal": {
+      "type": "string"
+     },
+     "taxAmount": {
+      "type": "string"
+     },
+     "total": {
+      "type": "string"
+     },
+     "unavailableReason": {
+      "type": "string"
+     },
+     "years": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainOrderState": {
+    "default": "DOMAIN_ORDER_STATE_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_ORDER_STATE_UNSPECIFIED",
+     "DOMAIN_ORDER_STATE_DRAFT",
+     "DOMAIN_ORDER_STATE_QUOTED",
+     "DOMAIN_ORDER_STATE_AWAITING_PAYMENT",
+     "DOMAIN_ORDER_STATE_AUTHORIZED",
+     "DOMAIN_ORDER_STATE_IN_REVIEW",
+     "DOMAIN_ORDER_STATE_PROCESSING",
+     "DOMAIN_ORDER_STATE_COMPLETED",
+     "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED",
+     "DOMAIN_ORDER_STATE_FAILED",
+     "DOMAIN_ORDER_STATE_CANCELED",
+     "DOMAIN_ORDER_STATE_EXPIRED"
+    ],
+    "type": "string"
+   },
+   "v1DomainRenewalInfo": {
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "maxExtendYears": {
+      "description": "Maximum extra years that can be added now (10-year cap).",
+      "format": "int32",
+      "type": "integer"
+     },
+     "nextAttemptAt": {
+      "description": "Next automatic renewal attempt (T-25 days before renew_by), if auto-renew is on.",
+      "format": "date-time",
+      "type": "string"
+     },
+     "privacyPrice": {
+      "description": "Privacy add-on renewal per year (0 when off).",
+      "type": "string"
+     },
+     "renewalPrice": {
+      "description": "Price of one renewal year.",
+      "type": "string"
+     },
+     "restorePrice": {
+      "description": "Restore price (shown in redemption).",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainSearchResult": {
+    "description": "One row of a search or check result.",
+    "properties": {
+     "availability": {
+      "$ref": "#/components/schemas/v1DomainAvailability"
+     },
+     "category": {
+      "$ref": "#/components/schemas/v1TldCategory"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "dnssecAllowed": {
+      "type": "boolean"
+     },
+     "eligibility": {
+      "$ref": "#/components/schemas/v1TldEligibility"
+     },
+     "eligibilityNote": {
+      "type": "string"
+     },
+     "eligibleCountries": {
+      "description": "ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "exactMatch": {
+      "description": "The exact name the customer typed.",
+      "type": "boolean"
+     },
+     "featured": {
+      "description": "Same label on a featured TLD.",
+      "type": "boolean"
+     },
+     "firstYearPrice": {
+      "description": "First-year registration price.",
+      "type": "string"
+     },
+     "isPromotion": {
+      "description": "first_year_price is an upstream promotion.",
+      "type": "boolean"
+     },
+     "maxYears": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "minYears": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "ownedByCaller": {
+      "description": "The caller's organization already holds this domain (signed-in callers only).",
+      "type": "boolean"
+     },
+     "priceGapWarning": {
+      "description": "Renewal is much more expensive than the first year: show a warning chip.",
+      "type": "boolean"
+     },
+     "privacyAllowed": {
+      "type": "boolean"
+     },
+     "privacyPrice": {
+      "description": "WHOIS privacy add-on per year; empty when privacy_allowed is false.",
+      "type": "string"
+     },
+     "reason": {
+      "description": "Product copy for non-available rows (e.g. \"Premium \u2014 not available yet\").",
+      "type": "string"
+     },
+     "renewalPrice": {
+      "description": "Price of each renewal year.",
+      "type": "string"
+     },
+     "requiresExtensionData": {
+      "description": "Extra contact data is required for this TLD (GetTldRequirements).",
+      "type": "boolean"
+     },
+     "riskNote": {
+      "type": "string"
+     },
+     "riskTier": {
+      "$ref": "#/components/schemas/v1TldRiskTier"
+     },
+     "suggestion": {
+      "description": "Registrar suggestion.",
+      "type": "boolean"
+     },
+     "tld": {
+      "type": "string"
+     },
+     "transferPrice": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainStarterRecord": {
+    "description": "Optional starter record for a new NodeRings zone (@ or www to a server).",
+    "properties": {
+     "name": {
+      "description": "\"@\" or \"www\".",
+      "type": "string"
+     },
+     "type": {
+      "description": "A or AAAA.",
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     },
+     "virtualMachineId": {
+      "description": "Resolve the address from this VM instead of value.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainTaxLine": {
+    "properties": {
+     "amount": {
+      "type": "string"
+     },
+     "jurisdiction": {
+      "type": "string"
+     },
+     "ratePercent": {
+      "type": "string"
+     },
+     "reverseCharge": {
+      "type": "boolean"
+     },
+     "taxType": {
+      "description": "vat, gst, sales_tax, ...",
+      "type": "string"
+     },
+     "taxabilityReason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainTransferIn": {
+    "properties": {
+     "failureReason": {
+      "type": "string"
+     },
+     "orderId": {
+      "type": "string"
+     },
+     "orderItemId": {
+      "type": "string"
+     },
+     "startedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainTransferInState"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainTransferInState": {
+    "default": "DOMAIN_TRANSFER_IN_STATE_UNSPECIFIED",
+    "description": " - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item.",
+    "enum": [
+     "DOMAIN_TRANSFER_IN_STATE_UNSPECIFIED",
+     "DOMAIN_TRANSFER_IN_STATE_NONE",
+     "DOMAIN_TRANSFER_IN_STATE_PENDING",
+     "DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED",
+     "DOMAIN_TRANSFER_IN_STATE_COMPLETED",
+     "DOMAIN_TRANSFER_IN_STATE_FAILED"
+    ],
+    "type": "string"
+   },
+   "v1DomainTransferOut": {
+    "properties": {
+     "completesAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "gainingRegistrar": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1DomainTransferOutState"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainTransferOutState": {
+    "default": "DOMAIN_TRANSFER_OUT_STATE_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_TRANSFER_OUT_STATE_UNSPECIFIED",
+     "DOMAIN_TRANSFER_OUT_STATE_NONE",
+     "DOMAIN_TRANSFER_OUT_STATE_PENDING",
+     "DOMAIN_TRANSFER_OUT_STATE_APPROVED",
+     "DOMAIN_TRANSFER_OUT_STATE_COMPLETED",
+     "DOMAIN_TRANSFER_OUT_STATE_REJECTED"
+    ],
+    "type": "string"
+   },
+   "v1DomainVerification": {
+    "properties": {
+     "deadline": {
+      "description": "Domain is suspended if not verified by then.",
+      "format": "date-time",
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     },
+     "lastSentAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/v1DomainVerificationStatus"
+     }
+    },
+    "type": "object"
+   },
+   "v1DomainVerificationStatus": {
+    "default": "DOMAIN_VERIFICATION_STATUS_UNSPECIFIED",
+    "enum": [
+     "DOMAIN_VERIFICATION_STATUS_UNSPECIFIED",
+     "DOMAIN_VERIFICATION_STATUS_VERIFIED",
+     "DOMAIN_VERIFICATION_STATUS_PENDING",
+     "DOMAIN_VERIFICATION_STATUS_FAILED"
+    ],
+    "type": "string"
    },
    "v1DownloadFileResponse": {
     "properties": {
@@ -6960,6 +9007,35 @@
     },
     "type": "object"
    },
+   "v1GetContactSchemaResponse": {
+    "properties": {
+     "countries": {
+      "items": {
+       "$ref": "#/components/schemas/v1CountryContactRules"
+      },
+      "type": "array"
+     },
+     "fields": {
+      "description": "Base contact fields.",
+      "items": {
+       "$ref": "#/components/schemas/v1ContactFieldSpec"
+      },
+      "type": "array"
+     },
+     "tldRequirements": {
+      "items": {
+       "$ref": "#/components/schemas/v1ContactRequirements"
+      },
+      "type": "array"
+     },
+     "version": {
+      "description": "Rule-set version (DomainContact.validation_version).",
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "v1GetConversationHistoryResponse": {
     "properties": {
      "conversationId": {
@@ -7152,6 +9228,19 @@
     "properties": {
      "zone": {
       "$ref": "#/components/schemas/v1DnsZone"
+     }
+    },
+    "type": "object"
+   },
+   "v1GetDomainAuthCodeResponse": {
+    "properties": {
+     "authCode": {
+      "description": "Sensitive: show once, never log.",
+      "type": "string"
+     },
+     "expiresAt": {
+      "format": "date-time",
+      "type": "string"
      }
     },
     "type": "object"
@@ -7705,6 +9794,39 @@
     },
     "type": "object"
    },
+   "v1GetPublicPlatformStatsResponse": {
+    "properties": {
+     "collectedAt": {
+      "description": "When these counters were read from the database.",
+      "format": "date-time",
+      "type": "string"
+     },
+     "computeInstances": {
+      "$ref": "#/components/schemas/v1PublicProductCount"
+     },
+     "dnsRecords": {
+      "description": "Records in live zones, read from PowerDNS. SOA, apex NS and DNSSEC material are not counted.",
+      "format": "int32",
+      "type": "integer"
+     },
+     "dnsRecordsAvailable": {
+      "description": "False when PowerDNS could not be read; dns_records is then 0.",
+      "type": "boolean"
+     },
+     "dnsZones": {
+      "$ref": "#/components/schemas/v1PublicProductCount"
+     },
+     "gameServers": {
+      "$ref": "#/components/schemas/v1PublicProductCount"
+     },
+     "providers": {
+      "description": "Storefronts published on the marketplace.",
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "v1GetPublicStorefrontResponse": {
     "properties": {
      "storefront": {
@@ -7723,6 +9845,36 @@
      },
      "refund": {
       "$ref": "#/components/schemas/v1Refund"
+     }
+    },
+    "type": "object"
+   },
+   "v1GetRegistrarBalanceResponse": {
+    "properties": {
+     "available": {
+      "type": "string"
+     },
+     "balance": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "reserved": {
+      "description": "Sum of active balance reservations.",
+      "type": "string"
+     },
+     "runwayDays": {
+      "description": "Days of scheduled renewals the available balance covers.",
+      "format": "int32",
+      "type": "integer"
+     },
+     "updatedAt": {
+      "format": "date-time",
+      "type": "string"
      }
     },
     "type": "object"
@@ -7856,6 +10008,14 @@
       },
       "title": "Map of user ID to user details (first_name, last_name)",
       "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "v1GetTldRequirementsResponse": {
+    "properties": {
+     "requirements": {
+      "$ref": "#/components/schemas/v1ContactRequirements"
      }
     },
     "type": "object"
@@ -8593,6 +10753,52 @@
     },
     "type": "object"
    },
+   "v1ListAllDomainOrdersResponse": {
+    "properties": {
+     "orders": {
+      "items": {
+       "$ref": "#/components/schemas/v1AdminDomainOrder"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListAllDomainsResponse": {
+    "properties": {
+     "domains": {
+      "items": {
+       "$ref": "#/components/schemas/v1AdminRegisteredDomain"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "v1ListAllocationsResponse": {
     "properties": {
      "allocations": {
@@ -9213,6 +11419,109 @@
        "$ref": "#/components/schemas/v1DnsZone"
       },
       "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListDomainContactsResponse": {
+    "properties": {
+     "contacts": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainContact"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListDomainEventsResponse": {
+    "properties": {
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainEvent"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListDomainGlueRecordsResponse": {
+    "properties": {
+     "records": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainGlueRecord"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListDomainInvoicesResponse": {
+    "properties": {
+     "invoices": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainInvoice"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListDomainOrdersResponse": {
+    "properties": {
+     "orders": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainOrder"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -10054,6 +12363,29 @@
     },
     "type": "object"
    },
+   "v1ListRegisteredDomainsResponse": {
+    "properties": {
+     "domains": {
+      "items": {
+       "$ref": "#/components/schemas/v1RegisteredDomain"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "v1ListRoadmapFeatureRequestCommentsResponse": {
     "properties": {
      "comments": {
@@ -10309,6 +12641,52 @@
       },
       "title": "Map of user ID to user details (first_name, last_name)",
       "type": "object"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListTldOfferingsResponse": {
+    "properties": {
+     "offerings": {
+      "items": {
+       "$ref": "#/components/schemas/v1TldOffering"
+      },
+      "type": "array"
+     },
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListTldPricesResponse": {
+    "properties": {
+     "page": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "pageSize": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "tlds": {
+      "items": {
+       "$ref": "#/components/schemas/v1TldPrice"
+      },
+      "type": "array"
+     },
+     "totalCount": {
+      "format": "int32",
+      "type": "integer"
      }
     },
     "type": "object"
@@ -13791,6 +16169,22 @@
     },
     "type": "object"
    },
+   "v1PublicProductCount": {
+    "description": "One product's provisioning counters.",
+    "properties": {
+     "last30Days": {
+      "description": "Provisioned in the last 30 days.",
+      "format": "int32",
+      "type": "integer"
+     },
+     "total": {
+      "description": "Provisioned since launch, including ones deleted since.",
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "v1PublicStorefront": {
     "properties": {
      "aboutHtml": {
@@ -13940,6 +16334,36 @@
     "properties": {
      "content": {
       "format": "byte",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1ReauthenticateUserRequest": {
+    "properties": {
+     "code": {
+      "description": "Current TOTP or an unused recovery code; required when 2FA is enabled.",
+      "type": "string"
+     },
+     "password": {
+      "description": "Required when the account has a local password.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1ReauthenticateUserResponse": {
+    "properties": {
+     "expiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "method": {
+      "description": "What was re-checked: \"password\", \"mfa\" or \"password+mfa\".",
+      "type": "string"
+     },
+     "reauthToken": {
+      "description": "Step-up token; pass it as reauth_token to sensitive actions.",
       "type": "string"
      }
     },
@@ -14184,6 +16608,182 @@
     },
     "type": "object"
    },
+   "v1RegisteredDomain": {
+    "properties": {
+     "adminContact": {
+      "$ref": "#/components/schemas/v1DomainContact"
+     },
+     "autoRenew": {
+      "type": "boolean"
+     },
+     "dnsZoneId": {
+      "description": "NodeRings DNS zone for this domain, if any.",
+      "type": "string"
+     },
+     "dnssec": {
+      "$ref": "#/components/schemas/v1DomainDnssec"
+     },
+     "expiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "holds": {
+      "items": {
+       "$ref": "#/components/schemas/v1DomainHold"
+      },
+      "type": "array"
+     },
+     "id": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "lastSyncedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "nameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "nsMode": {
+      "$ref": "#/components/schemas/v1DomainNsMode"
+     },
+     "operationPending": {
+      "description": "A registrar update is in progress (\"Updating at the registry\u2026\").",
+      "type": "boolean"
+     },
+     "organizationId": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "privacyAllowed": {
+      "type": "boolean"
+     },
+     "registeredAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "registrant": {
+      "$ref": "#/components/schemas/v1DomainContact"
+     },
+     "registrantChange": {
+      "$ref": "#/components/schemas/v1RegistrantChange"
+     },
+     "registrantContactId": {
+      "description": "Registrant contact id and display name (company, else \"First Last\");\nalso set in list responses, where the full contacts are not loaded.",
+      "readOnly": true,
+      "type": "string"
+     },
+     "registrantDisplayName": {
+      "readOnly": true,
+      "type": "string"
+     },
+     "registrarName": {
+      "description": "Sponsoring registrar shown on the domain page (RAA reseller duty).",
+      "type": "string"
+     },
+     "renewBy": {
+      "description": "Date the domain stops working if not renewed (registrar renewal date).",
+      "format": "date-time",
+      "type": "string"
+     },
+     "renewal": {
+      "$ref": "#/components/schemas/v1DomainRenewalInfo"
+     },
+     "renewalPaymentMethodId": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1RegisteredDomainState"
+     },
+     "techContact": {
+      "$ref": "#/components/schemas/v1DomainContact"
+     },
+     "timestamps": {
+      "$ref": "#/components/schemas/v1Timestamps"
+     },
+     "tld": {
+      "type": "string"
+     },
+     "transferIn": {
+      "$ref": "#/components/schemas/v1DomainTransferIn"
+     },
+     "transferLock": {
+      "type": "boolean"
+     },
+     "transferLockUntil": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "transferOut": {
+      "$ref": "#/components/schemas/v1DomainTransferOut"
+     },
+     "verification": {
+      "$ref": "#/components/schemas/v1DomainVerification"
+     },
+     "whoisPrivacy": {
+      "type": "boolean"
+     },
+     "whoisPrivacyAutoRenew": {
+      "type": "boolean"
+     },
+     "whoisPrivacyPaidUntil": {
+      "format": "date-time",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1RegisteredDomainState": {
+    "default": "REGISTERED_DOMAIN_STATE_UNSPECIFIED",
+    "description": "Lifecycle state of a registered domain.",
+    "enum": [
+     "REGISTERED_DOMAIN_STATE_UNSPECIFIED",
+     "REGISTERED_DOMAIN_STATE_REGISTERING",
+     "REGISTERED_DOMAIN_STATE_ACTIVE",
+     "REGISTERED_DOMAIN_STATE_TRANSFER_IN_PENDING",
+     "REGISTERED_DOMAIN_STATE_TRANSFER_OUT_PENDING",
+     "REGISTERED_DOMAIN_STATE_EXPIRING",
+     "REGISTERED_DOMAIN_STATE_EXPIRED",
+     "REGISTERED_DOMAIN_STATE_REDEMPTION",
+     "REGISTERED_DOMAIN_STATE_PENDING_DELETE",
+     "REGISTERED_DOMAIN_STATE_TRANSFERRED_OUT",
+     "REGISTERED_DOMAIN_STATE_DELETED",
+     "REGISTERED_DOMAIN_STATE_FAILED"
+    ],
+    "type": "string"
+   },
+   "v1RegistrantChange": {
+    "properties": {
+     "expiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "newContactId": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/v1RegistrantChangeState"
+     }
+    },
+    "type": "object"
+   },
+   "v1RegistrantChangeState": {
+    "default": "REGISTRANT_CHANGE_STATE_UNSPECIFIED",
+    "enum": [
+     "REGISTRANT_CHANGE_STATE_UNSPECIFIED",
+     "REGISTRANT_CHANGE_STATE_PENDING",
+     "REGISTRANT_CHANGE_STATE_APPROVED",
+     "REGISTRANT_CHANGE_STATE_REJECTED",
+     "REGISTRANT_CHANGE_STATE_EXPIRED"
+    ],
+    "type": "string"
+   },
    "v1ReinstallStatus": {
     "default": "REINSTALL_STATUS_UNSPECIFIED",
     "enum": [
@@ -14242,6 +16842,14 @@
      },
      "userId": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1ResendRegistrantVerificationResponse": {
+    "properties": {
+     "verification": {
+      "$ref": "#/components/schemas/v1DomainVerification"
      }
     },
     "type": "object"
@@ -14344,6 +16952,21 @@
      },
      "transactionId": {
       "title": "Transaction ID from payment provider (available after task completes)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1RetryRegistrarOperationRequest": {
+    "properties": {
+     "orderItemId": {
+      "description": "Exactly one of order_item_id / renewal_id.",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "renewalId": {
       "type": "string"
      }
     },
@@ -14667,6 +17290,56 @@
     },
     "type": "object"
    },
+   "v1SearchDomainsRequest": {
+    "properties": {
+     "category": {
+      "$ref": "#/components/schemas/v1TldCategory"
+     },
+     "exactOnly": {
+      "description": "Check only the exact name, served from the availability cache (type-ahead).",
+      "type": "boolean"
+     },
+     "includeSuggestions": {
+      "description": "Include registrar name suggestions (when the adapter supports them).",
+      "type": "boolean"
+     },
+     "query": {
+      "description": "A name (evergreen-coffee.com), a label (evergreencoffee) or short keywords.",
+      "type": "string"
+     },
+     "tlds": {
+      "description": "Restrict results to these TLDs (without leading dot). Empty = featured TLDs.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "turnstileToken": {
+      "description": "Turnstile token; required for anonymous callers.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1SearchDomainsResponse": {
+    "properties": {
+     "normalizedLabel": {
+      "description": "Label extracted from the query (LDH, lower case).",
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "results": {
+      "description": "Exact match first, then featured TLDs, then suggestions (max 25).",
+      "items": {
+       "$ref": "#/components/schemas/v1DomainSearchResult"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "v1SearchMarketplaceRequest": {
     "description": "Natural-language marketplace search (anonymous landing page).",
     "properties": {
@@ -14958,6 +17631,18 @@
     "properties": {
      "paymentMethod": {
       "$ref": "#/components/schemas/v1PaymentMethod"
+     }
+    },
+    "type": "object"
+   },
+   "v1SetDomainPrivacyResponse": {
+    "properties": {
+     "domain": {
+      "$ref": "#/components/schemas/v1RegisteredDomain"
+     },
+     "orderId": {
+      "description": "Set when enabling privacy needs payment: continue at /domains/checkout/<order_id>.",
+      "type": "string"
      }
     },
     "type": "object"
@@ -15312,6 +17997,39 @@
     },
     "type": "object"
    },
+   "v1SubscribeToBlogRequest": {
+    "properties": {
+     "email": {
+      "description": "Address that should receive new posts.",
+      "type": "string"
+     },
+     "source": {
+      "description": "Where the form was shown, for example \"blog_index\" or \"post:what-noderings-is\".",
+      "type": "string"
+     },
+     "turnstileToken": {
+      "description": "Cloudflare Turnstile token from the widget. Required when the backend enables Turnstile for blog sign-ups.",
+      "type": "string"
+     },
+     "website": {
+      "description": "Honeypot. Real readers never see or fill this field.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1SubscribeToBlogResponse": {
+    "properties": {
+     "message": {
+      "type": "string"
+     },
+     "success": {
+      "description": "Always true when the request was accepted. The same answer is returned for new, pending and already confirmed addresses so the API does not reveal who is subscribed.",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
    "v1Subscription": {
     "properties": {
      "activatedByServiceAccount": {
@@ -15511,6 +18229,30 @@
     "properties": {
      "success": {
       "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "v1SyncTldCatalogRequest": {
+    "properties": {
+     "provider": {
+      "description": "Empty = every configured provider.",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1SyncTldCatalogResponse": {
+    "properties": {
+     "queued": {
+      "description": "The sync was queued on the registrar task queue.",
+      "type": "boolean"
+     },
+     "taskId": {
+      "type": "string"
      }
     },
     "type": "object"
@@ -15850,6 +18592,176 @@
     "title": "Object details",
     "type": "object"
    },
+   "v1TldCategory": {
+    "default": "TLD_CATEGORY_UNSPECIFIED",
+    "description": "Grouping for \"Show more extensions\" in search and the pricing page (\u00a78.2).",
+    "enum": [
+     "TLD_CATEGORY_UNSPECIFIED",
+     "TLD_CATEGORY_GENERIC",
+     "TLD_CATEGORY_COUNTRY",
+     "TLD_CATEGORY_TECH",
+     "TLD_CATEGORY_BUSINESS",
+     "TLD_CATEGORY_CREATIVE",
+     "TLD_CATEGORY_COMMUNITY",
+     "TLD_CATEGORY_GEOGRAPHIC",
+     "TLD_CATEGORY_LIFESTYLE",
+     "TLD_CATEGORY_SHOPPING",
+     "TLD_CATEGORY_OTHER"
+    ],
+    "type": "string"
+   },
+   "v1TldEligibility": {
+    "default": "TLD_ELIGIBILITY_UNSPECIFIED",
+    "description": "Who may register under a TLD (\u00a78.2).\n\n - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).",
+    "enum": [
+     "TLD_ELIGIBILITY_UNSPECIFIED",
+     "TLD_ELIGIBILITY_ANYONE",
+     "TLD_ELIGIBILITY_RESIDENTS_ONLY"
+    ],
+    "type": "string"
+   },
+   "v1TldOffering": {
+    "description": "Catalog row with costs (ops only).",
+    "properties": {
+     "blocked": {
+      "type": "boolean"
+     },
+     "blockedReason": {
+      "type": "string"
+     },
+     "costCurrency": {
+      "type": "string"
+     },
+     "costPrivacy": {
+      "type": "string"
+     },
+     "costRegister": {
+      "type": "string"
+     },
+     "costRenew": {
+      "type": "string"
+     },
+     "costRestore": {
+      "type": "string"
+     },
+     "costTransfer": {
+      "type": "string"
+     },
+     "disabledReason": {
+      "description": "Why the catalog sync left or switched the TLD off (no USD price, manual docs, unrenderable fields, ...).",
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "price": {
+      "$ref": "#/components/schemas/v1TldPrice"
+     },
+     "priceOverride": {
+      "type": "object"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "syncedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "tld": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1TldPrice": {
+    "description": "Public price row (also the ICANN ERRP fee schedule).",
+    "properties": {
+     "category": {
+      "$ref": "#/components/schemas/v1TldCategory"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "displayOrder": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "dnssecAllowed": {
+      "type": "boolean"
+     },
+     "eligibility": {
+      "$ref": "#/components/schemas/v1TldEligibility"
+     },
+     "eligibilityNote": {
+      "type": "string"
+     },
+     "eligibleCountries": {
+      "description": "ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "featured": {
+      "type": "boolean"
+     },
+     "isPromotion": {
+      "type": "boolean"
+     },
+     "maxYears": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "minYears": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "privacyAllowed": {
+      "type": "boolean"
+     },
+     "privacyPrice": {
+      "type": "string"
+     },
+     "registerPrice": {
+      "type": "string"
+     },
+     "renewPrice": {
+      "type": "string"
+     },
+     "requiresExtensionData": {
+      "type": "boolean"
+     },
+     "restorePrice": {
+      "type": "string"
+     },
+     "riskNote": {
+      "type": "string"
+     },
+     "riskTier": {
+      "$ref": "#/components/schemas/v1TldRiskTier"
+     },
+     "tld": {
+      "type": "string"
+     },
+     "transferPrice": {
+      "type": "string"
+     },
+     "transferSupported": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "v1TldRiskTier": {
+    "default": "TLD_RISK_TIER_UNSPECIFIED",
+    "description": " - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.",
+    "enum": [
+     "TLD_RISK_TIER_UNSPECIFIED",
+     "TLD_RISK_TIER_NORMAL",
+     "TLD_RISK_TIER_HIGH"
+    ],
+    "type": "string"
+   },
    "v1TokenRequest": {
     "properties": {
      "clientId": {
@@ -15904,10 +18816,86 @@
     },
     "type": "object"
    },
+   "v1TransferCheckResult": {
+    "properties": {
+     "authCodeRequired": {
+      "type": "boolean"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "currentNameservers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "eligibility": {
+      "$ref": "#/components/schemas/v1TldEligibility"
+     },
+     "eligibilityNote": {
+      "type": "string"
+     },
+     "eligibleCountries": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "includesRenewalYear": {
+      "description": "The transfer adds one year to the registration.",
+      "type": "boolean"
+     },
+     "name": {
+      "type": "string"
+     },
+     "reason": {
+      "description": "Why it cannot be transferred (product copy).",
+      "type": "string"
+     },
+     "transferPrice": {
+      "type": "string"
+     },
+     "transferable": {
+      "type": "boolean"
+     },
+     "warnings": {
+      "description": "Warnings to show (unlock at the old registrar, disable DNSSEC, 60-day rules).",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
    "v1UndoCancelRenewalRequest": {
     "properties": {
      "subscriptionId": {
       "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1UnsubscribeFromBlogRequest": {
+    "properties": {
+     "token": {
+      "description": "Token from the unsubscribe link in any blog email.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1UnsubscribeFromBlogResponse": {
+    "properties": {
+     "maskedEmail": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "status": {
+      "$ref": "#/components/schemas/v1BlogSubscriptionStatus"
      }
     },
     "type": "object"
@@ -15954,6 +18942,40 @@
     "properties": {
      "settings": {
       "$ref": "#/components/schemas/v1ConnectTaxSettingsDetails"
+     }
+    },
+    "type": "object"
+   },
+   "v1UpdateDomainContactResponse": {
+    "properties": {
+     "affectedDomains": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "contact": {
+      "$ref": "#/components/schemas/v1DomainContact"
+     },
+     "registrantChangeRequired": {
+      "description": "Name, organization or email changed on a registrant of live domains:\na change-of-registrant confirmation was started for these domains.",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "v1UpdateDomainContactsResponse": {
+    "properties": {
+     "domain": {
+      "$ref": "#/components/schemas/v1RegisteredDomain"
+     },
+     "registrantChangeExpiresAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "registrantChangePending": {
+      "description": "A change of registrant was started; it waits for email approval.",
+      "type": "boolean"
      }
     },
     "type": "object"
@@ -16569,6 +19591,44 @@
      },
      "timestamps": {
       "$ref": "#/components/schemas/v1Timestamps"
+     }
+    },
+    "type": "object"
+   },
+   "v1ValidateDomainContactRequest": {
+    "properties": {
+     "contact": {
+      "$ref": "#/components/schemas/v1DomainContactInput"
+     },
+     "tlds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1ValidateDomainContactResponse": {
+    "properties": {
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/v1ContactFieldError"
+      },
+      "type": "array"
+     },
+     "normalized": {
+      "$ref": "#/components/schemas/v1DomainContactInput"
+     },
+     "valid": {
+      "type": "boolean"
+     },
+     "warnings": {
+      "description": "Non-blocking (e.g. role address for an individual).",
+      "items": {
+       "$ref": "#/components/schemas/v1ContactFieldError"
+      },
+      "type": "array"
      }
     },
     "type": "object"
@@ -18086,6 +21146,37 @@
     ]
    }
   },
+  "/v1/auth/reauthenticate": {
+   "post": {
+    "operationId": "UserService_ReauthenticateUser",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1ReauthenticateUserRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ReauthenticateUserResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Step-up re-authentication: re-checks the password and/or the 2FA code and\nreturns a 10-minute token bound to the session. Required by sensitive actions\n(domain auth code, transfer unlock, registrant change, domain delete).\nService accounts cannot obtain it.",
+    "tags": [
+     "UserService"
+    ]
+   }
+  },
   "/v1/auth/register": {
    "post": {
     "operationId": "UserService_RegisterUser",
@@ -18322,6 +21413,99 @@
     },
     "tags": [
      "UserService"
+    ]
+   }
+  },
+  "/v1/blog/subscriptions": {
+   "post": {
+    "operationId": "BlogSubscriptionService_SubscribeToBlog",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1SubscribeToBlogRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SubscribeToBlogResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Start a subscription and send the confirmation email.",
+    "tags": [
+     "BlogSubscriptionService"
+    ]
+   }
+  },
+  "/v1/blog/subscriptions/confirm": {
+   "post": {
+    "operationId": "BlogSubscriptionService_ConfirmBlogSubscription",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1ConfirmBlogSubscriptionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ConfirmBlogSubscriptionResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Confirm an address with the token from the confirmation email.",
+    "tags": [
+     "BlogSubscriptionService"
+    ]
+   }
+  },
+  "/v1/blog/subscriptions/unsubscribe": {
+   "post": {
+    "operationId": "BlogSubscriptionService_UnsubscribeFromBlog",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1UnsubscribeFromBlogRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1UnsubscribeFromBlogResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Stop emails with the token from an unsubscribe link.",
+    "tags": [
+     "BlogSubscriptionService"
     ]
    }
   },
@@ -31474,6 +34658,27 @@
     ]
    }
   },
+  "/v1/public/stats": {
+   "get": {
+    "operationId": "MarketplaceService_GetPublicPlatformStats",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1GetPublicPlatformStatsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Platform-wide totals for the public homepage: Compute Instances and game\nservers provisioned, DNS zones and records hosted, live storefronts.\nAnonymous and cached for a few minutes; carries no tenant data. The\nfrontend reads it once per build, not per page view.",
+    "tags": [
+     "MarketplaceService"
+    ]
+   }
+  },
   "/v1/public/storefronts": {
    "get": {
     "operationId": "MarketplaceService_ListPublicStorefronts",
@@ -31834,6 +35039,2389 @@
     },
     "tags": [
      "RegionService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/balance": {
+   "get": {
+    "operationId": "RegistrarAdminService_GetRegistrarBalance",
+    "parameters": [
+     {
+      "description": "Empty = configured default provider.",
+      "in": "query",
+      "name": "provider",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1GetRegistrarBalanceResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/domains": {
+   "get": {
+    "operationId": "RegistrarAdminService_ListAllDomains",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "explode": true,
+      "in": "query",
+      "name": "states",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "REGISTERED_DOMAIN_STATE_UNSPECIFIED",
+         "REGISTERED_DOMAIN_STATE_REGISTERING",
+         "REGISTERED_DOMAIN_STATE_ACTIVE",
+         "REGISTERED_DOMAIN_STATE_TRANSFER_IN_PENDING",
+         "REGISTERED_DOMAIN_STATE_TRANSFER_OUT_PENDING",
+         "REGISTERED_DOMAIN_STATE_EXPIRING",
+         "REGISTERED_DOMAIN_STATE_EXPIRED",
+         "REGISTERED_DOMAIN_STATE_REDEMPTION",
+         "REGISTERED_DOMAIN_STATE_PENDING_DELETE",
+         "REGISTERED_DOMAIN_STATE_TRANSFERRED_OUT",
+         "REGISTERED_DOMAIN_STATE_DELETED",
+         "REGISTERED_DOMAIN_STATE_FAILED"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "organizationId",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "explode": true,
+      "in": "query",
+      "name": "holds",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "DOMAIN_HOLD_UNSPECIFIED",
+         "DOMAIN_HOLD_VERIFICATION",
+         "DOMAIN_HOLD_ABUSE",
+         "DOMAIN_HOLD_PAYMENT_DISPUTE",
+         "DOMAIN_HOLD_UNPAID",
+         "DOMAIN_HOLD_UDRP",
+         "DOMAIN_HOLD_ADMIN"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListAllDomainsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/domains/{name}/client-hold": {
+   "put": {
+    "operationId": "RegistrarAdminService_SetClientHold",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceSetClientHoldBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1AdminRegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Registry clientHold (suspends resolution).",
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/domains/{name}/holds": {
+   "post": {
+    "operationId": "RegistrarAdminService_AddDomainHold",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceAddDomainHoldBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1AdminRegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/domains/{name}/holds/remove": {
+   "post": {
+    "operationId": "RegistrarAdminService_RemoveDomainHold",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceRemoveDomainHoldBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1AdminRegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/domains/{name}/move": {
+   "post": {
+    "operationId": "RegistrarAdminService_MoveDomainToOrganization",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceMoveDomainToOrganizationBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1AdminRegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/domains/{name}/sync": {
+   "post": {
+    "operationId": "RegistrarAdminService_SyncDomain",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceSyncDomainBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1AdminRegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/operations/retry": {
+   "post": {
+    "operationId": "RegistrarAdminService_RetryRegistrarOperation",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1RetryRegistrarOperationRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SuccessResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/orders": {
+   "get": {
+    "operationId": "RegistrarAdminService_ListAllDomainOrders",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "explode": true,
+      "in": "query",
+      "name": "states",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "DOMAIN_ORDER_STATE_UNSPECIFIED",
+         "DOMAIN_ORDER_STATE_DRAFT",
+         "DOMAIN_ORDER_STATE_QUOTED",
+         "DOMAIN_ORDER_STATE_AWAITING_PAYMENT",
+         "DOMAIN_ORDER_STATE_AUTHORIZED",
+         "DOMAIN_ORDER_STATE_IN_REVIEW",
+         "DOMAIN_ORDER_STATE_PROCESSING",
+         "DOMAIN_ORDER_STATE_COMPLETED",
+         "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED",
+         "DOMAIN_ORDER_STATE_FAILED",
+         "DOMAIN_ORDER_STATE_CANCELED",
+         "DOMAIN_ORDER_STATE_EXPIRED"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     {
+      "in": "query",
+      "name": "organizationId",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListAllDomainOrdersResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/orders/{id}/review": {
+   "post": {
+    "operationId": "RegistrarAdminService_ReviewDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceReviewDomainOrderBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1AdminDomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Approve or decline an order in in_review.",
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/tlds": {
+   "get": {
+    "operationId": "RegistrarAdminService_ListTldOfferings",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "provider",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListTldOfferingsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/tlds/sync": {
+   "post": {
+    "operationId": "RegistrarAdminService_SyncTldCatalog",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1SyncTldCatalogRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SyncTldCatalogResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Queue registrar_catalog_sync now (it also runs daily at 03:30 UTC).",
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/admin/tlds/{tld}": {
+   "put": {
+    "operationId": "RegistrarAdminService_SetTldOffering",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tld",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistrarAdminServiceSetTldOfferingBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1TldOffering"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Enable/disable, feature, block, override price.",
+    "tags": [
+     "RegistrarAdminService"
+    ]
+   }
+  },
+  "/v1/registrar/check": {
+   "post": {
+    "operationId": "DomainSearchService_CheckDomains",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1CheckDomainsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1CheckDomainsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Live, uncached availability (add-to-cart and checkout). Login required.",
+    "tags": [
+     "DomainSearchService"
+    ]
+   }
+  },
+  "/v1/registrar/contact-schema": {
+   "get": {
+    "operationId": "DomainContactService_GetContactSchema",
+    "parameters": [
+     {
+      "description": "Limit country rules to one country (ISO alpha-2); empty = all.",
+      "in": "query",
+      "name": "country",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "Include extension field specs for these TLDs.",
+      "explode": true,
+      "in": "query",
+      "name": "tlds",
+      "required": false,
+      "schema": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1GetContactSchemaResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Per-country rules and base field specs for the client-side (zod) schema.",
+    "tags": [
+     "DomainContactService"
+    ]
+   }
+  },
+  "/v1/registrar/contacts": {
+   "get": {
+    "operationId": "DomainContactService_ListDomainContacts",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListDomainContactsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainContactService"
+    ]
+   },
+   "post": {
+    "operationId": "DomainContactService_CreateDomainContact",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1CreateDomainContactRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainContact"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainContactService"
+    ]
+   }
+  },
+  "/v1/registrar/contacts/validate": {
+   "post": {
+    "operationId": "DomainContactService_ValidateDomainContact",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1ValidateDomainContactRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ValidateDomainContactResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Dry run for forms: errors, warnings and normalized values.",
+    "tags": [
+     "DomainContactService"
+    ]
+   }
+  },
+  "/v1/registrar/contacts/{id}": {
+   "delete": {
+    "operationId": "DomainContactService_DeleteDomainContact",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SuccessResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainContactService"
+    ]
+   },
+   "get": {
+    "operationId": "DomainContactService_GetDomainContact",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainContact"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainContactService"
+    ]
+   },
+   "put": {
+    "operationId": "DomainContactService_UpdateDomainContact",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DomainContactServiceUpdateDomainContactBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1UpdateDomainContactResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainContactService"
+    ]
+   }
+  },
+  "/v1/registrar/domains": {
+   "get": {
+    "operationId": "RegisteredDomainService_ListRegisteredDomains",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "explode": true,
+      "in": "query",
+      "name": "states",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "REGISTERED_DOMAIN_STATE_UNSPECIFIED",
+         "REGISTERED_DOMAIN_STATE_REGISTERING",
+         "REGISTERED_DOMAIN_STATE_ACTIVE",
+         "REGISTERED_DOMAIN_STATE_TRANSFER_IN_PENDING",
+         "REGISTERED_DOMAIN_STATE_TRANSFER_OUT_PENDING",
+         "REGISTERED_DOMAIN_STATE_EXPIRING",
+         "REGISTERED_DOMAIN_STATE_EXPIRED",
+         "REGISTERED_DOMAIN_STATE_REDEMPTION",
+         "REGISTERED_DOMAIN_STATE_PENDING_DELETE",
+         "REGISTERED_DOMAIN_STATE_TRANSFERRED_OUT",
+         "REGISTERED_DOMAIN_STATE_DELETED",
+         "REGISTERED_DOMAIN_STATE_FAILED"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      }
+     },
+     {
+      "description": "Substring match on the name.",
+      "in": "query",
+      "name": "search",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "Renew-by within 30 days.",
+      "in": "query",
+      "name": "expiringSoon",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "Has a hold, verification pending, failed renewal or pending transfer out.",
+      "in": "query",
+      "name": "needsAttention",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListRegisteredDomainsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}": {
+   "get": {
+    "operationId": "RegisteredDomainService_GetRegisteredDomain",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1RegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/auth-code": {
+   "post": {
+    "operationId": "RegisteredDomainService_GetDomainAuthCode",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceGetDomainAuthCodeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1GetDomainAuthCodeResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "POST so the reauth token travels in the body. Sensitive response.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/auth-code/reset": {
+   "post": {
+    "operationId": "RegisteredDomainService_ResetDomainAuthCode",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceResetDomainAuthCodeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1GetDomainAuthCodeResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/auto-renew": {
+   "put": {
+    "operationId": "RegisteredDomainService_SetDomainAutoRenew",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceSetDomainAutoRenewBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1RegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/contacts": {
+   "put": {
+    "operationId": "RegisteredDomainService_UpdateDomainContacts",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceUpdateDomainContactsBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1UpdateDomainContactsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "May start the change-of-registrant flow.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/delete": {
+   "post": {
+    "operationId": "RegisteredDomainService_DeleteRegisteredDomain",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceDeleteRegisteredDomainBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DeleteRegisteredDomainResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Two steps: without confirmation_code a code is emailed to the org owners.\nPOST (not DELETE) so the confirmation code and reauth token travel in the body,\nnot in the URL.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/dnssec": {
+   "put": {
+    "operationId": "RegisteredDomainService_SetDomainDnssec",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceSetDomainDnssecBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1RegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Mode + custom keys.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/events": {
+   "get": {
+    "operationId": "RegisteredDomainService_ListDomainEvents",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "explode": true,
+      "in": "query",
+      "name": "kinds",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "DOMAIN_EVENT_KIND_UNSPECIFIED",
+         "DOMAIN_EVENT_KIND_REGISTERED",
+         "DOMAIN_EVENT_KIND_REGISTRATION_FAILED",
+         "DOMAIN_EVENT_KIND_RENEWED",
+         "DOMAIN_EVENT_KIND_RENEWAL_FAILED",
+         "DOMAIN_EVENT_KIND_RESTORED",
+         "DOMAIN_EVENT_KIND_EXPIRED",
+         "DOMAIN_EVENT_KIND_DELETED",
+         "DOMAIN_EVENT_KIND_STATE_CHANGED",
+         "DOMAIN_EVENT_KIND_TRANSFER_IN_STARTED",
+         "DOMAIN_EVENT_KIND_TRANSFER_IN_COMPLETED",
+         "DOMAIN_EVENT_KIND_TRANSFER_IN_FAILED",
+         "DOMAIN_EVENT_KIND_NS_CHANGED",
+         "DOMAIN_EVENT_KIND_DNSSEC_CHANGED",
+         "DOMAIN_EVENT_KIND_GLUE_CHANGED",
+         "DOMAIN_EVENT_KIND_CONTACT_CHANGE_REQUESTED",
+         "DOMAIN_EVENT_KIND_CONTACT_CHANGED",
+         "DOMAIN_EVENT_KIND_LOCK_CHANGED",
+         "DOMAIN_EVENT_KIND_PRIVACY_CHANGED",
+         "DOMAIN_EVENT_KIND_AUTH_CODE_VIEWED",
+         "DOMAIN_EVENT_KIND_AUTH_CODE_RESET",
+         "DOMAIN_EVENT_KIND_TRANSFER_OUT_REQUESTED",
+         "DOMAIN_EVENT_KIND_TRANSFER_OUT_APPROVED",
+         "DOMAIN_EVENT_KIND_TRANSFER_OUT_COMPLETED",
+         "DOMAIN_EVENT_KIND_AUTO_RENEW_CHANGED",
+         "DOMAIN_EVENT_KIND_HOLD_ADDED",
+         "DOMAIN_EVENT_KIND_HOLD_REMOVED",
+         "DOMAIN_EVENT_KIND_VERIFICATION_SENT",
+         "DOMAIN_EVENT_KIND_VERIFICATION_COMPLETED",
+         "DOMAIN_EVENT_KIND_MOVED",
+         "DOMAIN_EVENT_KIND_SYNCED_DRIFT"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListDomainEventsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/glue": {
+   "get": {
+    "operationId": "RegisteredDomainService_ListDomainGlueRecords",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListDomainGlueRecordsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/glue/{host}": {
+   "delete": {
+    "operationId": "RegisteredDomainService_DeleteDomainGlueRecord",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "host",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SuccessResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   },
+   "put": {
+    "operationId": "RegisteredDomainService_UpsertDomainGlueRecord",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "host",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceUpsertDomainGlueRecordBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainGlueRecord"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/invoices": {
+   "get": {
+    "operationId": "RegisteredDomainService_ListDomainInvoices",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListDomainInvoicesResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Billing tab: paid invoices covering the domain (checkout orders and\nautomatic renewals, which have no order). Newest first.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/lock": {
+   "put": {
+    "operationId": "RegisteredDomainService_SetDomainTransferLock",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceSetDomainTransferLockBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1RegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Unlocking requires a step-up reauth_token.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/nameservers": {
+   "put": {
+    "operationId": "RegisteredDomainService_SetDomainNameservers",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceSetDomainNameserversBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1RegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/privacy": {
+   "put": {
+    "operationId": "RegisteredDomainService_SetDomainPrivacy",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceSetDomainPrivacyBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SetDomainPrivacyResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Enabling may create a privacy order to pay (order_id in the response).",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/renew": {
+   "post": {
+    "operationId": "RegisteredDomainService_RenewDomain",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceRenewDomainBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Creates a renew order (checkout path, 3-D Secure possible).",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/restore": {
+   "post": {
+    "operationId": "RegisteredDomainService_RestoreDomain",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceRestoreDomainBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Creates a restore order.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/transfer-out/approve": {
+   "post": {
+    "operationId": "RegisteredDomainService_ApproveOutgoingTransfer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceApproveOutgoingTransferBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1RegisteredDomain"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/domains/{name}/verification/resend": {
+   "post": {
+    "operationId": "RegisteredDomainService_ResendRegistrantVerification",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceResendRegistrantVerificationBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ResendRegistrantVerificationResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/order-items/{orderItemId}/retry-transfer": {
+   "post": {
+    "operationId": "RegisteredDomainService_RetryDomainTransfer",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "orderItemId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceRetryDomainTransferBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Resubmits a failed incoming transfer with a corrected auth code (restarts\nthe registry operation). Only while the order still holds the payment for\nthe item; otherwise TRANSFER_NEW_ORDER_REQUIRED.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/orders": {
+   "get": {
+    "operationId": "DomainOrderService_ListDomainOrders",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "explode": true,
+      "in": "query",
+      "name": "states",
+      "required": false,
+      "schema": {
+       "items": {
+        "enum": [
+         "DOMAIN_ORDER_STATE_UNSPECIFIED",
+         "DOMAIN_ORDER_STATE_DRAFT",
+         "DOMAIN_ORDER_STATE_QUOTED",
+         "DOMAIN_ORDER_STATE_AWAITING_PAYMENT",
+         "DOMAIN_ORDER_STATE_AUTHORIZED",
+         "DOMAIN_ORDER_STATE_IN_REVIEW",
+         "DOMAIN_ORDER_STATE_PROCESSING",
+         "DOMAIN_ORDER_STATE_COMPLETED",
+         "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED",
+         "DOMAIN_ORDER_STATE_FAILED",
+         "DOMAIN_ORDER_STATE_CANCELED",
+         "DOMAIN_ORDER_STATE_EXPIRED"
+        ],
+        "type": "string"
+       },
+       "type": "array"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListDomainOrdersResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainOrderService"
+    ]
+   },
+   "post": {
+    "operationId": "DomainOrderService_CreateDomainOrder",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1CreateDomainOrderRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainOrderService"
+    ]
+   }
+  },
+  "/v1/registrar/orders/{id}": {
+   "get": {
+    "operationId": "DomainOrderService_GetDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainOrderService"
+    ]
+   },
+   "patch": {
+    "operationId": "DomainOrderService_UpdateDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DomainOrderServiceUpdateDomainOrderBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Items, years, privacy, auto-renew, contact and DNS choices.",
+    "tags": [
+     "DomainOrderService"
+    ]
+   }
+  },
+  "/v1/registrar/orders/{id}/cancel": {
+   "post": {
+    "operationId": "DomainOrderService_CancelDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DomainOrderServiceCancelDomainOrderBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DomainOrderService"
+    ]
+   }
+  },
+  "/v1/registrar/orders/{id}/checkout": {
+   "post": {
+    "operationId": "DomainOrderService_CheckoutDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DomainOrderServiceCheckoutDomainOrderBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1CheckoutDomainOrderResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Authorize payment and start processing. May return requires_action + client_secret.",
+    "tags": [
+     "DomainOrderService"
+    ]
+   }
+  },
+  "/v1/registrar/orders/{id}/confirm": {
+   "post": {
+    "operationId": "DomainOrderService_ConfirmDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DomainOrderServiceConfirmDomainOrderBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrder"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "After 3-D Secure: re-reads the PaymentIntent from Stripe and continues.",
+    "tags": [
+     "DomainOrderService"
+    ]
+   }
+  },
+  "/v1/registrar/orders/{id}/price": {
+   "post": {
+    "operationId": "DomainOrderService_PriceDomainOrder",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DomainOrderServicePriceDomainOrderBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DomainOrderQuote"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Re-quote with live prices and tax (Stripe Tax).",
+    "tags": [
+     "DomainOrderService"
+    ]
+   }
+  },
+  "/v1/registrar/registrant-changes/{token}": {
+   "post": {
+    "operationId": "RegisteredDomainService_ConfirmRegistrantChange",
+    "parameters": [
+     {
+      "description": "Signed token from the approval email.",
+      "in": "path",
+      "name": "token",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegisteredDomainServiceConfirmRegistrantChangeBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ConfirmRegistrantChangeResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Anonymous via the signed token from the approval email.",
+    "tags": [
+     "RegisteredDomainService"
+    ]
+   }
+  },
+  "/v1/registrar/search": {
+   "post": {
+    "operationId": "DomainSearchService_SearchDomains",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1SearchDomainsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SearchDomainsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Anonymous. Search a name, label or keywords; exact match first, then featured TLDs, then suggestions.",
+    "tags": [
+     "DomainSearchService"
+    ]
+   }
+  },
+  "/v1/registrar/tlds": {
+   "get": {
+    "operationId": "DomainSearchService_ListTldPrices",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "featuredOnly",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "description": "Only TLDs of this category (unspecified = all enabled TLDs).",
+      "in": "query",
+      "name": "category",
+      "required": false,
+      "schema": {
+       "default": "TLD_CATEGORY_UNSPECIFIED",
+       "enum": [
+        "TLD_CATEGORY_UNSPECIFIED",
+        "TLD_CATEGORY_GENERIC",
+        "TLD_CATEGORY_COUNTRY",
+        "TLD_CATEGORY_TECH",
+        "TLD_CATEGORY_BUSINESS",
+        "TLD_CATEGORY_CREATIVE",
+        "TLD_CATEGORY_COMMUNITY",
+        "TLD_CATEGORY_GEOGRAPHIC",
+        "TLD_CATEGORY_LIFESTYLE",
+        "TLD_CATEGORY_SHOPPING",
+        "TLD_CATEGORY_OTHER"
+       ],
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "page",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "pageSize",
+      "required": false,
+      "schema": {
+       "format": "int32",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListTldPricesResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Anonymous. Public TLD price list (registration, renewal, transfer, restore, privacy).",
+    "tags": [
+     "DomainSearchService"
+    ]
+   }
+  },
+  "/v1/registrar/tlds/{tld}/requirements": {
+   "get": {
+    "operationId": "DomainSearchService_GetTldRequirements",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tld",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "operation",
+      "required": false,
+      "schema": {
+       "default": "DOMAIN_OPERATION_UNSPECIFIED",
+       "enum": [
+        "DOMAIN_OPERATION_UNSPECIFIED",
+        "DOMAIN_OPERATION_REGISTER",
+        "DOMAIN_OPERATION_TRANSFER",
+        "DOMAIN_OPERATION_UPDATE"
+       ],
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1GetTldRequirementsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Contact fields a TLD needs for an operation (dynamic extension fields).",
+    "tags": [
+     "DomainSearchService"
+    ]
+   }
+  },
+  "/v1/registrar/transfer-check": {
+   "post": {
+    "operationId": "DomainSearchService_CheckTransfer",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1CheckTransferRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1CheckTransferResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "summary": "Whether names can be transferred in, with price and warnings.",
+    "tags": [
+     "DomainSearchService"
     ]
    }
   },
@@ -35931,6 +41519,9 @@
    "name": "MonitoringService"
   },
   {
+   "name": "BlogSubscriptionService"
+  },
+  {
    "name": "VirtualMachineService"
   },
   {
@@ -36067,6 +41658,21 @@
   },
   {
    "name": "ProviderStorefrontService"
+  },
+  {
+   "name": "DomainSearchService"
+  },
+  {
+   "name": "DomainOrderService"
+  },
+  {
+   "name": "RegisteredDomainService"
+  },
+  {
+   "name": "DomainContactService"
+  },
+  {
+   "name": "RegistrarAdminService"
   },
   {
    "name": "RoadmapService"

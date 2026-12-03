@@ -400,6 +400,72 @@ func TestWaitForVirtualMachine(t *testing.T) {
 	}
 }
 
+func TestWaitForDomainOrder(t *testing.T) {
+	states := []string{"DOMAIN_ORDER_STATE_AUTHORIZED", "DOMAIN_ORDER_STATE_PROCESSING", "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED"}
+	var times []time.Time
+	c, n := fakeAPI(t, func(w http.ResponseWriter, r *http.Request, n int32) {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/registrar/orders/o1" {
+			t.Errorf("request %s %s", r.Method, r.URL.Path)
+		}
+		times = append(times, time.Now())
+		i := min(int(n)-1, len(states)-1)
+		writeJSON(w, 200, `{"id":"o1","state":"`+states[i]+`","items":[{"domainName":"a.com","state":"DOMAIN_ORDER_ITEM_STATE_SUCCEEDED"},{"domainName":"b.com","state":"DOMAIN_ORDER_ITEM_STATE_FAILED"}]}`)
+	})
+	o, err := c.WaitForDomainOrder(context.Background(), "o1", &WaitOptions{Interval: 10 * time.Millisecond})
+	if err != nil || o.State != DomainOrderStatePartiallyCompleted || n.Load() != 3 || len(o.Items) != 2 {
+		t.Fatalf("%v %v after %d polls", o, err, n.Load())
+	}
+	// Backoff: the second gap (15 ms) is longer than the first (10 ms).
+	if g1, g2 := times[1].Sub(times[0]), times[2].Sub(times[1]); g1 < 10*time.Millisecond || g2 < 15*time.Millisecond {
+		t.Errorf("gaps %v %v", g1, g2)
+	}
+	for _, s := range []DomainOrderState{DomainOrderStateCompleted, DomainOrderStateFailed, DomainOrderStateCanceled, DomainOrderStateExpired} {
+		if !DomainOrderFinal(s) {
+			t.Errorf("%s not final", s)
+		}
+	}
+	for _, s := range []DomainOrderState{DomainOrderStateQuoted, DomainOrderStateInReview, DomainOrderStateProcessing} {
+		if DomainOrderFinal(s) {
+			t.Errorf("%s final", s)
+		}
+	}
+
+	// Timeout returns the last order and its state.
+	p, _ := fakeAPI(t, func(w http.ResponseWriter, r *http.Request, n int32) {
+		writeJSON(w, 200, `{"id":"o2","state":"DOMAIN_ORDER_STATE_PROCESSING"}`)
+	})
+	last, err := p.WaitForDomainOrder(context.Background(), "o2", &WaitOptions{Interval: time.Millisecond, MaxInterval: 2 * time.Millisecond, Timeout: 30 * time.Millisecond})
+	if err == nil || !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), "DOMAIN_ORDER_STATE_PROCESSING") || last == nil || last.ID != "o2" {
+		t.Errorf("timeout: %v %v", last, err)
+	}
+
+	// A canceled context stops the wait.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := p.WaitForDomainOrder(ctx, "o2", nil); !errors.Is(err, context.Canceled) {
+		t.Errorf("canceled: %v", err)
+	}
+
+	// API errors are returned as is.
+	e, _ := fakeAPI(t, func(w http.ResponseWriter, r *http.Request, n int32) {
+		writeJSON(w, 404, `{"code":5,"message":"not found"}`)
+	})
+	if _, err := e.WaitForDomainOrder(context.Background(), "o3", &WaitOptions{Interval: time.Millisecond}); !IsNotFound(err) {
+		t.Errorf("not found: %v", err)
+	}
+}
+
+func TestErrorMetadata(t *testing.T) {
+	c, _ := fakeAPI(t, func(w http.ResponseWriter, r *http.Request, n int32) {
+		writeJSON(w, 400, `{"code":9,"message":"This card needs verification.","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"REQUIRES_PORTAL_VERIFICATION","domain":"api.noderings.com","metadata":{"portal_url":"https://noderings.com/domains/checkout/o1"}}]}`)
+	})
+	_, err := c.DomainOrder.CheckoutDomainOrder(context.Background(), "o1", &CheckoutDomainOrderBody{PaymentMethodID: "pm_1", AcceptTermsVersion: "2026-12-01"})
+	var apiErr *Error
+	if !errors.As(err, &apiErr) || apiErr.Reason() != "REQUIRES_PORTAL_VERIFICATION" || apiErr.Metadata("portal_url") != "https://noderings.com/domains/checkout/o1" || apiErr.Metadata("x") != "" {
+		t.Fatalf("%v", err)
+	}
+}
+
 func TestDo(t *testing.T) {
 	c, _ := fakeAPI(t, func(w http.ResponseWriter, r *http.Request, n int32) {
 		if r.URL.Path != "/v1/custom" || r.URL.Query().Get("a") != "b" {
