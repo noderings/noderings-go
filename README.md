@@ -155,6 +155,12 @@ NodeRings staff-only enforcement endpoints.
 [Python SDK](https://github.com/noderings/noderings-python) ·
 [JavaScript/TypeScript SDK](https://github.com/noderings/noderings-js)
 
+## Links
+
+- Website: [noderings.com](https://noderings.com)
+- Docs: [docs.noderings.com](https://docs.noderings.com)
+- Guide: [docs.noderings.com/docs/client-guides/sdks](https://docs.noderings.com/docs/client-guides/sdks)
+
 ## License
 
 [Apache 2.0](LICENSE)
