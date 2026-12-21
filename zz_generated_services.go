@@ -363,6 +363,53 @@ func (s *AgentService) UploadInboundPeeringConfig(ctx context.Context, id string
 	return out, nil
 }
 
+// AuditLogService calls the NodeRings AuditLogService API.
+type AuditLogService struct{ client *Client }
+
+// ListAuditEventsParams are the query parameters of AuditLogService.ListAuditEvents.
+type ListAuditEventsParams struct {
+	ResourceType string
+	ResourceID   string
+	// Only events of this member or service account.
+	ActorID string
+	// Exact action, or a prefix ending in "." (for example "rcon.").
+	Action    string
+	Result    string
+	Start     *time.Time
+	End       *time.Time
+	PageSize  int32
+	PageToken string
+}
+
+func (p *ListAuditEventsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "resourceType", p.ResourceType)
+	addQuery(q, "resourceId", p.ResourceID)
+	addQuery(q, "actorId", p.ActorID)
+	addQuery(q, "action", p.Action)
+	addQuery(q, "result", p.Result)
+	addQuery(q, "start", p.Start)
+	addQuery(q, "end", p.End)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "pageToken", p.PageToken)
+	return q
+}
+
+// ListAuditEvents: List the organization's audit events, newest first.
+//
+// It calls GET /v1/audit-events.
+func (s *AuditLogService) ListAuditEvents(ctx context.Context, params *ListAuditEventsParams) (*ListAuditEventsResponse, error) {
+	out := new(ListAuditEventsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/audit-events", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BackupService calls the NodeRings BackupService API.
 type BackupService struct{ client *Client }
 
@@ -452,6 +499,45 @@ func (s *BackupService) ListBackupsAll(ctx context.Context, vmID string, params 
 func (s *BackupService) RestoreBackup(ctx context.Context, vmID string, backupID string, body *BackupRestoreBackupBody) (*SuccessResponse, error) {
 	out := new(SuccessResponse)
 	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/virtual-machines/" + url.PathEscape(vmID) + "/backups/" + url.PathEscape(backupID) + "/restore", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// BlogSubscriptionService calls the NodeRings BlogSubscriptionService API.
+type BlogSubscriptionService struct{ client *Client }
+
+// ConfirmBlogSubscription: Confirm an address with the token from the confirmation email.
+//
+// It calls POST /v1/blog/subscriptions/confirm.
+func (s *BlogSubscriptionService) ConfirmBlogSubscription(ctx context.Context, body *ConfirmBlogSubscriptionRequest) (*ConfirmBlogSubscriptionResponse, error) {
+	out := new(ConfirmBlogSubscriptionResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/blog/subscriptions/confirm", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SubscribeToBlog: Start a subscription and send the confirmation email.
+//
+// It calls POST /v1/blog/subscriptions.
+func (s *BlogSubscriptionService) SubscribeToBlog(ctx context.Context, body *SubscribeToBlogRequest) (*SubscribeToBlogResponse, error) {
+	out := new(SubscribeToBlogResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/blog/subscriptions", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UnsubscribeFromBlog: Stop emails with the token from an unsubscribe link.
+//
+// It calls POST /v1/blog/subscriptions/unsubscribe.
+func (s *BlogSubscriptionService) UnsubscribeFromBlog(ctx context.Context, body *UnsubscribeFromBlogRequest) (*UnsubscribeFromBlogResponse, error) {
+	out := new(UnsubscribeFromBlogResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/blog/subscriptions/unsubscribe", query: nil, body: bodyOrNil(body), idempotent: false}, out)
 	if err != nil {
 		return nil, err
 	}
@@ -2011,6 +2097,455 @@ func (s *DNSSECService) GetDNSSEC(ctx context.Context, zoneID string) (*DNSSECIn
 	return out, nil
 }
 
+// DomainContactService calls the NodeRings DomainContactService API.
+type DomainContactService struct{ client *Client }
+
+// CreateDomainContact calls POST /v1/registrar/contacts.
+func (s *DomainContactService) CreateDomainContact(ctx context.Context, body *CreateDomainContactRequest) (*DomainContact, error) {
+	out := new(DomainContact)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/contacts", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteDomainContact calls DELETE /v1/registrar/contacts/{id}.
+func (s *DomainContactService) DeleteDomainContact(ctx context.Context, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/registrar/contacts/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetContactSchemaParams are the query parameters of DomainContactService.GetContactSchema.
+type GetContactSchemaParams struct {
+	// Limit country rules to one country (ISO alpha-2); empty = all.
+	Country string
+	// Include extension field specs for these TLDs.
+	Tlds []string
+}
+
+func (p *GetContactSchemaParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "country", p.Country)
+	addQuery(q, "tlds", p.Tlds)
+	return q
+}
+
+// GetContactSchema: Per-country rules and base field specs for the client-side (zod) schema.
+//
+// It calls GET /v1/registrar/contact-schema.
+func (s *DomainContactService) GetContactSchema(ctx context.Context, params *GetContactSchemaParams) (*GetContactSchemaResponse, error) {
+	out := new(GetContactSchemaResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/contact-schema", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDomainContact calls GET /v1/registrar/contacts/{id}.
+func (s *DomainContactService) GetDomainContact(ctx context.Context, id string) (*DomainContact, error) {
+	out := new(DomainContact)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/contacts/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainContactsParams are the query parameters of DomainContactService.ListDomainContacts.
+type ListDomainContactsParams struct {
+	Page     int32
+	PageSize int32
+	Search   string
+}
+
+func (p *ListDomainContactsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "search", p.Search)
+	return q
+}
+
+// ListDomainContacts calls GET /v1/registrar/contacts.
+func (s *DomainContactService) ListDomainContacts(ctx context.Context, params *ListDomainContactsParams) (*ListDomainContactsResponse, error) {
+	out := new(ListDomainContactsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/contacts", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainContactsAll returns an iterator over every result of ListDomainContacts, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *DomainContactService) ListDomainContactsAll(ctx context.Context, params *ListDomainContactsParams) iter.Seq2[DomainContact, error] {
+	return func(yield func(DomainContact, error) bool) {
+		var p ListDomainContactsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainContacts(ctx, &p)
+			if err != nil {
+				var zero DomainContact
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Contacts {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Contacts)
+			if len(page.Contacts) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// UpdateDomainContact calls PUT /v1/registrar/contacts/{id}.
+func (s *DomainContactService) UpdateDomainContact(ctx context.Context, id string, body *UpdateDomainContactBody) (*UpdateDomainContactResponse, error) {
+	out := new(UpdateDomainContactResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/contacts/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ValidateDomainContact: Dry run for forms: errors, warnings and normalized values.
+//
+// It calls POST /v1/registrar/contacts/validate.
+func (s *DomainContactService) ValidateDomainContact(ctx context.Context, body *ValidateDomainContactRequest) (*ValidateDomainContactResponse, error) {
+	out := new(ValidateDomainContactResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/contacts/validate", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DomainOrderService calls the NodeRings DomainOrderService API.
+type DomainOrderService struct{ client *Client }
+
+// CancelDomainOrder calls POST /v1/registrar/orders/{id}/cancel.
+func (s *DomainOrderService) CancelDomainOrder(ctx context.Context, id string, body *CancelDomainOrderBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/cancel", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CheckoutDomainOrder: Authorize payment and start processing. May return requires_action + client_secret.
+//
+// It calls POST /v1/registrar/orders/{id}/checkout.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *DomainOrderService) CheckoutDomainOrder(ctx context.Context, id string, body *CheckoutDomainOrderBody) (*CheckoutDomainOrderResponse, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(CheckoutDomainOrderResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/checkout", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConfirmDomainOrder calls POST /v1/registrar/orders/{id}/confirm.
+func (s *DomainOrderService) ConfirmDomainOrder(ctx context.Context, id string, body *ConfirmDomainOrderBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/confirm", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateDomainOrder calls POST /v1/registrar/orders.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *DomainOrderService) CreateDomainOrder(ctx context.Context, body *CreateDomainOrderRequest) (*DomainOrder, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDomainOrder calls GET /v1/registrar/orders/{id}.
+func (s *DomainOrderService) GetDomainOrder(ctx context.Context, id string) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/orders/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainOrdersParams are the query parameters of DomainOrderService.ListDomainOrders.
+type ListDomainOrdersParams struct {
+	Page     int32
+	PageSize int32
+	States   []DomainOrderState
+}
+
+func (p *ListDomainOrdersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "states", p.States)
+	return q
+}
+
+// ListDomainOrders calls GET /v1/registrar/orders.
+func (s *DomainOrderService) ListDomainOrders(ctx context.Context, params *ListDomainOrdersParams) (*ListDomainOrdersResponse, error) {
+	out := new(ListDomainOrdersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/orders", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainOrdersAll returns an iterator over every result of ListDomainOrders, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *DomainOrderService) ListDomainOrdersAll(ctx context.Context, params *ListDomainOrdersParams) iter.Seq2[DomainOrder, error] {
+	return func(yield func(DomainOrder, error) bool) {
+		var p ListDomainOrdersParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainOrders(ctx, &p)
+			if err != nil {
+				var zero DomainOrder
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Orders {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Orders)
+			if len(page.Orders) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// PayDomainOrder: After 3-D Secure: re-reads the PaymentIntent from Stripe and continues.
+// Pays the open amount of an order whose capture failed (payment link
+// email, §10.5). May return requires_action + client_secret.
+//
+// It calls POST /v1/registrar/orders/{id}/pay.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *DomainOrderService) PayDomainOrder(ctx context.Context, id string, body *PayDomainOrderBody) (*CheckoutDomainOrderResponse, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(CheckoutDomainOrderResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/pay", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PriceDomainOrder: Re-quote with live prices and tax (Stripe Tax).
+//
+// It calls POST /v1/registrar/orders/{id}/price.
+func (s *DomainOrderService) PriceDomainOrder(ctx context.Context, id string, body *PriceDomainOrderBody) (*DomainOrderQuote, error) {
+	out := new(DomainOrderQuote)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/orders/" + url.PathEscape(id) + "/price", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateDomainOrder: Items, years, privacy, auto-renew, contact and DNS choices.
+//
+// It calls PATCH /v1/registrar/orders/{id}.
+func (s *DomainOrderService) UpdateDomainOrder(ctx context.Context, id string, body *UpdateDomainOrderBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/registrar/orders/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DomainSearchService calls the NodeRings DomainSearchService API.
+type DomainSearchService struct{ client *Client }
+
+// CheckDomains: Live, uncached availability (add-to-cart and checkout). Login required.
+//
+// It calls POST /v1/registrar/check.
+func (s *DomainSearchService) CheckDomains(ctx context.Context, body *CheckDomainsRequest) (*CheckDomainsResponse, error) {
+	out := new(CheckDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/check", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CheckTransfer: Whether names can be transferred in, with price and warnings.
+//
+// It calls POST /v1/registrar/transfer-check.
+func (s *DomainSearchService) CheckTransfer(ctx context.Context, body *CheckTransferRequest) (*CheckTransferResponse, error) {
+	out := new(CheckTransferResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/transfer-check", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetTldRequirementsParams are the query parameters of DomainSearchService.GetTldRequirements.
+type GetTldRequirementsParams struct {
+	Operation DomainOperation
+}
+
+func (p *GetTldRequirementsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "operation", p.Operation)
+	return q
+}
+
+// GetTldRequirements: Contact fields a TLD needs for an operation (dynamic extension fields).
+//
+// It calls GET /v1/registrar/tlds/{tld}/requirements.
+func (s *DomainSearchService) GetTldRequirements(ctx context.Context, tld string, params *GetTldRequirementsParams) (*GetTldRequirementsResponse, error) {
+	out := new(GetTldRequirementsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/tlds/" + url.PathEscape(tld) + "/requirements", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTldPricesParams are the query parameters of DomainSearchService.ListTldPrices.
+type ListTldPricesParams struct {
+	FeaturedOnly *bool
+	// Only TLDs of this category (unspecified = all enabled TLDs).
+	Category TldCategory
+	Page     int32
+	PageSize int32
+}
+
+func (p *ListTldPricesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "featuredOnly", p.FeaturedOnly)
+	addQuery(q, "category", p.Category)
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListTldPrices: Anonymous. Public TLD price list (registration, renewal, transfer, restore, privacy).
+//
+// It calls GET /v1/registrar/tlds.
+func (s *DomainSearchService) ListTldPrices(ctx context.Context, params *ListTldPricesParams) (*ListTldPricesResponse, error) {
+	out := new(ListTldPricesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/tlds", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTldPricesAll returns an iterator over every result of ListTldPrices, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *DomainSearchService) ListTldPricesAll(ctx context.Context, params *ListTldPricesParams) iter.Seq2[TldPrice, error] {
+	return func(yield func(TldPrice, error) bool) {
+		var p ListTldPricesParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListTldPrices(ctx, &p)
+			if err != nil {
+				var zero TldPrice
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Tlds {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Tlds)
+			if len(page.Tlds) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// SearchDomains: Anonymous. Search a name, label or keywords; exact match first, then featured TLDs, then suggestions.
+//
+// It calls POST /v1/registrar/search.
+func (s *DomainSearchService) SearchDomains(ctx context.Context, body *SearchDomainsRequest) (*SearchDomainsResponse, error) {
+	out := new(SearchDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/search", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DomainService calls the NodeRings DomainService API.
 type DomainService struct{ client *Client }
 
@@ -2561,6 +3096,2084 @@ func (s *FirewallService) UpdateFirewallRule(ctx context.Context, id string, bod
 func (s *FirewallService) UpdateFirewallRuleSet(ctx context.Context, id string, body *UpdateFirewallRuleSetBody) (*FirewallRuleSet, error) {
 	out := new(FirewallRuleSet)
 	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/firewall/rulesets/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameBanListsService calls the NodeRings Game Ban Lists API.
+type GameBanListsService struct{ client *Client }
+
+// AddGameBan: Add a ban; it is applied to every linked server.
+//
+// It calls POST /v1/game-metrics/ban-lists/{id}/bans.
+func (s *GameBanListsService) AddGameBan(ctx context.Context, id string, body *AddGameBanBody) (*AddGameBanResponse, error) {
+	out := new(AddGameBanResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id) + "/bans", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateGameBanList: Create a ban list (owners and administrators).
+//
+// It calls POST /v1/game-metrics/ban-lists.
+func (s *GameBanListsService) CreateGameBanList(ctx context.Context, body *CreateGameBanListRequest) (*CreateGameBanListResponse, error) {
+	out := new(CreateGameBanListResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/ban-lists", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteGameBanList: Delete a ban list: its bans are lifted on the servers first.
+//
+// It calls DELETE /v1/game-metrics/ban-lists/{id}.
+func (s *GameBanListsService) DeleteGameBanList(ctx context.Context, id string) (*DeleteGameBanListResponse, error) {
+	out := new(DeleteGameBanListResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ExportGameBansParams are the query parameters of GameBanListsService.ExportGameBans.
+type ExportGameBansParams struct {
+	// csv or json.
+	Format         string
+	IncludeRemoved *bool
+}
+
+func (p *ExportGameBansParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "format", p.Format)
+	addQuery(q, "includeRemoved", p.IncludeRemoved)
+	return q
+}
+
+// ExportGameBans: Export the bans as CSV or JSON. Audited.
+//
+// It calls GET /v1/game-metrics/ban-lists/{id}/export.
+func (s *GameBanListsService) ExportGameBans(ctx context.Context, id string, params *ExportGameBansParams) (*ExportGameBansResponse, error) {
+	out := new(ExportGameBansResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id) + "/export", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameBanList: One ban list with its servers and their state.
+//
+// It calls GET /v1/game-metrics/ban-lists/{id}.
+func (s *GameBanListsService) GetGameBanList(ctx context.Context, id string) (*GetGameBanListResponse, error) {
+	out := new(GetGameBanListResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ImportGameBans: Import bans from CSV or JSON (owners and administrators).
+//
+// It calls POST /v1/game-metrics/ban-lists/{id}/import.
+func (s *GameBanListsService) ImportGameBans(ctx context.Context, id string, body *ImportGameBansBody) (*ImportGameBansResponse, error) {
+	out := new(ImportGameBansResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id) + "/import", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameBanLists: Ban lists of the organization the caller may see.
+//
+// It calls GET /v1/game-metrics/ban-lists.
+func (s *GameBanListsService) ListGameBanLists(ctx context.Context) (*ListGameBanListsResponse, error) {
+	out := new(ListGameBanListsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/ban-lists", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameBansParams are the query parameters of GameBanListsService.ListGameBans.
+type ListGameBansParams struct {
+	// Matches the player id, name or reason.
+	Query          string
+	IncludeRemoved *bool
+	PageSize       int32
+	PageToken      string
+}
+
+func (p *ListGameBansParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "query", p.Query)
+	addQuery(q, "includeRemoved", p.IncludeRemoved)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "pageToken", p.PageToken)
+	return q
+}
+
+// ListGameBans: Bans of a list, newest first, with their state on each server.
+//
+// It calls GET /v1/game-metrics/ban-lists/{id}/bans.
+func (s *GameBanListsService) ListGameBans(ctx context.Context, id string, params *ListGameBansParams) (*ListGameBansResponse, error) {
+	out := new(ListGameBansResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id) + "/bans", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RemoveGameBan: Lift a ban on every linked server (owners and administrators). The ban stays in the history.
+//
+// It calls DELETE /v1/game-metrics/ban-lists/{id}/bans/{banId}.
+func (s *GameBanListsService) RemoveGameBan(ctx context.Context, id string, banID string) (*RemoveGameBanResponse, error) {
+	out := new(RemoveGameBanResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id) + "/bans/" + url.PathEscape(banID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RetryGameBanEnforcement: Queue the failed bans and lifts of a list again (owners and administrators).
+//
+// It calls POST /v1/game-metrics/ban-lists/{id}/retry.
+func (s *GameBanListsService) RetryGameBanEnforcement(ctx context.Context, id string, body *RetryGameBanEnforcementBody) (*RetryGameBanEnforcementResponse, error) {
+	out := new(RetryGameBanEnforcementResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id) + "/retry", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGameBanList: Rename a ban list and set its servers. New servers get every active ban; removed servers have them lifted.
+//
+// It calls PATCH /v1/game-metrics/ban-lists/{id}.
+func (s *GameBanListsService) UpdateGameBanList(ctx context.Context, id string, body *UpdateGameBanListBody) (*UpdateGameBanListResponse, error) {
+	out := new(UpdateGameBanListResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/game-metrics/ban-lists/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameMetricsService calls the NodeRings Game Metrics API.
+type GameMetricsService struct{ client *Client }
+
+// CheckGameListingAgain: Query a retired server once (it stayed offline for 30 days after being
+// marked dead). When it answers, it is reactivated: checks start again and
+// it returns to the public browser. At most once a minute per server.
+//
+// It calls POST /v1/game-metrics/listings/{id}/check-again.
+func (s *GameMetricsService) CheckGameListingAgain(ctx context.Context, id string, body *CheckGameListingAgainBody) (*CheckGameListingAgainResponse, error) {
+	out := new(CheckGameListingAgainResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/check-again", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConfirmGameServerSubscription: Confirm a subscription with the token from the confirmation email.
+//
+// It calls POST /v1/public/game-metrics/subscriptions:confirm.
+func (s *GameMetricsService) ConfirmGameServerSubscription(ctx context.Context, body *ConfirmGameServerSubscriptionRequest) (*ConfirmGameServerSubscriptionResponse, error) {
+	out := new(ConfirmGameServerSubscriptionResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-metrics/subscriptions:confirm", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateGameListing: Add a game server. The game must be enabled and under its server cap.
+//
+// It calls POST /v1/game-metrics/listings.
+func (s *GameMetricsService) CreateGameListing(ctx context.Context, body *CreateGameListingRequest) (*CreateGameListingResponse, error) {
+	out := new(CreateGameListingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateGameListingFromHosted: List a NodeRings-hosted game server in one click (verified by hosting).
+//
+// It calls POST /v1/game-metrics/hosted-candidates/{gameServerId}/listing.
+func (s *GameMetricsService) CreateGameListingFromHosted(ctx context.Context, gameServerID string, body *CreateGameListingFromHostedBody) (*CreateGameListingFromHostedResponse, error) {
+	out := new(CreateGameListingFromHostedResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/hosted-candidates/" + url.PathEscape(gameServerID) + "/listing", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateGameMetricsAPIKey: Create a Game Metrics API key for the organization. The key is in the
+// response once and is stored only as a hash. Send it to the public
+// read API as "Authorization: Bearer nrk_..." or "X-API-Key: nrk_..." for
+// the per-key rate limit.
+//
+// It calls POST /v1/game-metrics/api-keys.
+func (s *GameMetricsService) CreateGameMetricsAPIKey(ctx context.Context, body *CreateGameMetricsAPIKeyRequest) (*CreateGameMetricsAPIKeyResponse, error) {
+	out := new(CreateGameMetricsAPIKeyResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/api-keys", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateGameMetricsPlayerRemovalRequest: Ask for a player name to be removed from a server's public pages. A
+// moderator reviews the request.
+//
+// It calls POST /v1/public/game-metrics/player-removal-requests.
+func (s *GameMetricsService) CreateGameMetricsPlayerRemovalRequest(ctx context.Context, body *CreateGameMetricsPlayerRemovalRequestRequest) (*CreateGameMetricsPlayerRemovalRequestResponse, error) {
+	out := new(CreateGameMetricsPlayerRemovalRequestResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-metrics/player-removal-requests", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreatePublicGameServerReport: Report a public server page (spam, offensive content, fake player
+// count...). One report per server a day per network.
+//
+// It calls POST /v1/public/game-servers/{id}/reports.
+func (s *GameMetricsService) CreatePublicGameServerReport(ctx context.Context, id string, body *CreatePublicGameServerReportBody) (*CreatePublicGameServerReportResponse, error) {
+	out := new(CreatePublicGameServerReportResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/reports", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteGameListing: Remove a listing. Server history is kept.
+//
+// It calls DELETE /v1/game-metrics/listings/{id}.
+func (s *GameMetricsService) DeleteGameListing(ctx context.Context, id string) (*DeleteGameListingResponse, error) {
+	out := new(DeleteGameListingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/listings/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteGameListingCredential: Delete the listing's credential.
+//
+// It calls DELETE /v1/game-metrics/listings/{id}/credential.
+func (s *GameMetricsService) DeleteGameListingCredential(ctx context.Context, id string) (*DeleteGameListingCredentialResponse, error) {
+	out := new(DeleteGameListingCredentialResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/credential", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ExportGameListingDataParams are the query parameters of GameMetricsService.ExportGameListingData.
+type ExportGameListingDataParams struct {
+	// csv (default) or json.
+	Format string
+	// player_counts (default): the player-count series; sessions: one row per
+	// player session; players: one row per player (sessions, time played).
+	Dataset string
+	// Step of player_counts: hourly (default, hourly rollups) or daily (daily
+	// rollups, kept without limit).
+	Resolution string
+	// Start of the range (inclusive). Default: 7 days before end. Clamped to
+	// the oldest stored data of the dataset.
+	Start *time.Time
+	// End of the range (exclusive). Default: now.
+	End *time.Time
+}
+
+func (p *ExportGameListingDataParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "format", p.Format)
+	addQuery(q, "dataset", p.Dataset)
+	addQuery(q, "resolution", p.Resolution)
+	addQuery(q, "start", p.Start)
+	addQuery(q, "end", p.End)
+	return q
+}
+
+// ExportGameListingData: Export a listing's data (verified owners only): the player-count
+// series, player sessions or the player list, as CSV or JSON, for any
+// range within the stored retention. Names are included only while the
+// listing stores player names. Large exports are cut at about 1.5 MB:
+// truncated is then set and next_start resumes the export.
+//
+// It calls GET /v1/game-metrics/listings/{id}/export.
+func (s *GameMetricsService) ExportGameListingData(ctx context.Context, id string, params *ExportGameListingDataParams) (*ExportGameListingDataResponse, error) {
+	out := new(ExportGameListingDataResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/export", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// FollowGameServer: Follow a public server, or change the alerts of a follow. No
+// confirmation e-mail: the account's address is already verified. At
+// most 10 servers per user.
+//
+// It calls PUT /v1/game-metrics/follows/{listingId}.
+func (s *GameMetricsService) FollowGameServer(ctx context.Context, listingID string, body *FollowGameServerBody) (*FollowGameServerResponse, error) {
+	out := new(FollowGameServerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/follows/" + url.PathEscape(listingID), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameListing: Get one listing of the organization.
+//
+// It calls GET /v1/game-metrics/listings/{id}.
+func (s *GameMetricsService) GetGameListing(ctx context.Context, id string) (*GetGameListingResponse, error) {
+	out := new(GetGameListingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameListingEventsParams are the query parameters of GameMetricsService.GetGameListingEvents.
+type GetGameListingEventsParams struct {
+	PageSize int32
+}
+
+func (p *GetGameListingEventsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// GetGameListingEvents: Detected changes on the listing's server (wipes, restarts, map changes...).
+//
+// It calls GET /v1/game-metrics/listings/{id}/events.
+func (s *GameMetricsService) GetGameListingEvents(ctx context.Context, id string, params *GetGameListingEventsParams) (*GetGameListingEventsResponse, error) {
+	out := new(GetGameListingEventsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/events", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameListingPlayerTracking: Whether the players of the listing's server are tracked (NODE-83).
+//
+// It calls GET /v1/game-metrics/listings/{id}/player-tracking.
+func (s *GameMetricsService) GetGameListingPlayerTracking(ctx context.Context, id string) (*GetGameListingPlayerTrackingResponse, error) {
+	out := new(GetGameListingPlayerTrackingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/player-tracking", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameListingSeriesParams are the query parameters of GameMetricsService.GetGameListingSeries.
+type GetGameListingSeriesParams struct {
+	// 24h, 7d, 30d, 90d or 1y.
+	Range string
+}
+
+func (p *GetGameListingSeriesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "range", p.Range)
+	return q
+}
+
+// GetGameListingSeries: Charts of an owned listing, public or not. With an RCON/API credential
+// they add the tps, mspt, fps and rcon_players series (ranges up to 30d).
+//
+// It calls GET /v1/game-metrics/listings/{id}/series.
+func (s *GameMetricsService) GetGameListingSeries(ctx context.Context, id string, params *GetGameListingSeriesParams) (*GetGameListingSeriesResponse, error) {
+	out := new(GetGameListingSeriesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/series", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameServerFollow: The user's follow of one public server (followed false when none).
+//
+// It calls GET /v1/game-metrics/follows/{listingId}.
+func (s *GameMetricsService) GetGameServerFollow(ctx context.Context, listingID string) (*GetGameServerFollowResponse, error) {
+	out := new(GetGameServerFollowResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/follows/" + url.PathEscape(listingID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameOverviewParams are the query parameters of GameMetricsService.GetPublicGameOverview.
+type GetPublicGameOverviewParams struct {
+	// 24h (default), 7d or 30d: the span of the population series.
+	Range string
+}
+
+func (p *GetPublicGameOverviewParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "range", p.Range)
+	return q
+}
+
+// GetPublicGameOverview: One game at a glance, for the top of a game page: totals now, players
+// and servers online over a range (24h, 7d or 30d) with the busiest
+// servers and the rest, the hour-of-week heatmap, the median ping from
+// each probe location, shares by country, version and map, the newest
+// servers, the best 30-day uptime and a 24 h status strip of the busiest
+// servers. Public servers only, no player names. The current totals are
+// cached for 60 s, the history for 10 minutes.
+//
+// It calls GET /v1/public/games/{game}/overview.
+func (s *GameMetricsService) GetPublicGameOverview(ctx context.Context, game string, params *GetPublicGameOverviewParams) (*GetPublicGameOverviewResponse, error) {
+	out := new(GetPublicGameOverviewResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/games/" + url.PathEscape(game) + "/overview", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServer: One public server with its insights.
+//
+// It calls GET /v1/public/game-servers/{id}.
+func (s *GameMetricsService) GetPublicGameServer(ctx context.Context, id string) (*GetPublicGameServerResponse, error) {
+	out := new(GetPublicGameServerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerActivityParams are the query parameters of GameMetricsService.GetPublicGameServerActivity.
+type GetPublicGameServerActivityParams struct {
+	// 7d, 30d or 90d (default 30d).
+	Range string
+}
+
+func (p *GetPublicGameServerActivityParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "range", p.Range)
+	return q
+}
+
+// GetPublicGameServerActivity: Player activity per day: time played, unique and first-time players,
+// average session length and rank, with the players who played most
+// (names only when the owner shows them).
+//
+// It calls GET /v1/public/game-servers/{id}/activity.
+func (s *GameMetricsService) GetPublicGameServerActivity(ctx context.Context, id string, params *GetPublicGameServerActivityParams) (*GetPublicGameServerActivityResponse, error) {
+	out := new(GetPublicGameServerActivityResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/activity", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerHeatmap: Average players by hour of the week.
+//
+// It calls GET /v1/public/game-servers/{id}/heatmap.
+func (s *GameMetricsService) GetPublicGameServerHeatmap(ctx context.Context, id string) (*GetPublicGameServerHeatmapResponse, error) {
+	out := new(GetPublicGameServerHeatmapResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/heatmap", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerLive: The latest check result.
+//
+// It calls GET /v1/public/game-servers/{id}/live.
+func (s *GameMetricsService) GetPublicGameServerLive(ctx context.Context, id string) (*GetPublicGameServerLiveResponse, error) {
+	out := new(GetPublicGameServerLiveResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/live", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerPlayers: Who is online, when the owner allows it. Names only when the owner turned them on.
+//
+// It calls GET /v1/public/game-servers/{id}/players.
+func (s *GameMetricsService) GetPublicGameServerPlayers(ctx context.Context, id string) (*GetPublicGameServerPlayersResponse, error) {
+	out := new(GetPublicGameServerPlayersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/players", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerProfile: What a player checks before joining: location, badges, tags, bots,
+// version, uptime, map history, outages and server banners.
+//
+// It calls GET /v1/public/game-servers/{id}/profile.
+func (s *GameMetricsService) GetPublicGameServerProfile(ctx context.Context, id string) (*GetPublicGameServerProfileResponse, error) {
+	out := new(GetPublicGameServerProfileResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/profile", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerSeriesParams are the query parameters of GameMetricsService.GetPublicGameServerSeries.
+type GetPublicGameServerSeriesParams struct {
+	// 24h, 7d, 30d, 90d or 1y.
+	Range string
+}
+
+func (p *GetPublicGameServerSeriesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "range", p.Range)
+	return q
+}
+
+// GetPublicGameServerSeries: Player, slot, uptime and latency series over a range.
+//
+// It calls GET /v1/public/game-servers/{id}/series.
+func (s *GameMetricsService) GetPublicGameServerSeries(ctx context.Context, id string, params *GetPublicGameServerSeriesParams) (*GetPublicGameServerSeriesResponse, error) {
+	out := new(GetPublicGameServerSeriesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/series", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicGameServerSitemap: Indexable public servers, for the site map.
+//
+// It calls GET /v1/public/game-servers/sitemap.
+func (s *GameMetricsService) GetPublicGameServerSitemap(ctx context.Context) (*GetPublicGameServerSitemapResponse, error) {
+	out := new(GetPublicGameServerSitemapResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers/sitemap", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicPlayer: One player of one game: totals and the sessions of the last 30 days
+// (same visibility rules as ListPublicPlayers).
+//
+// It calls GET /v1/public/players/{game}/{name}.
+func (s *GameMetricsService) GetPublicPlayer(ctx context.Context, game string, name string) (*GetPublicPlayerResponse, error) {
+	out := new(GetPublicPlayerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/players/" + url.PathEscape(game) + "/" + url.PathEscape(name), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameListingsParams are the query parameters of GameMetricsService.ListGameListings.
+type ListGameListingsParams struct {
+	// Filter by game registry id.
+	Game string
+}
+
+func (p *ListGameListingsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "game", p.Game)
+	return q
+}
+
+// ListGameListings: List the organization's game server listings.
+//
+// It calls GET /v1/game-metrics/listings.
+func (s *GameMetricsService) ListGameListings(ctx context.Context, params *ListGameListingsParams) (*ListGameListingsResponse, error) {
+	out := new(ListGameListingsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsAPIKeysParams are the query parameters of GameMetricsService.ListGameMetricsAPIKeys.
+type ListGameMetricsAPIKeysParams struct {
+	// Include revoked keys.
+	IncludeRevoked *bool
+}
+
+func (p *ListGameMetricsAPIKeysParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "includeRevoked", p.IncludeRevoked)
+	return q
+}
+
+// ListGameMetricsAPIKeys: List the organization's Game Metrics API keys (active and revoked).
+// Only the visible prefix of each key is returned, never the key.
+//
+// It calls GET /v1/game-metrics/api-keys.
+func (s *GameMetricsService) ListGameMetricsAPIKeys(ctx context.Context, params *ListGameMetricsAPIKeysParams) (*ListGameMetricsAPIKeysResponse, error) {
+	out := new(ListGameMetricsAPIKeysResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/api-keys", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsProbeAddresses: The public addresses NodeRings' credentialed checks, console and live
+// sessions connect from, per location, to allowlist on RCON and other
+// admin ports. Only organizations with a verified listing see them.
+//
+// It calls GET /v1/game-metrics/probe-addresses.
+func (s *GameMetricsService) ListGameMetricsProbeAddresses(ctx context.Context) (*ListGameMetricsProbeAddressesResponse, error) {
+	out := new(ListGameMetricsProbeAddressesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/probe-addresses", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerFollows: The servers the signed-in user follows (at most 10), with the alerts
+// of each. Follows belong to the user, not to the organization; alerts
+// go to the account's e-mail address.
+//
+// It calls GET /v1/game-metrics/follows.
+func (s *GameMetricsService) ListGameServerFollows(ctx context.Context) (*ListGameServerFollowsResponse, error) {
+	out := new(ListGameServerFollowsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/follows", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerSubscriptions: The subscriptions of the address behind a manage token.
+//
+// It calls POST /v1/public/game-metrics/subscriptions:list.
+func (s *GameMetricsService) ListGameServerSubscriptions(ctx context.Context, body *ListGameServerSubscriptionsRequest) (*ListGameServerSubscriptionsResponse, error) {
+	out := new(ListGameServerSubscriptionsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-metrics/subscriptions:list", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListHostedGameServerCandidates: The organization's NodeRings game servers that can be listed in one click.
+//
+// It calls GET /v1/game-metrics/hosted-candidates.
+func (s *GameMetricsService) ListHostedGameServerCandidates(ctx context.Context) (*ListHostedGameServerCandidatesResponse, error) {
+	out := new(ListHostedGameServerCandidatesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/hosted-candidates", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListPublicGameServersParams are the query parameters of GameMetricsService.ListPublicGameServers.
+type ListPublicGameServersParams struct {
+	// Game registry id.
+	Game string
+	// Words in the server name (trigram match).
+	Search string
+	// Two-letter country codes.
+	Countries []string
+	// online, offline or dead.
+	Status     string
+	MinPlayers int32
+	MaxPlayers int32
+	// Only servers with open slots.
+	NotFull *bool
+	// Only verified owners.
+	VerifiedOnly *bool
+	// rank (default), players, -players, name, -name, uptime, ping, newest, updated.
+	Sort string
+	// Opaque cursor from next_cursor.
+	Cursor string
+	// 1..100 (default 50).
+	PageSize int32
+	// Only these listing ids.
+	IDs []string
+	// Map name.
+	Map string
+	// Server browser tags the server reports; every tag given must match
+	// (case-insensitive). Rust's compressed tags are decoded, so "weekly",
+	// "biweekly", "monthly", "vanilla", "hardcore", "softcore", "pve",
+	// "roleplay", "modded" and the other names of the Rust server browser
+	// work.
+	Tags []string
+}
+
+func (p *ListPublicGameServersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "game", p.Game)
+	addQuery(q, "search", p.Search)
+	addQuery(q, "countries", p.Countries)
+	addQuery(q, "status", p.Status)
+	addQuery(q, "minPlayers", p.MinPlayers)
+	addQuery(q, "maxPlayers", p.MaxPlayers)
+	addQuery(q, "notFull", p.NotFull)
+	addQuery(q, "verifiedOnly", p.VerifiedOnly)
+	addQuery(q, "sort", p.Sort)
+	addQuery(q, "cursor", p.Cursor)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "ids", p.IDs)
+	addQuery(q, "map", p.Map)
+	addQuery(q, "tags", p.Tags)
+	return q
+}
+
+// ListPublicGameServers: The server browser: public, active listings with filters, sorts and a cursor.
+//
+// It calls GET /v1/public/game-servers.
+func (s *GameMetricsService) ListPublicGameServers(ctx context.Context, params *ListPublicGameServersParams) (*ListPublicGameServersResponse, error) {
+	out := new(ListPublicGameServersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/game-servers", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListPublicGames: Games Game Metrics monitors, with public server and player counts.
+//
+// It calls GET /v1/public/games.
+func (s *GameMetricsService) ListPublicGames(ctx context.Context) (*ListPublicGamesResponse, error) {
+	out := new(ListPublicGamesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/games", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListPublicPlayersParams are the query parameters of GameMetricsService.ListPublicPlayers.
+type ListPublicPlayersParams struct {
+	// q matches part of the player name (case-insensitive), at least 3 characters.
+	Q string
+	// game limits the search to one game id.
+	Game string
+	// limit is the page size: 20 by default, at most 50.
+	Limit int32
+	// page_token is the next_page_token of the previous page.
+	PageToken string
+}
+
+func (p *ListPublicPlayersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "q", p.Q)
+	addQuery(q, "game", p.Game)
+	addQuery(q, "limit", p.Limit)
+	addQuery(q, "pageToken", p.PageToken)
+	return q
+}
+
+// ListPublicPlayers: Player search over the last 30 days of sessions on public servers.
+// Only servers whose owner shows player names are searched; names removed
+// on request are left out. q needs at least 3 characters.
+//
+// It calls GET /v1/public/players.
+func (s *GameMetricsService) ListPublicPlayers(ctx context.Context, params *ListPublicPlayersParams) (*ListPublicPlayersResponse, error) {
+	out := new(ListPublicPlayersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/players", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResetGameListingCredentialTLSPin: Forget the trusted TLS certificate of the listing's credential
+// (Satisfactory HTTPS API) after the owner replaced it on purpose. The
+// next successful credentialed query pins the certificate the server then
+// presents. Clears a tls_pin_mismatch error.
+//
+// It calls POST /v1/game-metrics/listings/{id}/credential/tls-pin:reset.
+func (s *GameMetricsService) ResetGameListingCredentialTLSPin(ctx context.Context, id string, body *ResetGameListingCredentialTLSPinBody) (*ResetGameListingCredentialTLSPinResponse, error) {
+	out := new(ResetGameListingCredentialTLSPinResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/credential/tls-pin:reset", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RevokeGameMetricsAPIKey: Revoke a Game Metrics API key. Requests with it are refused within a
+// minute.
+//
+// It calls DELETE /v1/game-metrics/api-keys/{id}.
+func (s *GameMetricsService) RevokeGameMetricsAPIKey(ctx context.Context, id string) (*RevokeGameMetricsAPIKeyResponse, error) {
+	out := new(RevokeGameMetricsAPIKeyResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/api-keys/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RotateGameListingCredential: Replace the secret of the listing's credential, keeping its kind (and
+// port unless given). Clears a disabled state.
+//
+// It calls POST /v1/game-metrics/listings/{id}/credential/rotate.
+func (s *GameMetricsService) RotateGameListingCredential(ctx context.Context, id string, body *RotateGameListingCredentialBody) (*RotateGameListingCredentialResponse, error) {
+	out := new(RotateGameListingCredentialResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/credential/rotate", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameListingCredential: Save the listing's RCON/REST credential (verified owners only). Saving
+// again replaces it. The secret is never returned.
+//
+// It calls PUT /v1/game-metrics/listings/{id}/credential.
+func (s *GameMetricsService) SetGameListingCredential(ctx context.Context, id string, body *SetGameListingCredentialBody) (*SetGameListingCredentialResponse, error) {
+	out := new(SetGameListingCredentialResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/credential", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameListingPlayerTracking: Turn player tracking of the server off or back on. Verified owners
+// only. Off: no new sessions are recorded and the stored sessions of
+// the server are deleted at once; its players' profiles drop it.
+//
+// It calls PUT /v1/game-metrics/listings/{id}/player-tracking.
+func (s *GameMetricsService) SetGameListingPlayerTracking(ctx context.Context, id string, body *SetGameListingPlayerTrackingBody) (*SetGameListingPlayerTrackingResponse, error) {
+	out := new(SetGameListingPlayerTrackingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/player-tracking", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// StartGameServerClaim: Claim a public server: the organization's listing of the same server
+// (made if needed) with its verification token. Pending claims and
+// verified servers count against the verified-server limit (10), not the
+// listing quota.
+//
+// It calls POST /v1/game-metrics/claims.
+func (s *GameMetricsService) StartGameServerClaim(ctx context.Context, body *StartGameServerClaimRequest) (*StartGameServerClaimResponse, error) {
+	out := new(StartGameServerClaimResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/claims", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SubscribeToGameServer: Email alerts for one server (offline, back online, wipe, restart).
+// Anyone may subscribe an address; nothing is sent until the address
+// confirms the link we email (double opt-in). Turnstile and limits per
+// address and network apply.
+//
+// It calls POST /v1/public/game-servers/{id}/subscriptions.
+func (s *GameMetricsService) SubscribeToGameServer(ctx context.Context, id string, body *SubscribeToGameServerBody) (*SubscribeToGameServerResponse, error) {
+	out := new(SubscribeToGameServerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-servers/" + url.PathEscape(id) + "/subscriptions", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// TestGameListingCredential: Run one credentialed check now from a probe location (read-only
+// commands only; at most once per 2 minutes per listing).
+//
+// It calls POST /v1/game-metrics/listings/{id}/credential/test.
+func (s *GameMetricsService) TestGameListingCredential(ctx context.Context, id string, body *TestGameListingCredentialBody) (*TestGameListingCredentialResponse, error) {
+	out := new(TestGameListingCredentialResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/credential/test", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// TestGameServer: Query a game server once from a probe location, trying up to three query ports.
+//
+// It calls POST /v1/game-metrics/test.
+func (s *GameMetricsService) TestGameServer(ctx context.Context, body *TestGameServerRequest) (*TestGameServerResponse, error) {
+	out := new(TestGameServerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/test", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UnfollowGameServerParams are the query parameters of GameMetricsService.UnfollowGameServer.
+type UnfollowGameServerParams struct {
+	// Follow id: unfollows a server that is no longer public.
+	ID string
+}
+
+func (p *UnfollowGameServerParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "id", p.ID)
+	return q
+}
+
+// UnfollowGameServer: Stop following a server: by public listing id, or by follow id (id)
+// for a server that is no longer public.
+//
+// It calls DELETE /v1/game-metrics/follows/{listingId}.
+func (s *GameMetricsService) UnfollowGameServer(ctx context.Context, listingID string, params *UnfollowGameServerParams) (*UnfollowGameServerResponse, error) {
+	out := new(UnfollowGameServerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/follows/" + url.PathEscape(listingID), query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UnsubscribeFromGameServer: End one subscription with the token of an alert email (one click).
+//
+// It calls POST /v1/public/game-metrics/subscriptions:unsubscribe.
+func (s *GameMetricsService) UnsubscribeFromGameServer(ctx context.Context, body *UnsubscribeFromGameServerRequest) (*UnsubscribeFromGameServerResponse, error) {
+	out := new(UnsubscribeFromGameServerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-metrics/subscriptions:unsubscribe", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGameListing: Change a listing's label, description and privacy settings.
+//
+// It calls PATCH /v1/game-metrics/listings/{id}.
+func (s *GameMetricsService) UpdateGameListing(ctx context.Context, id string, body *UpdateGameListingBody) (*UpdateGameListingResponse, error) {
+	out := new(UpdateGameListingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/game-metrics/listings/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGameServerSubscription: Change or end subscriptions of the address behind a manage token.
+//
+// It calls POST /v1/public/game-metrics/subscriptions:update.
+func (s *GameMetricsService) UpdateGameServerSubscription(ctx context.Context, body *UpdateGameServerSubscriptionRequest) (*UpdateGameServerSubscriptionResponse, error) {
+	out := new(UpdateGameServerSubscriptionResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/game-metrics/subscriptions:update", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// VerifyGameListingOwnership: Check that the listing's token is in the server name, MOTD, description, tags or a rule.
+//
+// It calls POST /v1/game-metrics/listings/{id}/verify.
+func (s *GameMetricsService) VerifyGameListingOwnership(ctx context.Context, id string, body *VerifyGameListingOwnershipBody) (*VerifyGameListingOwnershipResponse, error) {
+	out := new(VerifyGameListingOwnershipResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/verify", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameMetricsPlayerTrackingService calls the NodeRings Game Metrics Player Tracking API.
+type GameMetricsPlayerTrackingService struct{ client *Client }
+
+// FollowTrackedPlayer: Follow a player: an e-mail to the account's verified address when the
+// player starts a session (at most one per 30 minutes; 20 follows).
+//
+// It calls PUT /v1/game-metrics/tracked-players/{game}/{name}/follow.
+func (s *GameMetricsPlayerTrackingService) FollowTrackedPlayer(ctx context.Context, game string, name string, body *FollowTrackedPlayerBody) (*FollowTrackedPlayerResponse, error) {
+	out := new(FollowTrackedPlayerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/tracked-players/" + url.PathEscape(game) + "/" + url.PathEscape(name) + "/follow", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetTrackedPlayer: The profile: header, current session and servers played (12 months).
+//
+// It calls GET /v1/game-metrics/tracked-players/{game}/{name}.
+func (s *GameMetricsPlayerTrackingService) GetTrackedPlayer(ctx context.Context, game string, name string) (*GetTrackedPlayerResponse, error) {
+	out := new(GetTrackedPlayerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/tracked-players/" + url.PathEscape(game) + "/" + url.PathEscape(name), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetTrackedPlayerActivityParams are the query parameters of GameMetricsPlayerTrackingService.GetTrackedPlayerActivity.
+type GetTrackedPlayerActivityParams struct {
+	// 30d (default), 90d or 1y.
+	Range string
+}
+
+func (p *GetTrackedPlayerActivityParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "range", p.Range)
+	return q
+}
+
+// GetTrackedPlayerActivity: Time played per day and per hour of the week (UTC) over 30 days, 90 days or 12 months.
+//
+// It calls GET /v1/game-metrics/tracked-players/{game}/{name}/activity.
+func (s *GameMetricsPlayerTrackingService) GetTrackedPlayerActivity(ctx context.Context, game string, name string, params *GetTrackedPlayerActivityParams) (*GetTrackedPlayerActivityResponse, error) {
+	out := new(GetTrackedPlayerActivityResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/tracked-players/" + url.PathEscape(game) + "/" + url.PathEscape(name) + "/activity", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTrackedPlayerFollows: The players the account follows.
+//
+// It calls GET /v1/game-metrics/player-follows.
+func (s *GameMetricsPlayerTrackingService) ListTrackedPlayerFollows(ctx context.Context) (*ListTrackedPlayerFollowsResponse, error) {
+	out := new(ListTrackedPlayerFollowsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/player-follows", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTrackedPlayerSessionsParams are the query parameters of GameMetricsPlayerTrackingService.ListTrackedPlayerSessions.
+type ListTrackedPlayerSessionsParams struct {
+	// Only sessions on this public server (listing id).
+	ServerID string
+	// Sessions that started at or after from and before to.
+	From      *time.Time
+	To        *time.Time
+	PageSize  int32
+	PageToken string
+}
+
+func (p *ListTrackedPlayerSessionsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "serverId", p.ServerID)
+	addQuery(q, "from", p.From)
+	addQuery(q, "to", p.To)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "pageToken", p.PageToken)
+	return q
+}
+
+// ListTrackedPlayerSessions: One page of the session history, newest first, filtered by server and dates.
+//
+// It calls GET /v1/game-metrics/tracked-players/{game}/{name}/sessions.
+func (s *GameMetricsPlayerTrackingService) ListTrackedPlayerSessions(ctx context.Context, game string, name string, params *ListTrackedPlayerSessionsParams) (*ListTrackedPlayerSessionsResponse, error) {
+	out := new(ListTrackedPlayerSessionsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/tracked-players/" + url.PathEscape(game) + "/" + url.PathEscape(name) + "/sessions", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UnfollowTrackedPlayer: Stop following a player.
+//
+// It calls DELETE /v1/game-metrics/tracked-players/{game}/{name}/follow.
+func (s *GameMetricsPlayerTrackingService) UnfollowTrackedPlayer(ctx context.Context, game string, name string) (*UnfollowTrackedPlayerResponse, error) {
+	out := new(UnfollowTrackedPlayerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/tracked-players/" + url.PathEscape(game) + "/" + url.PathEscape(name) + "/follow", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameMetricsAdministrationService calls the NodeRings Game Metrics administration API.
+type GameMetricsAdministrationService struct{ client *Client }
+
+// CreateGameMetricsIPBlock: Block an IP address (port 0) or one game port of it: the servers it
+// covers stop being queried and leave the public pages.
+//
+// It calls POST /v1/platform/game-metrics/ip-blocks.
+func (s *GameMetricsAdministrationService) CreateGameMetricsIPBlock(ctx context.Context, body *CreateGameMetricsIPBlockRequest) (*CreateGameMetricsIPBlockResponse, error) {
+	out := new(CreateGameMetricsIPBlockResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/ip-blocks", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteGameMetricsIPBlockParams are the query parameters of GameMetricsAdministrationService.DeleteGameMetricsIPBlock.
+type DeleteGameMetricsIPBlockParams struct {
+	// The blocked game port; 0 = the whole-address block.
+	Port int32
+}
+
+func (p *DeleteGameMetricsIPBlockParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "port", p.Port)
+	return q
+}
+
+// DeleteGameMetricsIPBlock: Remove a block (port 0 = the whole-address block). Its servers stay
+// inactive until someone adds them again.
+//
+// It calls DELETE /v1/platform/game-metrics/ip-blocks/{ip}.
+func (s *GameMetricsAdministrationService) DeleteGameMetricsIPBlock(ctx context.Context, ip string, params *DeleteGameMetricsIPBlockParams) (*DeleteGameMetricsIPBlockResponse, error) {
+	out := new(DeleteGameMetricsIPBlockResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/platform/game-metrics/ip-blocks/" + url.PathEscape(ip), query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListAdminStatusPagesParams are the query parameters of GameMetricsAdministrationService.ListAdminStatusPages.
+type ListAdminStatusPagesParams struct {
+	// Matches the address, title, description, component names or organization name.
+	Query string
+	// all (default), blocked, active or public.
+	Filter string
+	// At most 500 (default 200).
+	PageSize int32
+}
+
+func (p *ListAdminStatusPagesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "query", p.Query)
+	addQuery(q, "filter", p.Filter)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListAdminStatusPages: Every organization's status pages (Observability & Alerting), newest
+// first, to find and block abusive ones.
+//
+// It calls GET /v1/platform/uptime/status-pages.
+func (s *GameMetricsAdministrationService) ListAdminStatusPages(ctx context.Context, params *ListAdminStatusPagesParams) (*ListAdminStatusPagesResponse, error) {
+	out := new(ListAdminStatusPagesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/uptime/status-pages", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsFakePopulationParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsFakePopulation.
+type ListGameMetricsFakePopulationParams struct {
+	// pending (default), confirmed, cleared or all.
+	Status   string
+	PageSize int32
+}
+
+func (p *ListGameMetricsFakePopulationParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "status", p.Status)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListGameMetricsFakePopulation: Servers flagged by the population trust signals or reports, and reviewed ones.
+//
+// It calls GET /v1/platform/game-metrics/fake-population.
+func (s *GameMetricsAdministrationService) ListGameMetricsFakePopulation(ctx context.Context, params *ListGameMetricsFakePopulationParams) (*ListGameMetricsFakePopulationResponse, error) {
+	out := new(ListGameMetricsFakePopulationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/fake-population", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsHiddenPlayersParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsHiddenPlayers.
+type ListGameMetricsHiddenPlayersParams struct {
+	Limit int32
+}
+
+func (p *ListGameMetricsHiddenPlayersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "limit", p.Limit)
+	return q
+}
+
+// ListGameMetricsHiddenPlayers: Player profiles hidden by moderation (NODE-83).
+//
+// It calls GET /v1/platform/game-metrics/hidden-players.
+func (s *GameMetricsAdministrationService) ListGameMetricsHiddenPlayers(ctx context.Context, params *ListGameMetricsHiddenPlayersParams) (*ListGameMetricsHiddenPlayersResponse, error) {
+	out := new(ListGameMetricsHiddenPlayersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/hidden-players", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsIPBlocksParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsIPBlocks.
+type ListGameMetricsIPBlocksParams struct {
+	PageSize int32
+}
+
+func (p *ListGameMetricsIPBlocksParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListGameMetricsIPBlocks: The IP blocklist (staff blocks of addresses NodeRings must not query).
+//
+// It calls GET /v1/platform/game-metrics/ip-blocks.
+func (s *GameMetricsAdministrationService) ListGameMetricsIPBlocks(ctx context.Context, params *ListGameMetricsIPBlocksParams) (*ListGameMetricsIPBlocksResponse, error) {
+	out := new(ListGameMetricsIPBlocksResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/ip-blocks", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsPlayerRemovalRequestsParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsPlayerRemovalRequests.
+type ListGameMetricsPlayerRemovalRequestsParams struct {
+	// pending (default), approved, rejected or all.
+	Status   string
+	PageSize int32
+}
+
+func (p *ListGameMetricsPlayerRemovalRequestsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "status", p.Status)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListGameMetricsPlayerRemovalRequests: Player data removal requests.
+//
+// It calls GET /v1/platform/game-metrics/player-removal-requests.
+func (s *GameMetricsAdministrationService) ListGameMetricsPlayerRemovalRequests(ctx context.Context, params *ListGameMetricsPlayerRemovalRequestsParams) (*ListGameMetricsPlayerRemovalRequestsResponse, error) {
+	out := new(ListGameMetricsPlayerRemovalRequestsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/player-removal-requests", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsProbeWorkers: Probe workers: state, version, load, in-flight work, canaries, the
+// fleet pause and the staff drains of single workers and locations.
+//
+// It calls GET /v1/platform/game-metrics/probe-workers.
+func (s *GameMetricsAdministrationService) ListGameMetricsProbeWorkers(ctx context.Context) (*ListGameMetricsProbeWorkersResponse, error) {
+	out := new(ListGameMetricsProbeWorkersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/probe-workers", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsReportsParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsReports.
+type ListGameMetricsReportsParams struct {
+	// open (default), hidden, unlisted, cleared or all.
+	Status   string
+	PageSize int32
+}
+
+func (p *ListGameMetricsReportsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "status", p.Status)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListGameMetricsReports: Reports of public server pages.
+//
+// It calls GET /v1/platform/game-metrics/reports.
+func (s *GameMetricsAdministrationService) ListGameMetricsReports(ctx context.Context, params *ListGameMetricsReportsParams) (*ListGameMetricsReportsResponse, error) {
+	out := new(ListGameMetricsReportsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/reports", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsTopDestinationsParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsTopDestinations.
+type ListGameMetricsTopDestinationsParams struct {
+	PageSize int32
+}
+
+func (p *ListGameMetricsTopDestinationsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListGameMetricsTopDestinations: Destination IPs with the most checks.
+//
+// It calls GET /v1/platform/game-metrics/top-destinations.
+func (s *GameMetricsAdministrationService) ListGameMetricsTopDestinations(ctx context.Context, params *ListGameMetricsTopDestinationsParams) (*ListGameMetricsTopDestinationsResponse, error) {
+	out := new(ListGameMetricsTopDestinationsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/top-destinations", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameMetricsUsageVolumeParams are the query parameters of GameMetricsAdministrationService.ListGameMetricsUsageVolume.
+type ListGameMetricsUsageVolumeParams struct {
+	PageSize int32
+}
+
+func (p *ListGameMetricsUsageVolumeParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListGameMetricsUsageVolume: Follow volume per user and alert volume per organization.
+//
+// It calls GET /v1/platform/game-metrics/usage-volume.
+func (s *GameMetricsAdministrationService) ListGameMetricsUsageVolume(ctx context.Context, params *ListGameMetricsUsageVolumeParams) (*ListGameMetricsUsageVolumeResponse, error) {
+	out := new(ListGameMetricsUsageVolumeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/game-metrics/usage-volume", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResolveGameMetricsFakePopulation: Confirm (not ranked, public label with the reason) or clear a fake
+// population case.
+//
+// It calls POST /v1/platform/game-metrics/fake-population/{serverId}:resolve.
+func (s *GameMetricsAdministrationService) ResolveGameMetricsFakePopulation(ctx context.Context, serverID string, body *ResolveGameMetricsFakePopulationBody) (*ResolveGameMetricsFakePopulationResponse, error) {
+	out := new(ResolveGameMetricsFakePopulationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/fake-population/" + url.PathEscape(serverID) + ":resolve", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResolveGameMetricsPlayerRemovalRequest: Approve (suppress the name) or reject a removal request.
+//
+// It calls POST /v1/platform/game-metrics/player-removal-requests/{id}:resolve.
+func (s *GameMetricsAdministrationService) ResolveGameMetricsPlayerRemovalRequest(ctx context.Context, id string, body *ResolveGameMetricsPlayerRemovalRequestBody) (*ResolveGameMetricsPlayerRemovalRequestResponse, error) {
+	out := new(ResolveGameMetricsPlayerRemovalRequestResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/player-removal-requests/" + url.PathEscape(id) + ":resolve", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResolveGameMetricsReport: Hide, unlist or clear a reported server (resolves every open report of it).
+//
+// It calls POST /v1/platform/game-metrics/reports/{id}:resolve.
+func (s *GameMetricsAdministrationService) ResolveGameMetricsReport(ctx context.Context, id string, body *ResolveGameMetricsReportBody) (*ResolveGameMetricsReportResponse, error) {
+	out := new(ResolveGameMetricsReportResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/reports/" + url.PathEscape(id) + ":resolve", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameMetricsFleetPause: Pause or resume the whole probe fleet (MonControl.paused on mon.control,
+// published by the scheduler within 5 seconds).
+//
+// It calls POST /v1/platform/game-metrics/probe-workers:pause.
+func (s *GameMetricsAdministrationService) SetGameMetricsFleetPause(ctx context.Context, body *SetGameMetricsFleetPauseRequest) (*SetGameMetricsFleetPauseResponse, error) {
+	out := new(SetGameMetricsFleetPauseResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/probe-workers:pause", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameMetricsPlayerHidden: Hide a player profile of one game (abuse, doxxing, offensive names)
+// or show it again. Hidden profiles have no page and are left out of
+// player search; their follows are removed.
+//
+// It calls POST /v1/platform/game-metrics/hidden-players.
+func (s *GameMetricsAdministrationService) SetGameMetricsPlayerHidden(ctx context.Context, body *SetGameMetricsPlayerHiddenRequest) (*SetGameMetricsPlayerHiddenResponse, error) {
+	out := new(SetGameMetricsPlayerHiddenResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/hidden-players", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameMetricsProbeDrain: Drain or undrain one probe worker (node) or one location
+// (MonControl.drain_nodes / drain_locations on mon.control, published by
+// the scheduler within 5 seconds). A drained worker finishes the checks
+// it has and takes no new ones; the scheduler stops dispatching to a
+// drained location.
+//
+// It calls POST /v1/platform/game-metrics/probe-workers:drain.
+func (s *GameMetricsAdministrationService) SetGameMetricsProbeDrain(ctx context.Context, body *SetGameMetricsProbeDrainRequest) (*SetGameMetricsProbeDrainResponse, error) {
+	out := new(SetGameMetricsProbeDrainResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/probe-workers:drain", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameMetricsServerPlayerTracking: Turn player tracking of a server off or on for its owner (unclaimed
+// servers whose owner asked through the claim or report flow), found by
+// one of its listings. Off deletes the stored sessions (NODE-83).
+//
+// It calls POST /v1/platform/game-metrics/player-tracking/{listingId}.
+func (s *GameMetricsAdministrationService) SetGameMetricsServerPlayerTracking(ctx context.Context, listingID string, body *SetGameMetricsServerPlayerTrackingBody) (*SetGameMetricsServerPlayerTrackingResponse, error) {
+	out := new(SetGameMetricsServerPlayerTrackingResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/game-metrics/player-tracking/" + url.PathEscape(listingID), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetStatusPageBlocked: Block (take down) or unblock a status page. A blocked page answers 404
+// to visitors; its owner sees it blocked with the reason.
+//
+// It calls POST /v1/platform/uptime/status-pages/{id}:block.
+func (s *GameMetricsAdministrationService) SetStatusPageBlocked(ctx context.Context, id string, body *SetStatusPageBlockedBody) (*AdminStatusPage, error) {
+	out := new(AdminStatusPage)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/uptime/status-pages/" + url.PathEscape(id) + ":block", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GamePlayerProfilesService calls the NodeRings Game Player Profiles API.
+type GamePlayerProfilesService struct{ client *Client }
+
+// AddOrgPlayerFlag: Put a flag (label) on the player. Audited.
+//
+// It calls POST /v1/game-metrics/players/{playerKey}/flags.
+func (s *GamePlayerProfilesService) AddOrgPlayerFlag(ctx context.Context, playerKey string, body *AddOrgPlayerFlagBody) (*AddOrgPlayerFlagResponse, error) {
+	out := new(AddOrgPlayerFlagResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/players/" + url.PathEscape(playerKey) + "/flags", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// AddOrgPlayerNote: Add a note about the player. Audited.
+//
+// It calls POST /v1/game-metrics/players/{playerKey}/notes.
+func (s *GamePlayerProfilesService) AddOrgPlayerNote(ctx context.Context, playerKey string, body *AddOrgPlayerNoteBody) (*AddOrgPlayerNoteResponse, error) {
+	out := new(AddOrgPlayerNoteResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/players/" + url.PathEscape(playerKey) + "/notes", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteOrgPlayerNote: Delete a note. Audited.
+//
+// It calls DELETE /v1/game-metrics/players/{playerKey}/notes/{noteId}.
+func (s *GamePlayerProfilesService) DeleteOrgPlayerNote(ctx context.Context, playerKey string, noteID string) (*DeleteOrgPlayerNoteResponse, error) {
+	out := new(DeleteOrgPlayerNoteResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/players/" + url.PathEscape(playerKey) + "/notes/" + url.PathEscape(noteID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetOrgPlayerProfile: One player's profile: sessions and servers, flags and notes. Audited.
+//
+// It calls GET /v1/game-metrics/players/{playerKey}.
+func (s *GamePlayerProfilesService) GetOrgPlayerProfile(ctx context.Context, playerKey string) (*GetOrgPlayerProfileResponse, error) {
+	out := new(GetOrgPlayerProfileResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/players/" + url.PathEscape(playerKey), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListOrgPlayerFlagLabels: The flag labels the organization uses, with how many players carry each.
+//
+// It calls GET /v1/game-metrics/player-flags.
+func (s *GamePlayerProfilesService) ListOrgPlayerFlagLabels(ctx context.Context) (*ListOrgPlayerFlagLabelsResponse, error) {
+	out := new(ListOrgPlayerFlagLabelsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/player-flags", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RemoveOrgPlayerFlag: Take a flag off the player. Audited.
+//
+// It calls DELETE /v1/game-metrics/players/{playerKey}/flags/{label}.
+func (s *GamePlayerProfilesService) RemoveOrgPlayerFlag(ctx context.Context, playerKey string, label string) (*RemoveOrgPlayerFlagResponse, error) {
+	out := new(RemoveOrgPlayerFlagResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/players/" + url.PathEscape(playerKey) + "/flags/" + url.PathEscape(label), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SearchOrgPlayersParams are the query parameters of GamePlayerProfilesService.SearchOrgPlayers.
+type SearchOrgPlayersParams struct {
+	// Name fragment (3+ characters), or empty for the latest players.
+	Search string
+	// Only players carrying this flag.
+	Flag string
+	// The organization's verified server (listing) to search: only players
+	// seen on it are returned, with their sessions and time on it.
+	ListingID string
+	PageSize  int32
+	PageToken string
+}
+
+func (p *SearchOrgPlayersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "search", p.Search)
+	addQuery(q, "flag", p.Flag)
+	addQuery(q, "listingId", p.ListingID)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "pageToken", p.PageToken)
+	return q
+}
+
+// SearchOrgPlayers: Search the players seen on one of the organization's verified servers (by name or flag). Audited.
+//
+// It calls GET /v1/game-metrics/players.
+func (s *GamePlayerProfilesService) SearchOrgPlayers(ctx context.Context, params *SearchOrgPlayersParams) (*SearchOrgPlayersResponse, error) {
+	out := new(SearchOrgPlayersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/players", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameServerAutomationService calls the NodeRings Game Server Automation API.
+type GameServerAutomationService struct{ client *Client }
+
+// CreateGameServerAutomationRule: Create an automation rule (at most 25 per organization).
+//
+// It calls POST /v1/game-metrics/automation/rules.
+func (s *GameServerAutomationService) CreateGameServerAutomationRule(ctx context.Context, body *CreateGameServerAutomationRuleRequest) (*CreateGameServerAutomationRuleResponse, error) {
+	out := new(CreateGameServerAutomationRuleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/automation/rules", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteGameServerAutomationRule: Delete an automation rule and its run log.
+//
+// It calls DELETE /v1/game-metrics/automation/rules/{id}.
+func (s *GameServerAutomationService) DeleteGameServerAutomationRule(ctx context.Context, id string) (*DeleteGameServerAutomationRuleResponse, error) {
+	out := new(DeleteGameServerAutomationRuleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/automation/rules/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameServerAutomationRule: Get one automation rule.
+//
+// It calls GET /v1/game-metrics/automation/rules/{id}.
+func (s *GameServerAutomationService) GetGameServerAutomationRule(ctx context.Context, id string) (*GetGameServerAutomationRuleResponse, error) {
+	out := new(GetGameServerAutomationRuleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/automation/rules/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerAutomationRules: List the organization's automation rules.
+//
+// It calls GET /v1/game-metrics/automation/rules.
+func (s *GameServerAutomationService) ListGameServerAutomationRules(ctx context.Context) (*ListGameServerAutomationRulesResponse, error) {
+	out := new(ListGameServerAutomationRulesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/automation/rules", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerAutomationRuns: The last 50 runs of a rule with the outcome of each action.
+//
+// It calls GET /v1/game-metrics/automation/rules/{id}/runs.
+func (s *GameServerAutomationService) ListGameServerAutomationRuns(ctx context.Context, id string) (*ListGameServerAutomationRunsResponse, error) {
+	out := new(ListGameServerAutomationRunsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/automation/rules/" + url.PathEscape(id) + "/runs", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetGameServerAutomationRuleEnabled: Turn an automation rule on or off.
+//
+// It calls POST /v1/game-metrics/automation/rules/{id}/enabled.
+func (s *GameServerAutomationService) SetGameServerAutomationRuleEnabled(ctx context.Context, id string, body *SetGameServerAutomationRuleEnabledBody) (*SetGameServerAutomationRuleEnabledResponse, error) {
+	out := new(SetGameServerAutomationRuleEnabledResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/automation/rules/" + url.PathEscape(id) + "/enabled", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGameServerAutomationRule: Replace an automation rule. RCON actions then use the editor's console access.
+//
+// It calls PUT /v1/game-metrics/automation/rules/{id}.
+func (s *GameServerAutomationService) UpdateGameServerAutomationRule(ctx context.Context, id string, body *UpdateGameServerAutomationRuleBody) (*UpdateGameServerAutomationRuleResponse, error) {
+	out := new(UpdateGameServerAutomationRuleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/automation/rules/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GameServerConsoleService calls the NodeRings Game Server Console API.
+type GameServerConsoleService struct{ client *Client }
+
+// BanGameServerPlayer: Ban a player for a number of hours, up to the caller's role limit (ban role and up).
+//
+// It calls POST /v1/game-metrics/listings/{id}/console/ban.
+func (s *GameServerConsoleService) BanGameServerPlayer(ctx context.Context, id string, body *BanGameServerPlayerBody) (*BanGameServerPlayerResponse, error) {
+	out := new(BanGameServerPlayerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/ban", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateGameServerRole: Create a game server role from a preset (view, kick, ban or full).
+//
+// It calls POST /v1/game-metrics/console/roles.
+func (s *GameServerConsoleService) CreateGameServerRole(ctx context.Context, body *CreateGameServerRoleRequest) (*CreateGameServerRoleResponse, error) {
+	out := new(CreateGameServerRoleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/console/roles", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteGameServerRole: Delete a game server role.
+//
+// It calls DELETE /v1/game-metrics/console/roles/{roleId}.
+func (s *GameServerConsoleService) DeleteGameServerRole(ctx context.Context, roleID string) (*DeleteGameServerRoleResponse, error) {
+	out := new(DeleteGameServerRoleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/game-metrics/console/roles/" + url.PathEscape(roleID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameServerConsoleAccess: The caller's console access to one listing: role, allowed actions and the game's typed actions.
+//
+// It calls GET /v1/game-metrics/listings/{id}/console.
+func (s *GameServerConsoleService) GetGameServerConsoleAccess(ctx context.Context, id string) (*GetGameServerConsoleAccessResponse, error) {
+	out := new(GetGameServerConsoleAccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetGameServerLiveFeedParams are the query parameters of GameServerConsoleService.GetGameServerLiveFeed.
+type GetGameServerLiveFeedParams struct {
+	// Cursor of the last event seen; empty for the newest events.
+	After string
+	Limit int32
+}
+
+func (p *GetGameServerLiveFeedParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "after", p.After)
+	addQuery(q, "limit", p.Limit)
+	return q
+}
+
+// GetGameServerLiveFeed: Kick a player (kick role and up).
+// The server's live console (NODE-113): parsed lines, chat, joins,
+// kills, reports and admin actions as a collector streams them. Poll with
+// after set to the last cursor to get only newer events. View tier.
+//
+// It calls GET /v1/game-metrics/listings/{id}/console/live.
+func (s *GameServerConsoleService) GetGameServerLiveFeed(ctx context.Context, id string, params *GetGameServerLiveFeedParams) (*GetGameServerLiveFeedResponse, error) {
+	out := new(GetGameServerLiveFeedResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/live", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// KickGameServerPlayer calls POST /v1/game-metrics/listings/{id}/console/kick.
+func (s *GameServerConsoleService) KickGameServerPlayer(ctx context.Context, id string, body *KickGameServerPlayerBody) (*KickGameServerPlayerResponse, error) {
+	out := new(KickGameServerPlayerResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/kick", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerConsoleHistoryParams are the query parameters of GameServerConsoleService.ListGameServerConsoleHistory.
+type ListGameServerConsoleHistoryParams struct {
+	PageSize  int32
+	PageToken string
+	// 1-based page number. Set it to page by number (page_token is then
+	// ignored) and get total_count; 0 pages by page_token.
+	Page int32
+}
+
+func (p *ListGameServerConsoleHistoryParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "pageToken", p.PageToken)
+	addQuery(q, "page", p.Page)
+	return q
+}
+
+// ListGameServerConsoleHistory: Console commands and actions run on the listing in the last 30 days.
+//
+// It calls GET /v1/game-metrics/listings/{id}/console/history.
+func (s *GameServerConsoleService) ListGameServerConsoleHistory(ctx context.Context, id string, params *ListGameServerConsoleHistoryParams) (*ListGameServerConsoleHistoryResponse, error) {
+	out := new(ListGameServerConsoleHistoryResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/history", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerConsoleHistoryAll returns an iterator over every result of ListGameServerConsoleHistory, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *GameServerConsoleService) ListGameServerConsoleHistoryAll(ctx context.Context, id string, params *ListGameServerConsoleHistoryParams) iter.Seq2[AuditEvent, error] {
+	return func(yield func(AuditEvent, error) bool) {
+		var p ListGameServerConsoleHistoryParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListGameServerConsoleHistory(ctx, id, &p)
+			if err != nil {
+				var zero AuditEvent
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Events {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Events)
+			if len(page.Events) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListGameServerConsoleListings: Listings of the organization the caller may open the console of.
+//
+// It calls GET /v1/game-metrics/console/listings.
+func (s *GameServerConsoleService) ListGameServerConsoleListings(ctx context.Context) (*ListGameServerConsoleListingsResponse, error) {
+	out := new(ListGameServerConsoleListingsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/console/listings", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerConsolePlayers: Read the live player list over RCON (view role and up). Audited.
+//
+// It calls GET /v1/game-metrics/listings/{id}/console/players.
+func (s *GameServerConsoleService) ListGameServerConsolePlayers(ctx context.Context, id string) (*ListGameServerConsolePlayersResponse, error) {
+	out := new(ListGameServerConsolePlayersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/players", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListGameServerRoles: The organization's game server roles and their members.
+//
+// It calls GET /v1/game-metrics/console/roles.
+func (s *GameServerConsoleService) ListGameServerRoles(ctx context.Context) (*ListGameServerRolesResponse, error) {
+	out := new(ListGameServerRolesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/console/roles", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// MessageGameServerPlayers: Send a message to every player (kick role and up).
+//
+// It calls POST /v1/game-metrics/listings/{id}/console/message.
+func (s *GameServerConsoleService) MessageGameServerPlayers(ctx context.Context, id string, body *MessageGameServerPlayersBody) (*MessageGameServerPlayersResponse, error) {
+	out := new(MessageGameServerPlayersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/message", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RunGameServerConsoleCommand: Run one console command (full console role). Commands on the listing's
+// deny list, and commands that change the RCON password or load code, are refused.
+//
+// It calls POST /v1/game-metrics/listings/{id}/console/commands.
+func (s *GameServerConsoleService) RunGameServerConsoleCommand(ctx context.Context, id string, body *RunGameServerConsoleCommandBody) (*RunGameServerConsoleCommandResponse, error) {
+	out := new(RunGameServerConsoleCommandResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/commands", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SearchGameServerActivityParams are the query parameters of GameServerConsoleService.SearchGameServerActivity.
+type SearchGameServerActivityParams struct {
+	// One server (empty: every server the caller can view).
+	ListingID string
+	Types     []string
+	// Player or target id (exact) or name (part).
+	Player string
+	// Part of the line.
+	Query     string
+	PageSize  int32
+	PageToken string
+	// 1-based page number. Set it to page by number (page_token is then
+	// ignored) and get total_count; 0 pages by page_token.
+	Page int32
+}
+
+func (p *SearchGameServerActivityParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "listingId", p.ListingID)
+	addQuery(q, "types", p.Types)
+	addQuery(q, "player", p.Player)
+	addQuery(q, "query", p.Query)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "pageToken", p.PageToken)
+	addQuery(q, "page", p.Page)
+	return q
+}
+
+// SearchGameServerActivity: Search the stored live console activity (90 days) of the servers the
+// caller can view, newest first.
+//
+// It calls GET /v1/game-metrics/console/activity.
+func (s *GameServerConsoleService) SearchGameServerActivity(ctx context.Context, params *SearchGameServerActivityParams) (*SearchGameServerActivityResponse, error) {
+	out := new(SearchGameServerActivityResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/game-metrics/console/activity", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SearchGameServerActivityAll returns an iterator over every result of SearchGameServerActivity, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *GameServerConsoleService) SearchGameServerActivityAll(ctx context.Context, params *SearchGameServerActivityParams) iter.Seq2[GameServerLiveEvent, error] {
+	return func(yield func(GameServerLiveEvent, error) bool) {
+		var p SearchGameServerActivityParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.SearchGameServerActivity(ctx, &p)
+			if err != nil {
+				var zero GameServerLiveEvent
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Events {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Events)
+			if len(page.Events) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// SetGameServerRoleMembers: Set the members who hold a game server role. Their other roles are kept.
+//
+// It calls PUT /v1/game-metrics/console/roles/{roleId}/members.
+func (s *GameServerConsoleService) SetGameServerRoleMembers(ctx context.Context, roleID string, body *SetGameServerRoleMembersBody) (*SetGameServerRoleMembersResponse, error) {
+	out := new(SetGameServerRoleMembersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/console/roles/" + url.PathEscape(roleID) + "/members", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGameServerConsolePolicy: Set the listing's console allow and deny lists (owners and administrators).
+//
+// It calls PUT /v1/game-metrics/listings/{id}/console/policy.
+func (s *GameServerConsoleService) UpdateGameServerConsolePolicy(ctx context.Context, id string, body *UpdateGameServerConsolePolicyBody) (*UpdateGameServerConsolePolicyResponse, error) {
+	out := new(UpdateGameServerConsolePolicyResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/game-metrics/listings/" + url.PathEscape(id) + "/console/policy", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateGameServerRole: Change a game server role.
+//
+// It calls PATCH /v1/game-metrics/console/roles/{roleId}.
+func (s *GameServerConsoleService) UpdateGameServerRole(ctx context.Context, roleID string, body *UpdateGameServerRoleBody) (*UpdateGameServerRoleResponse, error) {
+	out := new(UpdateGameServerRoleResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/game-metrics/console/roles/" + url.PathEscape(roleID), query: nil, body: bodyOrNil(body), idempotent: false}, out)
 	if err != nil {
 		return nil, err
 	}
@@ -4575,6 +7188,21 @@ func (s *MarketplaceService) GetProvider(ctx context.Context, providerID string)
 	return out, nil
 }
 
+// GetPublicPlatformStats: Platform-wide totals for the public homepage: Compute Instances and game
+// servers provisioned, DNS zones and records hosted, live storefronts.
+// Anonymous and cached for a few minutes; carries no tenant data. The
+// frontend reads it once per build, not per page view.
+//
+// It calls GET /v1/public/stats.
+func (s *MarketplaceService) GetPublicPlatformStats(ctx context.Context) (*GetPublicPlatformStatsResponse, error) {
+	out := new(GetPublicPlatformStatsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/stats", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GetPublicStorefront calls GET /v1/public/storefronts/{slug}.
 func (s *MarketplaceService) GetPublicStorefront(ctx context.Context, slug string) (*GetPublicStorefrontResponse, error) {
 	out := new(GetPublicStorefrontResponse)
@@ -5579,6 +8207,469 @@ func (s *OAuth2Service) Token(ctx context.Context, body *TokenRequest) (*TokenRe
 	return out, nil
 }
 
+// ObservabilityAlertingService calls the NodeRings Observability & Alerting API.
+type ObservabilityAlertingService struct{ client *Client }
+
+// AcknowledgeIncident calls POST /v1/uptime/incidents/{id}:acknowledge.
+func (s *ObservabilityAlertingService) AcknowledgeIncident(ctx context.Context, id string, body *AcknowledgeIncidentBody) (*UptimeIncident, error) {
+	out := new(UptimeIncident)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/incidents/" + url.PathEscape(id) + ":acknowledge", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// AcknowledgeIncidentByLink calls POST /v1/public/uptime/acknowledge.
+func (s *ObservabilityAlertingService) AcknowledgeIncidentByLink(ctx context.Context, body *AcknowledgeIncidentByLinkRequest) (*AcknowledgeIncidentByLinkResponse, error) {
+	out := new(AcknowledgeIncidentByLinkResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/uptime/acknowledge", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConfirmChannelEmail calls POST /v1/public/uptime/confirm-email.
+func (s *ObservabilityAlertingService) ConfirmChannelEmail(ctx context.Context, body *ConfirmChannelEmailRequest) (*ConfirmChannelEmailResponse, error) {
+	out := new(ConfirmChannelEmailResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/uptime/confirm-email", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateChannel calls POST /v1/uptime/channels.
+func (s *ObservabilityAlertingService) CreateChannel(ctx context.Context, body *CreateChannelRequest) (*CreateChannelResponse, error) {
+	out := new(CreateChannelResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/channels", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateMaintenanceWindow calls POST /v1/uptime/maintenance-windows.
+func (s *ObservabilityAlertingService) CreateMaintenanceWindow(ctx context.Context, body *CreateMaintenanceWindowRequest) (*UptimeMaintenanceWindow, error) {
+	out := new(UptimeMaintenanceWindow)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/maintenance-windows", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateMonitor calls POST /v1/uptime/monitors.
+func (s *ObservabilityAlertingService) CreateMonitor(ctx context.Context, body *CreateMonitorRequest) (*CreateMonitorResponse, error) {
+	out := new(CreateMonitorResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/monitors", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateStatusIncidentUpdate calls POST /v1/uptime/status-pages/{pageId}/updates.
+func (s *ObservabilityAlertingService) CreateStatusIncidentUpdate(ctx context.Context, pageID string, body *CreateStatusIncidentUpdateBody) (*StatusIncidentUpdate, error) {
+	out := new(StatusIncidentUpdate)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/status-pages/" + url.PathEscape(pageID) + "/updates", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// CreateStatusPage calls POST /v1/uptime/status-pages.
+func (s *ObservabilityAlertingService) CreateStatusPage(ctx context.Context, body *CreateStatusPageRequest) (*StatusPage, error) {
+	out := new(StatusPage)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/status-pages", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteChannel calls DELETE /v1/uptime/channels/{id}.
+func (s *ObservabilityAlertingService) DeleteChannel(ctx context.Context, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/uptime/channels/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteMaintenanceWindow calls DELETE /v1/uptime/maintenance-windows/{id}.
+func (s *ObservabilityAlertingService) DeleteMaintenanceWindow(ctx context.Context, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/uptime/maintenance-windows/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteMonitor calls DELETE /v1/uptime/monitors/{id}.
+func (s *ObservabilityAlertingService) DeleteMonitor(ctx context.Context, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/uptime/monitors/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteStatusIncidentUpdate calls DELETE /v1/uptime/status-pages/{pageId}/updates/{id}.
+func (s *ObservabilityAlertingService) DeleteStatusIncidentUpdate(ctx context.Context, pageID string, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/uptime/status-pages/" + url.PathEscape(pageID) + "/updates/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteStatusPage calls DELETE /v1/uptime/status-pages/{id}.
+func (s *ObservabilityAlertingService) DeleteStatusPage(ctx context.Context, id string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/uptime/status-pages/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetMonitor calls GET /v1/uptime/monitors/{id}.
+func (s *ObservabilityAlertingService) GetMonitor(ctx context.Context, id string) (*UptimeMonitor, error) {
+	out := new(UptimeMonitor)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/monitors/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetMonitorLatencyParams are the query parameters of ObservabilityAlertingService.GetMonitorLatency.
+type GetMonitorLatencyParams struct {
+	// range is 24h (15 minute points), 7d (hourly) or 30d (6 hour points); empty means 24h.
+	Range string
+}
+
+func (p *GetMonitorLatencyParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "range", p.Range)
+	return q
+}
+
+// GetMonitorLatency: GetMonitorLatency returns p50 and p95 response times per probe location.
+//
+// It calls GET /v1/uptime/monitors/{id}/latency.
+func (s *ObservabilityAlertingService) GetMonitorLatency(ctx context.Context, id string, params *GetMonitorLatencyParams) (*MonitorLatency, error) {
+	out := new(MonitorLatency)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/monitors/" + url.PathEscape(id) + "/latency", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetMonitorSummary calls GET /v1/uptime/monitors/{id}/summary.
+func (s *ObservabilityAlertingService) GetMonitorSummary(ctx context.Context, id string) (*MonitorSummary, error) {
+	out := new(MonitorSummary)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/monitors/" + url.PathEscape(id) + "/summary", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicStatusPage calls GET /v1/public/status-pages/{slug}.
+func (s *ObservabilityAlertingService) GetPublicStatusPage(ctx context.Context, slug string) (*PublicStatusPage, error) {
+	out := new(PublicStatusPage)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/status-pages/" + url.PathEscape(slug), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetPublicStatusPageFeed calls GET /v1/public/status-pages/{slug}/feed.
+func (s *ObservabilityAlertingService) GetPublicStatusPageFeed(ctx context.Context, slug string) (*PublicStatusFeed, error) {
+	out := new(PublicStatusFeed)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/public/status-pages/" + url.PathEscape(slug) + "/feed", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetStatusPage calls GET /v1/uptime/status-pages/{id}.
+func (s *ObservabilityAlertingService) GetStatusPage(ctx context.Context, id string) (*StatusPage, error) {
+	out := new(StatusPage)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/status-pages/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetUptimeEligibility calls GET /v1/uptime/eligibility.
+func (s *ObservabilityAlertingService) GetUptimeEligibility(ctx context.Context) (*UptimeEligibility, error) {
+	out := new(UptimeEligibility)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/eligibility", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetUptimeOverview calls GET /v1/uptime/overview.
+func (s *ObservabilityAlertingService) GetUptimeOverview(ctx context.Context) (*UptimeOverview, error) {
+	out := new(UptimeOverview)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/overview", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetUptimeSettings calls GET /v1/uptime/settings.
+func (s *ObservabilityAlertingService) GetUptimeSettings(ctx context.Context) (*UptimeSettings, error) {
+	out := new(UptimeSettings)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/settings", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListChannels calls GET /v1/uptime/channels.
+func (s *ObservabilityAlertingService) ListChannels(ctx context.Context) (*ListChannelsResponse, error) {
+	out := new(ListChannelsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/channels", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListEligibleTargets calls GET /v1/uptime/targets.
+func (s *ObservabilityAlertingService) ListEligibleTargets(ctx context.Context) (*ListEligibleTargetsResponse, error) {
+	out := new(ListEligibleTargetsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/targets", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListIncidentsParams are the query parameters of ObservabilityAlertingService.ListIncidents.
+type ListIncidentsParams struct {
+	MonitorID string
+	OpenOnly  *bool
+	// limit is the page size: 100 by default, at most 500.
+	Limit int32
+	// page_token is the next_page_token of the previous page.
+	PageToken string
+}
+
+func (p *ListIncidentsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "monitorId", p.MonitorID)
+	addQuery(q, "openOnly", p.OpenOnly)
+	addQuery(q, "limit", p.Limit)
+	addQuery(q, "pageToken", p.PageToken)
+	return q
+}
+
+// ListIncidents calls GET /v1/uptime/incidents.
+func (s *ObservabilityAlertingService) ListIncidents(ctx context.Context, params *ListIncidentsParams) (*ListIncidentsResponse, error) {
+	out := new(ListIncidentsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/incidents", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListMaintenanceWindows calls GET /v1/uptime/maintenance-windows.
+func (s *ObservabilityAlertingService) ListMaintenanceWindows(ctx context.Context) (*ListMaintenanceWindowsResponse, error) {
+	out := new(ListMaintenanceWindowsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/maintenance-windows", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListMetricTemplates calls GET /v1/uptime/metric-templates.
+func (s *ObservabilityAlertingService) ListMetricTemplates(ctx context.Context) (*ListMetricTemplatesResponse, error) {
+	out := new(ListMetricTemplatesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/metric-templates", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListMonitorsParams are the query parameters of ObservabilityAlertingService.ListMonitors.
+type ListMonitorsParams struct {
+	// state filters by state; empty returns every monitor.
+	State      string
+	ResourceID string
+	Kind       string
+}
+
+func (p *ListMonitorsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "state", p.State)
+	addQuery(q, "resourceId", p.ResourceID)
+	addQuery(q, "kind", p.Kind)
+	return q
+}
+
+// ListMonitors calls GET /v1/uptime/monitors.
+func (s *ObservabilityAlertingService) ListMonitors(ctx context.Context, params *ListMonitorsParams) (*ListMonitorsResponse, error) {
+	out := new(ListMonitorsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/monitors", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListStatusPages calls GET /v1/uptime/status-pages.
+func (s *ObservabilityAlertingService) ListStatusPages(ctx context.Context) (*ListStatusPagesResponse, error) {
+	out := new(ListStatusPagesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/uptime/status-pages", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PauseMonitor calls POST /v1/uptime/monitors/{id}:pause.
+func (s *ObservabilityAlertingService) PauseMonitor(ctx context.Context, id string, body *PauseMonitorBody) (*UptimeMonitor, error) {
+	out := new(UptimeMonitor)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/monitors/" + url.PathEscape(id) + ":pause", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResendChannelVerification calls POST /v1/uptime/channels/{id}:resend-verification.
+func (s *ObservabilityAlertingService) ResendChannelVerification(ctx context.Context, id string, body *ResendChannelVerificationBody) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/channels/" + url.PathEscape(id) + ":resend-verification", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResumeMonitorByLink: ResumeMonitorByLink resumes a monitor auto-paused after failing for 30 days, from the signed link in the e-mail.
+//
+// It calls POST /v1/public/uptime/resume.
+func (s *ObservabilityAlertingService) ResumeMonitorByLink(ctx context.Context, body *ResumeMonitorByLinkRequest) (*ResumeMonitorByLinkResponse, error) {
+	out := new(ResumeMonitorByLinkResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/public/uptime/resume", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RotateHeartbeatToken calls POST /v1/uptime/monitors/{id}:rotate-token.
+func (s *ObservabilityAlertingService) RotateHeartbeatToken(ctx context.Context, id string, body *RotateHeartbeatTokenBody) (*RotateHeartbeatTokenResponse, error) {
+	out := new(RotateHeartbeatTokenResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/monitors/" + url.PathEscape(id) + ":rotate-token", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// TestChannel calls POST /v1/uptime/channels/{id}:test.
+func (s *ObservabilityAlertingService) TestChannel(ctx context.Context, id string, body *TestChannelBody) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/channels/" + url.PathEscape(id) + ":test", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// TestMonitor calls POST /v1/uptime/monitors/{id}:test.
+func (s *ObservabilityAlertingService) TestMonitor(ctx context.Context, id string, body *TestMonitorBody) (*TestMonitorResponse, error) {
+	out := new(TestMonitorResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/uptime/monitors/" + url.PathEscape(id) + ":test", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateChannel calls PATCH /v1/uptime/channels/{id}.
+func (s *ObservabilityAlertingService) UpdateChannel(ctx context.Context, id string, body *UpdateChannelBody) (*UptimeChannel, error) {
+	out := new(UptimeChannel)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/uptime/channels/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateMaintenanceWindow calls PATCH /v1/uptime/maintenance-windows/{id}.
+func (s *ObservabilityAlertingService) UpdateMaintenanceWindow(ctx context.Context, id string, body *UpdateMaintenanceWindowBody) (*UptimeMaintenanceWindow, error) {
+	out := new(UptimeMaintenanceWindow)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/uptime/maintenance-windows/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateMonitor calls PATCH /v1/uptime/monitors/{id}.
+func (s *ObservabilityAlertingService) UpdateMonitor(ctx context.Context, id string, body *UpdateMonitorBody) (*UptimeMonitor, error) {
+	out := new(UptimeMonitor)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/uptime/monitors/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateStatusPage calls PATCH /v1/uptime/status-pages/{id}.
+func (s *ObservabilityAlertingService) UpdateStatusPage(ctx context.Context, id string, body *UpdateStatusPageBody) (*StatusPage, error) {
+	out := new(StatusPage)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/uptime/status-pages/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateUptimeSettings calls PATCH /v1/uptime/settings.
+func (s *ObservabilityAlertingService) UpdateUptimeSettings(ctx context.Context, body *UpdateUptimeSettingsRequest) (*UptimeSettings, error) {
+	out := new(UptimeSettings)
+	err := s.client.call(ctx, &request{method: http.MethodPatch, path: "/v1/uptime/settings", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OrganizationService calls the NodeRings OrganizationService API.
 type OrganizationService struct{ client *Client }
 
@@ -5796,6 +8887,70 @@ func (s *PaymentMethodService) RemovePaymentMethod(ctx context.Context, paymentM
 func (s *PaymentMethodService) SetDefaultPaymentMethod(ctx context.Context, paymentMethodID string, body *SetDefaultPaymentMethodBody) (*SetDefaultPaymentMethodResponse, error) {
 	out := new(SetDefaultPaymentMethodResponse)
 	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/payment-methods/" + url.PathEscape(paymentMethodID) + ":set-default", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PaymentRiskAdminService calls the NodeRings PaymentRiskAdminService API.
+type PaymentRiskAdminService struct{ client *Client }
+
+// GetOrganizationRisk: One organization: latest score, score history, payment events and background check reports.
+//
+// It calls GET /v1/platform/payment-risk/organizations/{organizationId}.
+func (s *PaymentRiskAdminService) GetOrganizationRisk(ctx context.Context, organizationID string) (*GetOrganizationRiskResponse, error) {
+	out := new(GetOrganizationRiskResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/payment-risk/organizations/" + url.PathEscape(organizationID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListOrganizationRisksParams are the query parameters of PaymentRiskAdminService.ListOrganizationRisks.
+type ListOrganizationRisksParams struct {
+	// low, medium or high: that level and above. Empty: every level.
+	MinLevel string
+	// Only flagged organizations.
+	FlaggedOnly *bool
+	// Case-insensitive match on organization name or member e-mail, or an exact organization id.
+	Query    string
+	PageSize int32
+	Offset   int32
+}
+
+func (p *ListOrganizationRisksParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "minLevel", p.MinLevel)
+	addQuery(q, "flaggedOnly", p.FlaggedOnly)
+	addQuery(q, "query", p.Query)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "offset", p.Offset)
+	return q
+}
+
+// ListOrganizationRisks: Organizations by their latest risk score, highest first.
+//
+// It calls GET /v1/platform/payment-risk/organizations.
+func (s *PaymentRiskAdminService) ListOrganizationRisks(ctx context.Context, params *ListOrganizationRisksParams) (*ListOrganizationRisksResponse, error) {
+	out := new(ListOrganizationRisksResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/payment-risk/organizations", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RecheckOrganizationRisk: Run the background checks again for the organization's latest card and re-score it.
+//
+// It calls POST /v1/platform/payment-risk/organizations/{organizationId}:recheck.
+func (s *PaymentRiskAdminService) RecheckOrganizationRisk(ctx context.Context, organizationID string, body *RecheckOrganizationRiskBody) (*GetOrganizationRiskResponse, error) {
+	out := new(GetOrganizationRiskResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/payment-risk/organizations/" + url.PathEscape(organizationID) + ":recheck", query: nil, body: bodyOrNil(body), idempotent: false}, out)
 	if err != nil {
 		return nil, err
 	}
@@ -7666,6 +10821,87 @@ func (s *ProviderTicketNotificationService) UpdateProviderTicketNotificationPoli
 	return out, nil
 }
 
+// ProviderVerificationService calls the NodeRings ProviderVerificationService API.
+type ProviderVerificationService struct{ client *Client }
+
+// ApproveProviderVerification: Approve: the organization becomes verified and its owners get an email.
+//
+// It calls POST /v1/platform/verification/providers/{organizationId}:approve.
+func (s *ProviderVerificationService) ApproveProviderVerification(ctx context.Context, organizationID string, body *ApproveProviderVerificationBody) (*GetProviderVerificationResponse, error) {
+	out := new(GetProviderVerificationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/verification/providers/" + url.PathEscape(organizationID) + ":approve", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetProviderVerification: Everything staff need to review one provider organization.
+//
+// It calls GET /v1/platform/verification/providers/{organizationId}.
+func (s *ProviderVerificationService) GetProviderVerification(ctx context.Context, organizationID string) (*GetProviderVerificationResponse, error) {
+	out := new(GetProviderVerificationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/verification/providers/" + url.PathEscape(organizationID), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListProviderVerificationsParams are the query parameters of ProviderVerificationService.ListProviderVerifications.
+type ListProviderVerificationsParams struct {
+	// UNSPECIFIED lists PENDING.
+	//
+	//  - PROVIDER_VERIFICATION_STATE_PENDING: Asked for review (profile submitted with a verified domain) and not decided yet.
+	// A verified organization that changed its profile is pending again; it keeps
+	// working while staff look, and Approve clears the flag.
+	//  - PROVIDER_VERIFICATION_STATE_VERIFIED: Approved by staff, nothing waiting.
+	//  - PROVIDER_VERIFICATION_STATE_REJECTED: Rejected by staff; waiting for the provider to fix the profile and submit again.
+	//  - PROVIDER_VERIFICATION_STATE_NOT_SUBMITTED: Signed up as a provider but never asked for review.
+	State ProviderVerificationState
+	// Case-insensitive match on name, or an exact organization id.
+	Query    string
+	PageSize int32
+	Offset   int32
+}
+
+func (p *ListProviderVerificationsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "state", p.State)
+	addQuery(q, "query", p.Query)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "offset", p.Offset)
+	return q
+}
+
+// ListProviderVerifications: List provider organizations by verification state (default: waiting for review).
+// Not /v1/platform/<name>: PlatformService's GET /v1/platform/{id} would shadow it.
+//
+// It calls GET /v1/platform/verification/providers.
+func (s *ProviderVerificationService) ListProviderVerifications(ctx context.Context, params *ListProviderVerificationsParams) (*ListProviderVerificationsResponse, error) {
+	out := new(ListProviderVerificationsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/platform/verification/providers", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RejectProviderVerification: Reject with a reason the provider sees. They can fix the profile and submit again.
+//
+// It calls POST /v1/platform/verification/providers/{organizationId}:reject.
+func (s *ProviderVerificationService) RejectProviderVerification(ctx context.Context, organizationID string, body *RejectProviderVerificationBody) (*GetProviderVerificationResponse, error) {
+	out := new(GetProviderVerificationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/platform/verification/providers/" + url.PathEscape(organizationID) + ":reject", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RefundService calls the NodeRings RefundService API.
 type RefundService struct{ client *Client }
 
@@ -7968,6 +11204,799 @@ func (s *RegionService) ListRegionsAll(ctx context.Context, params *ListRegionsP
 			p.Page++
 		}
 	}
+}
+
+// RegisteredDomainService calls the NodeRings RegisteredDomainService API.
+type RegisteredDomainService struct{ client *Client }
+
+// ApproveOutgoingTransfer calls POST /v1/registrar/domains/{name}/transfer-out/approve.
+func (s *RegisteredDomainService) ApproveOutgoingTransfer(ctx context.Context, name string, body *ApproveOutgoingTransferBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/transfer-out/approve", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ConfirmRegistrantChange: Anonymous via the signed token from the approval email.
+//
+// It calls POST /v1/registrar/registrant-changes/{token}.
+func (s *RegisteredDomainService) ConfirmRegistrantChange(ctx context.Context, token string, body *ConfirmRegistrantChangeBody) (*ConfirmRegistrantChangeResponse, error) {
+	out := new(ConfirmRegistrantChangeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/registrant-changes/" + url.PathEscape(token), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteDomainGlueRecord calls DELETE /v1/registrar/domains/{name}/glue/{host}.
+func (s *RegisteredDomainService) DeleteDomainGlueRecord(ctx context.Context, name string, host string) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/glue/" + url.PathEscape(host), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteRegisteredDomain: Two steps: without confirmation_code a code is emailed to the org owners.
+// POST (not DELETE) so the confirmation code and reauth token travel in the body,
+// not in the URL.
+//
+// It calls POST /v1/registrar/domains/{name}/delete.
+func (s *RegisteredDomainService) DeleteRegisteredDomain(ctx context.Context, name string, body *DeleteRegisteredDomainBody) (*DeleteRegisteredDomainResponse, error) {
+	out := new(DeleteRegisteredDomainResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/delete", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDomainAuthCode: POST so the reauth token travels in the body. Sensitive response.
+//
+// It calls POST /v1/registrar/domains/{name}/auth-code.
+func (s *RegisteredDomainService) GetDomainAuthCode(ctx context.Context, name string, body *GetDomainAuthCodeBody) (*GetDomainAuthCodeResponse, error) {
+	out := new(GetDomainAuthCodeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/auth-code", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetRegisteredDomain calls GET /v1/registrar/domains/{name}.
+func (s *RegisteredDomainService) GetRegisteredDomain(ctx context.Context, name string) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetRegistrantChange: Anonymous via the signed token from the approval email: what the
+// current registrant is asked to approve.
+//
+// It calls GET /v1/registrar/registrant-changes/{token}.
+func (s *RegisteredDomainService) GetRegistrantChange(ctx context.Context, token string) (*GetRegistrantChangeResponse, error) {
+	out := new(GetRegistrantChangeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/registrant-changes/" + url.PathEscape(token), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainEventsParams are the query parameters of RegisteredDomainService.ListDomainEvents.
+type ListDomainEventsParams struct {
+	Page     int32
+	PageSize int32
+	Kinds    []DomainEventKind
+}
+
+func (p *ListDomainEventsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "kinds", p.Kinds)
+	return q
+}
+
+// ListDomainEvents calls GET /v1/registrar/domains/{name}/events.
+func (s *RegisteredDomainService) ListDomainEvents(ctx context.Context, name string, params *ListDomainEventsParams) (*ListDomainEventsResponse, error) {
+	out := new(ListDomainEventsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/events", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainEventsAll returns an iterator over every result of ListDomainEvents, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegisteredDomainService) ListDomainEventsAll(ctx context.Context, name string, params *ListDomainEventsParams) iter.Seq2[DomainEvent, error] {
+	return func(yield func(DomainEvent, error) bool) {
+		var p ListDomainEventsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainEvents(ctx, name, &p)
+			if err != nil {
+				var zero DomainEvent
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Events {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Events)
+			if len(page.Events) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListDomainGlueRecords calls GET /v1/registrar/domains/{name}/glue.
+func (s *RegisteredDomainService) ListDomainGlueRecords(ctx context.Context, name string) (*ListDomainGlueRecordsResponse, error) {
+	out := new(ListDomainGlueRecordsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/glue", query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainInvoicesParams are the query parameters of RegisteredDomainService.ListDomainInvoices.
+type ListDomainInvoicesParams struct {
+	Page     int32
+	PageSize int32
+}
+
+func (p *ListDomainInvoicesParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	return q
+}
+
+// ListDomainInvoices: Billing tab: paid invoices covering the domain (checkout orders and
+// automatic renewals, which have no order). Newest first.
+//
+// It calls GET /v1/registrar/domains/{name}/invoices.
+func (s *RegisteredDomainService) ListDomainInvoices(ctx context.Context, name string, params *ListDomainInvoicesParams) (*ListDomainInvoicesResponse, error) {
+	out := new(ListDomainInvoicesResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/invoices", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDomainInvoicesAll returns an iterator over every result of ListDomainInvoices, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegisteredDomainService) ListDomainInvoicesAll(ctx context.Context, name string, params *ListDomainInvoicesParams) iter.Seq2[DomainInvoice, error] {
+	return func(yield func(DomainInvoice, error) bool) {
+		var p ListDomainInvoicesParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListDomainInvoices(ctx, name, &p)
+			if err != nil {
+				var zero DomainInvoice
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Invoices {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Invoices)
+			if len(page.Invoices) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListRegisteredDomainsParams are the query parameters of RegisteredDomainService.ListRegisteredDomains.
+type ListRegisteredDomainsParams struct {
+	Page     int32
+	PageSize int32
+	States   []RegisteredDomainState
+	// Substring match on the name.
+	Search string
+	// Renew-by within 30 days.
+	ExpiringSoon *bool
+	// Has a hold, verification pending, failed renewal or pending transfer out.
+	NeedsAttention *bool
+}
+
+func (p *ListRegisteredDomainsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "states", p.States)
+	addQuery(q, "search", p.Search)
+	addQuery(q, "expiringSoon", p.ExpiringSoon)
+	addQuery(q, "needsAttention", p.NeedsAttention)
+	return q
+}
+
+// ListRegisteredDomains calls GET /v1/registrar/domains.
+func (s *RegisteredDomainService) ListRegisteredDomains(ctx context.Context, params *ListRegisteredDomainsParams) (*ListRegisteredDomainsResponse, error) {
+	out := new(ListRegisteredDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/domains", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListRegisteredDomainsAll returns an iterator over every result of ListRegisteredDomains, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegisteredDomainService) ListRegisteredDomainsAll(ctx context.Context, params *ListRegisteredDomainsParams) iter.Seq2[RegisteredDomain, error] {
+	return func(yield func(RegisteredDomain, error) bool) {
+		var p ListRegisteredDomainsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListRegisteredDomains(ctx, &p)
+			if err != nil {
+				var zero RegisteredDomain
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Domains {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Domains)
+			if len(page.Domains) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// RenewDomain: Creates a renew order (checkout path, 3-D Secure possible).
+//
+// It calls POST /v1/registrar/domains/{name}/renew.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *RegisteredDomainService) RenewDomain(ctx context.Context, name string, body *RenewDomainBody) (*DomainOrder, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/renew", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResendRegistrantVerification calls POST /v1/registrar/domains/{name}/verification/resend.
+func (s *RegisteredDomainService) ResendRegistrantVerification(ctx context.Context, name string, body *ResendRegistrantVerificationBody) (*ResendRegistrantVerificationResponse, error) {
+	out := new(ResendRegistrantVerificationResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/verification/resend", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ResetDomainAuthCode calls POST /v1/registrar/domains/{name}/auth-code/reset.
+func (s *RegisteredDomainService) ResetDomainAuthCode(ctx context.Context, name string, body *ResetDomainAuthCodeBody) (*GetDomainAuthCodeResponse, error) {
+	out := new(GetDomainAuthCodeResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/auth-code/reset", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RestoreDomain: Creates a restore order.
+//
+// It calls POST /v1/registrar/domains/{name}/restore.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *RegisteredDomainService) RestoreDomain(ctx context.Context, name string, body *RestoreDomainBody) (*DomainOrder, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/restore", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RetryDomainTransfer: Resubmits a failed incoming transfer with a corrected auth code (restarts
+// the registry operation). Only while the order still holds the payment for
+// the item; otherwise TRANSFER_NEW_ORDER_REQUIRED.
+//
+// It calls POST /v1/registrar/order-items/{orderItemId}/retry-transfer.
+func (s *RegisteredDomainService) RetryDomainTransfer(ctx context.Context, orderItemID string, body *RetryDomainTransferBody) (*DomainOrder, error) {
+	out := new(DomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/order-items/" + url.PathEscape(orderItemID) + "/retry-transfer", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainAutoRenew calls PUT /v1/registrar/domains/{name}/auto-renew.
+func (s *RegisteredDomainService) SetDomainAutoRenew(ctx context.Context, name string, body *SetDomainAutoRenewBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/auto-renew", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainDNSSEC: Mode + custom keys.
+//
+// It calls PUT /v1/registrar/domains/{name}/dnssec.
+func (s *RegisteredDomainService) SetDomainDNSSEC(ctx context.Context, name string, body *SetDomainDNSSECBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/dnssec", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainNameservers calls PUT /v1/registrar/domains/{name}/nameservers.
+func (s *RegisteredDomainService) SetDomainNameservers(ctx context.Context, name string, body *SetDomainNameserversBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/nameservers", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainPrivacy: Enabling may create a privacy order to pay (order_id in the response).
+//
+// It calls PUT /v1/registrar/domains/{name}/privacy.
+// If body.IdempotencyKey is empty, a new UUID is set on body before the request,
+// so a retry of the same body cannot create a second resource.
+func (s *RegisteredDomainService) SetDomainPrivacy(ctx context.Context, name string, body *SetDomainPrivacyBody) (*SetDomainPrivacyResponse, error) {
+	if body != nil && body.IdempotencyKey == "" {
+		body.IdempotencyKey = NewIdempotencyKey()
+	}
+	out := new(SetDomainPrivacyResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/privacy", query: nil, body: bodyOrNil(body), idempotent: true}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetDomainTransferLock: Unlocking requires a step-up reauth_token.
+//
+// It calls PUT /v1/registrar/domains/{name}/lock.
+func (s *RegisteredDomainService) SetDomainTransferLock(ctx context.Context, name string, body *SetDomainTransferLockBody) (*RegisteredDomain, error) {
+	out := new(RegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/lock", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateDomainContacts: May start the change-of-registrant flow.
+//
+// It calls PUT /v1/registrar/domains/{name}/contacts.
+func (s *RegisteredDomainService) UpdateDomainContacts(ctx context.Context, name string, body *UpdateDomainContactsBody) (*UpdateDomainContactsResponse, error) {
+	out := new(UpdateDomainContactsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/contacts", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpsertDomainGlueRecord calls PUT /v1/registrar/domains/{name}/glue/{host}.
+func (s *RegisteredDomainService) UpsertDomainGlueRecord(ctx context.Context, name string, host string, body *UpsertDomainGlueRecordBody) (*DomainGlueRecord, error) {
+	out := new(DomainGlueRecord)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/domains/" + url.PathEscape(name) + "/glue/" + url.PathEscape(host), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RegistrarAdminService calls the NodeRings RegistrarAdminService API.
+type RegistrarAdminService struct{ client *Client }
+
+// AddDomainHold calls POST /v1/registrar/admin/domains/{name}/holds.
+func (s *RegistrarAdminService) AddDomainHold(ctx context.Context, name string, body *AddDomainHoldBody) (*AdminRegisteredDomain, error) {
+	out := new(AdminRegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/domains/" + url.PathEscape(name) + "/holds", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetRegistrarBalanceParams are the query parameters of RegistrarAdminService.GetRegistrarBalance.
+type GetRegistrarBalanceParams struct {
+	// Empty = configured default provider.
+	Provider string
+}
+
+func (p *GetRegistrarBalanceParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "provider", p.Provider)
+	return q
+}
+
+// GetRegistrarBalance calls GET /v1/registrar/admin/balance.
+func (s *RegistrarAdminService) GetRegistrarBalance(ctx context.Context, params *GetRegistrarBalanceParams) (*GetRegistrarBalanceResponse, error) {
+	out := new(GetRegistrarBalanceResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/admin/balance", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetRegistrarCatalogReportParams are the query parameters of RegistrarAdminService.GetRegistrarCatalogReport.
+type GetRegistrarCatalogReportParams struct {
+	// Empty = every provider.
+	Provider string
+	// Only disabled (or blocked) TLDs.
+	DisabledOnly *bool
+}
+
+func (p *GetRegistrarCatalogReportParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "provider", p.Provider)
+	addQuery(q, "disabledOnly", p.DisabledOnly)
+	return q
+}
+
+// GetRegistrarCatalogReport: Enabled / disabled-with-reason TLDs (catalog review report, §8.2).
+//
+// It calls GET /v1/registrar/admin/tlds/report.
+func (s *RegistrarAdminService) GetRegistrarCatalogReport(ctx context.Context, params *GetRegistrarCatalogReportParams) (*GetRegistrarCatalogReportResponse, error) {
+	out := new(GetRegistrarCatalogReportResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/admin/tlds/report", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListAllDomainOrdersParams are the query parameters of RegistrarAdminService.ListAllDomainOrders.
+type ListAllDomainOrdersParams struct {
+	Page           int32
+	PageSize       int32
+	States         []DomainOrderState
+	OrganizationID string
+}
+
+func (p *ListAllDomainOrdersParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "states", p.States)
+	addQuery(q, "organizationId", p.OrganizationID)
+	return q
+}
+
+// ListAllDomainOrders calls GET /v1/registrar/admin/orders.
+func (s *RegistrarAdminService) ListAllDomainOrders(ctx context.Context, params *ListAllDomainOrdersParams) (*ListAllDomainOrdersResponse, error) {
+	out := new(ListAllDomainOrdersResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/admin/orders", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListAllDomainOrdersAll returns an iterator over every result of ListAllDomainOrders, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegistrarAdminService) ListAllDomainOrdersAll(ctx context.Context, params *ListAllDomainOrdersParams) iter.Seq2[AdminDomainOrder, error] {
+	return func(yield func(AdminDomainOrder, error) bool) {
+		var p ListAllDomainOrdersParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListAllDomainOrders(ctx, &p)
+			if err != nil {
+				var zero AdminDomainOrder
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Orders {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Orders)
+			if len(page.Orders) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListAllDomainsParams are the query parameters of RegistrarAdminService.ListAllDomains.
+type ListAllDomainsParams struct {
+	Page           int32
+	PageSize       int32
+	States         []RegisteredDomainState
+	Search         string
+	OrganizationID string
+	Holds          []DomainHold
+}
+
+func (p *ListAllDomainsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "states", p.States)
+	addQuery(q, "search", p.Search)
+	addQuery(q, "organizationId", p.OrganizationID)
+	addQuery(q, "holds", p.Holds)
+	return q
+}
+
+// ListAllDomains calls GET /v1/registrar/admin/domains.
+func (s *RegistrarAdminService) ListAllDomains(ctx context.Context, params *ListAllDomainsParams) (*ListAllDomainsResponse, error) {
+	out := new(ListAllDomainsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/admin/domains", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListAllDomainsAll returns an iterator over every result of ListAllDomains, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegistrarAdminService) ListAllDomainsAll(ctx context.Context, params *ListAllDomainsParams) iter.Seq2[AdminRegisteredDomain, error] {
+	return func(yield func(AdminRegisteredDomain, error) bool) {
+		var p ListAllDomainsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListAllDomains(ctx, &p)
+			if err != nil {
+				var zero AdminRegisteredDomain
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Domains {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Domains)
+			if len(page.Domains) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// ListTldOfferingsParams are the query parameters of RegistrarAdminService.ListTldOfferings.
+type ListTldOfferingsParams struct {
+	Page     int32
+	PageSize int32
+	Provider string
+	Search   string
+}
+
+func (p *ListTldOfferingsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "page", p.Page)
+	addQuery(q, "pageSize", p.PageSize)
+	addQuery(q, "provider", p.Provider)
+	addQuery(q, "search", p.Search)
+	return q
+}
+
+// ListTldOfferings calls GET /v1/registrar/admin/tlds.
+func (s *RegistrarAdminService) ListTldOfferings(ctx context.Context, params *ListTldOfferingsParams) (*ListTldOfferingsResponse, error) {
+	out := new(ListTldOfferingsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/registrar/admin/tlds", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListTldOfferingsAll returns an iterator over every result of ListTldOfferings, reading
+// page after page. params.Page is the first page (0 by default) and
+// params.PageSize the page size (100 by default).
+func (s *RegistrarAdminService) ListTldOfferingsAll(ctx context.Context, params *ListTldOfferingsParams) iter.Seq2[TldOffering, error] {
+	return func(yield func(TldOffering, error) bool) {
+		var p ListTldOfferingsParams
+		if params != nil {
+			p = *params
+		}
+		if p.PageSize <= 0 {
+			p.PageSize = defaultPageSize
+		}
+		seen := 0
+		for {
+			page, err := s.ListTldOfferings(ctx, &p)
+			if err != nil {
+				var zero TldOffering
+				yield(zero, err)
+				return
+			}
+			for _, item := range page.Offerings {
+				if !yield(item, nil) {
+					return
+				}
+			}
+			seen += len(page.Offerings)
+			if len(page.Offerings) < int(p.PageSize) || (page.TotalCount > 0 && seen >= int(page.TotalCount)) {
+				return
+			}
+			p.Page++
+		}
+	}
+}
+
+// MoveDomainToOrganization calls POST /v1/registrar/admin/domains/{name}/move.
+func (s *RegistrarAdminService) MoveDomainToOrganization(ctx context.Context, name string, body *MoveDomainToOrganizationBody) (*AdminRegisteredDomain, error) {
+	out := new(AdminRegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/domains/" + url.PathEscape(name) + "/move", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RemoveDomainHold calls POST /v1/registrar/admin/domains/{name}/holds/remove.
+func (s *RegistrarAdminService) RemoveDomainHold(ctx context.Context, name string, body *RemoveDomainHoldBody) (*AdminRegisteredDomain, error) {
+	out := new(AdminRegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/domains/" + url.PathEscape(name) + "/holds/remove", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RetryRegistrarOperation calls POST /v1/registrar/admin/operations/retry.
+func (s *RegistrarAdminService) RetryRegistrarOperation(ctx context.Context, body *RetryRegistrarOperationRequest) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/operations/retry", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ReviewDomainOrder: Approve or decline an order in in_review.
+//
+// It calls POST /v1/registrar/admin/orders/{id}/review.
+func (s *RegistrarAdminService) ReviewDomainOrder(ctx context.Context, id string, body *ReviewDomainOrderBody) (*AdminDomainOrder, error) {
+	out := new(AdminDomainOrder)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/orders/" + url.PathEscape(id) + "/review", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetClientHold: Registry clientHold (suspends resolution).
+//
+// It calls PUT /v1/registrar/admin/domains/{name}/client-hold.
+func (s *RegistrarAdminService) SetClientHold(ctx context.Context, name string, body *SetClientHoldBody) (*AdminRegisteredDomain, error) {
+	out := new(AdminRegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/admin/domains/" + url.PathEscape(name) + "/client-hold", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SetTldOffering: Enable/disable, feature, block, override price.
+//
+// It calls PUT /v1/registrar/admin/tlds/{tld}.
+func (s *RegistrarAdminService) SetTldOffering(ctx context.Context, tld string, body *SetTldOfferingBody) (*TldOffering, error) {
+	out := new(TldOffering)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/registrar/admin/tlds/" + url.PathEscape(tld), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SyncDomain calls POST /v1/registrar/admin/domains/{name}/sync.
+func (s *RegistrarAdminService) SyncDomain(ctx context.Context, name string, body *SyncDomainBody) (*AdminRegisteredDomain, error) {
+	out := new(AdminRegisteredDomain)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/domains/" + url.PathEscape(name) + "/sync", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SyncTldCatalog: Queue registrar_catalog_sync now (it also runs daily at 03:30 UTC).
+//
+// It calls POST /v1/registrar/admin/tlds/sync.
+func (s *RegistrarAdminService) SyncTldCatalog(ctx context.Context, body *SyncTldCatalogRequest) (*SyncTldCatalogResponse, error) {
+	out := new(SyncTldCatalogResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/registrar/admin/tlds/sync", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // RoadmapService calls the NodeRings RoadmapService API.
@@ -9506,6 +13535,21 @@ func (s *UserService) Logout(ctx context.Context, body *LogoutRequest) (*Success
 	return out, nil
 }
 
+// ReauthenticateUser: Step-up re-authentication: re-checks the password and/or the 2FA code and
+// returns a 10-minute token bound to the session. Required by sensitive actions
+// (domain auth code, transfer unlock, registrant change, domain delete).
+// Service accounts cannot obtain it.
+//
+// It calls POST /v1/auth/reauthenticate.
+func (s *UserService) ReauthenticateUser(ctx context.Context, body *ReauthenticateUserRequest) (*ReauthenticateUserResponse, error) {
+	out := new(ReauthenticateUserResponse)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/auth/reauthenticate", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RegenerateMFABackupCodes calls POST /v1/auth/mfa/backup-codes/regenerate.
 func (s *UserService) RegenerateMFABackupCodes(ctx context.Context, body *RegenerateMFABackupCodesRequest) (*RegenerateMFABackupCodesResponse, error) {
 	out := new(RegenerateMFABackupCodesResponse)
@@ -9971,8 +14015,12 @@ type services struct {
 	Addon *AddonService
 	// Agent calls the AgentService API.
 	Agent *AgentService
+	// AuditLog calls the AuditLogService API.
+	AuditLog *AuditLogService
 	// Backup calls the BackupService API.
 	Backup *BackupService
+	// BlogSubscription calls the BlogSubscriptionService API.
+	BlogSubscription *BlogSubscriptionService
 	// BusinessMonitoring calls the BusinessMonitoringService API.
 	BusinessMonitoring *BusinessMonitoringService
 	// Chat calls the ChatService API.
@@ -9995,6 +14043,12 @@ type services struct {
 	DNSZone *DNSZoneService
 	// DNSSEC calls the DnssecService API.
 	DNSSEC *DNSSECService
+	// DomainContact calls the DomainContactService API.
+	DomainContact *DomainContactService
+	// DomainOrder calls the DomainOrderService API.
+	DomainOrder *DomainOrderService
+	// DomainSearch calls the DomainSearchService API.
+	DomainSearch *DomainSearchService
 	// Domain calls the DomainService API.
 	Domain *DomainService
 	// EnvironmentVariable calls the EnvironmentVariableService API.
@@ -10003,6 +14057,20 @@ type services struct {
 	ExchangeRate *ExchangeRateService
 	// Firewall calls the FirewallService API.
 	Firewall *FirewallService
+	// GameBanLists calls the Game Ban Lists API.
+	GameBanLists *GameBanListsService
+	// GameMetrics calls the Game Metrics API.
+	GameMetrics *GameMetricsService
+	// GameMetricsPlayerTracking calls the Game Metrics Player Tracking API.
+	GameMetricsPlayerTracking *GameMetricsPlayerTrackingService
+	// GameMetricsAdministration calls the Game Metrics administration API.
+	GameMetricsAdministration *GameMetricsAdministrationService
+	// GamePlayerProfiles calls the Game Player Profiles API.
+	GamePlayerProfiles *GamePlayerProfilesService
+	// GameServerAutomation calls the Game Server Automation API.
+	GameServerAutomation *GameServerAutomationService
+	// GameServerConsole calls the Game Server Console API.
+	GameServerConsole *GameServerConsoleService
 	// GameServer calls the GameServerService API.
 	GameServer *GameServerService
 	// GameServerTemplate calls the GameServerTemplateService API.
@@ -10039,10 +14107,14 @@ type services struct {
 	Node *NodeService
 	// OAuth2 calls the OAuth2Service API.
 	OAuth2 *OAuth2Service
+	// ObservabilityAlerting calls the Observability & Alerting API.
+	ObservabilityAlerting *ObservabilityAlertingService
 	// Organization calls the OrganizationService API.
 	Organization *OrganizationService
 	// PaymentMethod calls the PaymentMethodService API.
 	PaymentMethod *PaymentMethodService
+	// PaymentRiskAdmin calls the PaymentRiskAdminService API.
+	PaymentRiskAdmin *PaymentRiskAdminService
 	// Payment calls the PaymentService API.
 	Payment *PaymentService
 	// PayoutConfiguration calls the PayoutConfigurationService API.
@@ -10077,10 +14149,16 @@ type services struct {
 	ProviderStorefront *ProviderStorefrontService
 	// ProviderTicketNotification calls the ProviderTicketNotificationService API.
 	ProviderTicketNotification *ProviderTicketNotificationService
+	// ProviderVerification calls the ProviderVerificationService API.
+	ProviderVerification *ProviderVerificationService
 	// Refund calls the RefundService API.
 	Refund *RefundService
 	// Region calls the RegionService API.
 	Region *RegionService
+	// RegisteredDomain calls the RegisteredDomainService API.
+	RegisteredDomain *RegisteredDomainService
+	// RegistrarAdmin calls the RegistrarAdminService API.
+	RegistrarAdmin *RegistrarAdminService
 	// Roadmap calls the RoadmapService API.
 	Roadmap *RoadmapService
 	// Role calls the RoleService API.
@@ -10110,7 +14188,9 @@ type services struct {
 func (c *Client) initServices() {
 	c.Addon = &AddonService{client: c}
 	c.Agent = &AgentService{client: c}
+	c.AuditLog = &AuditLogService{client: c}
 	c.Backup = &BackupService{client: c}
+	c.BlogSubscription = &BlogSubscriptionService{client: c}
 	c.BusinessMonitoring = &BusinessMonitoringService{client: c}
 	c.Chat = &ChatService{client: c}
 	c.ClientDashboard = &ClientDashboardService{client: c}
@@ -10122,10 +14202,20 @@ func (c *Client) initServices() {
 	c.DNSRecord = &DNSRecordService{client: c}
 	c.DNSZone = &DNSZoneService{client: c}
 	c.DNSSEC = &DNSSECService{client: c}
+	c.DomainContact = &DomainContactService{client: c}
+	c.DomainOrder = &DomainOrderService{client: c}
+	c.DomainSearch = &DomainSearchService{client: c}
 	c.Domain = &DomainService{client: c}
 	c.EnvironmentVariable = &EnvironmentVariableService{client: c}
 	c.ExchangeRate = &ExchangeRateService{client: c}
 	c.Firewall = &FirewallService{client: c}
+	c.GameBanLists = &GameBanListsService{client: c}
+	c.GameMetrics = &GameMetricsService{client: c}
+	c.GameMetricsPlayerTracking = &GameMetricsPlayerTrackingService{client: c}
+	c.GameMetricsAdministration = &GameMetricsAdministrationService{client: c}
+	c.GamePlayerProfiles = &GamePlayerProfilesService{client: c}
+	c.GameServerAutomation = &GameServerAutomationService{client: c}
+	c.GameServerConsole = &GameServerConsoleService{client: c}
 	c.GameServer = &GameServerService{client: c}
 	c.GameServerTemplate = &GameServerTemplateService{client: c}
 	c.Group = &GroupService{client: c}
@@ -10144,8 +14234,10 @@ func (c *Client) initServices() {
 	c.NodePlacement = &NodePlacementService{client: c}
 	c.Node = &NodeService{client: c}
 	c.OAuth2 = &OAuth2Service{client: c}
+	c.ObservabilityAlerting = &ObservabilityAlertingService{client: c}
 	c.Organization = &OrganizationService{client: c}
 	c.PaymentMethod = &PaymentMethodService{client: c}
+	c.PaymentRiskAdmin = &PaymentRiskAdminService{client: c}
 	c.Payment = &PaymentService{client: c}
 	c.PayoutConfiguration = &PayoutConfigurationService{client: c}
 	c.PayoutInvoice = &PayoutInvoiceService{client: c}
@@ -10163,8 +14255,11 @@ func (c *Client) initServices() {
 	c.ProviderReview = &ProviderReviewService{client: c}
 	c.ProviderStorefront = &ProviderStorefrontService{client: c}
 	c.ProviderTicketNotification = &ProviderTicketNotificationService{client: c}
+	c.ProviderVerification = &ProviderVerificationService{client: c}
 	c.Refund = &RefundService{client: c}
 	c.Region = &RegionService{client: c}
+	c.RegisteredDomain = &RegisteredDomainService{client: c}
+	c.RegistrarAdmin = &RegistrarAdminService{client: c}
 	c.Roadmap = &RoadmapService{client: c}
 	c.Role = &RoleService{client: c}
 	c.SSHKey = &SSHKeyService{client: c}

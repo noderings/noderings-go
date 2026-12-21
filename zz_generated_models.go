@@ -179,6 +179,99 @@ type DisableDNSSECBody struct {
 type EnableDNSSECBody struct {
 }
 
+// UpdateDomainContactBody is the API's DomainContactServiceUpdateDomainContactBody object.
+type UpdateDomainContactBody struct {
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Contact *DomainContactInput `json:"contact,omitempty"`
+	// Step-up token from ReauthenticateUser; required when the name,
+	// organization or email of a registrant of live domains changes.
+	ReauthToken string `json:"reauthToken,omitempty"`
+	// ICANN Transfer Policy opt-out of the 60-day transfer lock after the
+	// registrant change.
+	SkipTransferLock *bool    `json:"skipTransferLock,omitempty"`
+	Tlds             []string `json:"tlds,omitempty"`
+}
+
+// CancelDomainOrderBody is the API's DomainOrderServiceCancelDomainOrderBody object.
+type CancelDomainOrderBody struct {
+	Reason string `json:"reason,omitempty"`
+}
+
+// CheckoutDomainOrderBody: CheckoutDomainOrder errors carry a google.rpc.ErrorInfo detail (Domain is
+// "registrar.noderings.com", like every registrar RPC) with a stable reason the
+// frontend maps:
+//
+//	CARD_DECLINED (FailedPrecondition): the card was declined; try another card (new attempt).
+//	QUOTE_EXPIRED (FailedPrecondition): re-price the order (PriceDomainOrder) and try again.
+//	PRICE_CHANGED (FailedPrecondition): a live price changed; re-price and review.
+//	NAME_UNAVAILABLE (FailedPrecondition): an item is no longer available; metadata "domain" names it.
+//	BILLING_ADDRESS_REQUIRED (FailedPrecondition): save a billing address first.
+//	EVIDENCE_CONFIRMATION_REQUIRED (FailedPrecondition): billing country matches neither card
+//	  nor IP; resend with confirm_billing_country and evidence_country.
+//	IN_REVIEW: not an error; the response state is IN_REVIEW (manual review, card authorized).
+//	REQUIRES_PORTAL_VERIFICATION (FailedPrecondition): 3-D Secure needed but the caller is
+//	  non-interactive (API token, CLI, Terraform, MCP); metadata "portal_url" is the link.
+//
+// Other FailedPrecondition reasons: TERMS_NOT_ACCEPTED, PRIVACY_TERMS_NOT_ACCEPTED, MIT_CONSENT_REQUIRED,
+// CONTACT_REQUIRED, PURCHASE_BLOCKED, EMAIL_NOT_VERIFIED, REGISTRAR_UNAVAILABLE;
+// ResourceExhausted: ORDER_LIMIT.
+type CheckoutDomainOrderBody struct {
+	// Required when an item has WHOIS privacy: must equal the quote's
+	// privacy_terms_version (PRIVACY_TERMS_NOT_ACCEPTED otherwise).
+	AcceptPrivacyTermsVersion string `json:"acceptPrivacyTermsVersion,omitempty"`
+	// Must equal the current terms version (no implicit acceptance).
+	AcceptTermsVersion string `json:"acceptTermsVersion,omitempty"`
+	// Customer confirmed a billing country that matches neither card nor IP.
+	ConfirmBillingCountry *bool `json:"confirmBillingCountry,omitempty"`
+	// Second proof of country when confirm_billing_country is set (ISO 3166-1 alpha-2).
+	EvidenceCountry string `json:"evidenceCountry,omitempty"`
+	IdempotencyKey  string `json:"idempotencyKey,omitempty"`
+	// Consent to merchant-initiated renewal charges.
+	MitConsent *bool `json:"mitConsent,omitempty"`
+	// Card to charge. Domains are card-only: account credit and coupons never apply.
+	PaymentMethodID string `json:"paymentMethodId,omitempty"`
+}
+
+// ConfirmDomainOrderBody is the API's DomainOrderServiceConfirmDomainOrderBody object.
+type ConfirmDomainOrderBody struct {
+	PaymentIntentID string `json:"paymentIntentId,omitempty"`
+}
+
+// PayDomainOrderBody: Pays the open amount of an order whose capture failed (amount_due). May
+// return requires_action + client_secret: confirm with Stripe.js, then call
+// ConfirmDomainOrder with the payment_intent_id.
+type PayDomainOrderBody struct {
+	IdempotencyKey  string `json:"idempotencyKey,omitempty"`
+	PaymentMethodID string `json:"paymentMethodId,omitempty"`
+}
+
+// PriceDomainOrderBody is the API's DomainOrderServicePriceDomainOrderBody object.
+type PriceDomainOrderBody struct {
+	// Customer confirmed a billing country that matches neither card nor IP
+	// (send when the quote had billing_country_confirmation_required).
+	ConfirmBillingCountry *bool `json:"confirmBillingCountry,omitempty"`
+	// Second proof of country with confirm_billing_country (ISO 3166-1 alpha-2,
+	// e.g. the phone number's country). Must equal the billing country.
+	EvidenceCountry string `json:"evidenceCountry,omitempty"`
+	// Card to quote with (its country is tax location evidence). Empty = default card.
+	PaymentMethodID string `json:"paymentMethodId,omitempty"`
+}
+
+// UpdateDomainOrderBody is the API's DomainOrderServiceUpdateDomainOrderBody object.
+type UpdateDomainOrderBody struct {
+	// Items to add.
+	AddItems []DomainOrderItemInput `json:"addItems,omitempty"`
+	// Registrant contact for every item.
+	ContactID string `json:"contactId,omitempty"`
+	// Changes to existing items.
+	ItemUpdates []DomainOrderItemUpdate `json:"itemUpdates,omitempty"`
+	Nameservers []string                `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode        DomainNsMode `json:"nsMode,omitempty"`
+	RemoveItemIDs []string     `json:"removeItemIds,omitempty"`
+}
+
 // BanOrganizationBody is the API's EnforcementServiceBanOrganizationBody object.
 type BanOrganizationBody struct {
 	Message string `json:"message,omitempty"`
@@ -266,6 +359,244 @@ type UpdateFirewallRuleBody struct {
 // UpdateFirewallRuleSetBody is the API's FirewallServiceUpdateFirewallRuleSetBody object.
 type UpdateFirewallRuleSetBody struct {
 	Ruleset *FirewallRuleSetInput `json:"ruleset,omitempty"`
+}
+
+// AddGameBanBody is the API's GameBanListServiceAddGameBanBody object.
+type AddGameBanBody struct {
+	// Length in hours; 0 is permanent.
+	DurationHours int32  `json:"durationHours,omitempty"`
+	Evidence      string `json:"evidence,omitempty"`
+	EvidenceURL   string `json:"evidenceUrl,omitempty"`
+	// SteamID64 or the game's player id or name.
+	PlayerID   string `json:"playerId,omitempty"`
+	PlayerName string `json:"playerName,omitempty"`
+	Reason     string `json:"reason,omitempty"`
+}
+
+// ImportGameBansBody is the API's GameBanListServiceImportGameBansBody object.
+type ImportGameBansBody struct {
+	// The file content (at most 2 MiB, 5000 bans).
+	Content string `json:"content,omitempty"`
+	// csv or json.
+	Format string `json:"format,omitempty"`
+}
+
+// RetryGameBanEnforcementBody is the API's GameBanListServiceRetryGameBanEnforcementBody object.
+type RetryGameBanEnforcementBody struct {
+}
+
+// UpdateGameBanListBody is the API's GameBanListServiceUpdateGameBanListBody object.
+type UpdateGameBanListBody struct {
+	Description string   `json:"description,omitempty"`
+	ListingIDs  []string `json:"listingIds,omitempty"`
+	Name        string   `json:"name,omitempty"`
+}
+
+// CheckGameListingAgainBody is the API's GameDashboardServiceCheckGameListingAgainBody object.
+type CheckGameListingAgainBody struct {
+}
+
+// CreateGameListingFromHostedBody is the API's GameDashboardServiceCreateGameListingFromHostedBody object.
+type CreateGameListingFromHostedBody struct {
+	Public *bool `json:"public,omitempty"`
+}
+
+// FollowGameServerBody is the API's GameDashboardServiceFollowGameServerBody object.
+type FollowGameServerBody struct {
+	OnOffline *bool `json:"onOffline,omitempty"`
+	OnOnline  *bool `json:"onOnline,omitempty"`
+	OnRestart *bool `json:"onRestart,omitempty"`
+	OnWipe    *bool `json:"onWipe,omitempty"`
+}
+
+// ResetGameListingCredentialTLSPinBody is the API's GameDashboardServiceResetGameListingCredentialTlsPinBody object.
+type ResetGameListingCredentialTLSPinBody struct {
+}
+
+// RotateGameListingCredentialBody is the API's GameDashboardServiceRotateGameListingCredentialBody object.
+type RotateGameListingCredentialBody struct {
+	// New password (write-only).
+	Password string `json:"password,omitempty"`
+	// New port (0 = keep).
+	Port int32 `json:"port,omitempty"`
+	// New bearer token (write-only).
+	Token string `json:"token,omitempty"`
+	// New REST user name (empty = keep).
+	Username string `json:"username,omitempty"`
+}
+
+// SetGameListingCredentialBody is the API's GameDashboardServiceSetGameListingCredentialBody object.
+type SetGameListingCredentialBody struct {
+	// rcon_source, rcon_ark, rcon_minecraft, rcon_squad, webrcon_rust,
+	// rcon_battleye, rest_palworld, token_satisfactory or telnet_7dtd.
+	Kind string `json:"kind,omitempty"`
+	// RCON, telnet or REST password (write-only).
+	Password string `json:"password,omitempty"`
+	// RCON, REST or telnet port (not the game or query port).
+	Port int32 `json:"port,omitempty"`
+	// Bearer token (Satisfactory; write-only).
+	Token string `json:"token,omitempty"`
+	// REST user name (Palworld: "admin" when empty).
+	Username string `json:"username,omitempty"`
+}
+
+// SetGameListingPlayerTrackingBody is the API's GameDashboardServiceSetGameListingPlayerTrackingBody object.
+type SetGameListingPlayerTrackingBody struct {
+	Enabled *bool `json:"enabled,omitempty"`
+}
+
+// TestGameListingCredentialBody is the API's GameDashboardServiceTestGameListingCredentialBody object.
+type TestGameListingCredentialBody struct {
+	// Cloudflare Turnstile token (same rule as server tests).
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// UpdateGameListingBody is the API's GameDashboardServiceUpdateGameListingBody object.
+type UpdateGameListingBody struct {
+	Description string `json:"description,omitempty"`
+	Label       string `json:"label,omitempty"`
+	// Turn NodeRings' queries of the server off (false) or back on (true).
+	// Only the organization that verified (claimed) the server may set it.
+	// Off: the server is not queried and leaves the public pages, and no one
+	// can add it again; owner.inactive_reason is "owner_off".
+	MonitoringEnabled *bool `json:"monitoringEnabled,omitempty"`
+	Public            *bool `json:"public,omitempty"`
+	QueryEnabled      *bool `json:"queryEnabled,omitempty"`
+	ShowPlayerNames   *bool `json:"showPlayerNames,omitempty"`
+	ShowPlayers       *bool `json:"showPlayers,omitempty"`
+	StorePlayerNames  *bool `json:"storePlayerNames,omitempty"`
+}
+
+// VerifyGameListingOwnershipBody is the API's GameDashboardServiceVerifyGameListingOwnershipBody object.
+type VerifyGameListingOwnershipBody struct {
+}
+
+// CreatePublicGameServerReportBody is the API's GameMetricsAbuseServiceCreatePublicGameServerReportBody object.
+type CreatePublicGameServerReportBody struct {
+	Details string `json:"details,omitempty"`
+	// spam, offensive, fake_population, impersonation, wrong_information or other.
+	Reason string `json:"reason,omitempty"`
+	// Cloudflare Turnstile token.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// ResolveGameMetricsFakePopulationBody is the API's GameMetricsAdminServiceResolveGameMetricsFakePopulationBody object.
+type ResolveGameMetricsFakePopulationBody struct {
+	// confirm (not ranked, public label) or clear.
+	Action string `json:"action,omitempty"`
+	// Public reason shown on the server page (required to confirm).
+	PublicReason string `json:"publicReason,omitempty"`
+}
+
+// ResolveGameMetricsPlayerRemovalRequestBody is the API's GameMetricsAdminServiceResolveGameMetricsPlayerRemovalRequestBody object.
+type ResolveGameMetricsPlayerRemovalRequestBody struct {
+	// Suppress the name on every server, not only this one.
+	AllServers *bool `json:"allServers,omitempty"`
+	// true: suppress the name; false: reject.
+	Approve *bool  `json:"approve,omitempty"`
+	Note    string `json:"note,omitempty"`
+}
+
+// ResolveGameMetricsReportBody is the API's GameMetricsAdminServiceResolveGameMetricsReportBody object.
+type ResolveGameMetricsReportBody struct {
+	// hide (no public page), unlist (page by link only) or clear (shown again).
+	Action string `json:"action,omitempty"`
+	// Shown to the owner on their dashboard.
+	Reason string `json:"reason,omitempty"`
+}
+
+// SetGameMetricsServerPlayerTrackingBody is the API's GameMetricsAdminServiceSetGameMetricsServerPlayerTrackingBody object.
+type SetGameMetricsServerPlayerTrackingBody struct {
+	Enabled *bool  `json:"enabled,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// SetStatusPageBlockedBody is the API's GameMetricsAdminServiceSetStatusPageBlockedBody object.
+type SetStatusPageBlockedBody struct {
+	Blocked *bool `json:"blocked,omitempty"`
+	// Shown to the owner (blocking only).
+	Reason string `json:"reason,omitempty"`
+}
+
+// SubscribeToGameServerBody is the API's GameMetricsPublicServiceSubscribeToGameServerBody object.
+type SubscribeToGameServerBody struct {
+	Email string `json:"email,omitempty"`
+	// Interface language of the page (emails are in English for now).
+	Locale string `json:"locale,omitempty"`
+	// Alerts wanted (defaults: offline, back online and wipe on).
+	OnOffline *bool `json:"onOffline,omitempty"`
+	OnOnline  *bool `json:"onOnline,omitempty"`
+	OnRestart *bool `json:"onRestart,omitempty"`
+	OnWipe    *bool `json:"onWipe,omitempty"`
+	// Cloudflare Turnstile token (required when Turnstile is on).
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+	// Honeypot: must stay empty.
+	Website string `json:"website,omitempty"`
+}
+
+// AddOrgPlayerFlagBody is the API's GamePlayerProfileServiceAddOrgPlayerFlagBody object.
+type AddOrgPlayerFlagBody struct {
+	// Lowercase letters, digits, "_" and "-", 1 to 32 characters (for example watch, trusted, cheater_suspect).
+	Label string `json:"label,omitempty"`
+}
+
+// AddOrgPlayerNoteBody is the API's GamePlayerProfileServiceAddOrgPlayerNoteBody object.
+type AddOrgPlayerNoteBody struct {
+	Body string `json:"body,omitempty"`
+}
+
+// SetGameServerAutomationRuleEnabledBody is the API's GameServerAutomationServiceSetGameServerAutomationRuleEnabledBody object.
+type SetGameServerAutomationRuleEnabledBody struct {
+	Enabled *bool `json:"enabled,omitempty"`
+}
+
+// UpdateGameServerAutomationRuleBody is the API's GameServerAutomationServiceUpdateGameServerAutomationRuleBody object.
+type UpdateGameServerAutomationRuleBody struct {
+	Rule *GameServerAutomationRuleInput `json:"rule,omitempty"`
+}
+
+// BanGameServerPlayerBody is the API's GameServerConsoleServiceBanGameServerPlayerBody object.
+type BanGameServerPlayerBody struct {
+	Hours  int32  `json:"hours,omitempty"`
+	Player string `json:"player,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// KickGameServerPlayerBody is the API's GameServerConsoleServiceKickGameServerPlayerBody object.
+type KickGameServerPlayerBody struct {
+	// Player name, id or number, as the game's player list shows it.
+	Player string `json:"player,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// MessageGameServerPlayersBody is the API's GameServerConsoleServiceMessageGameServerPlayersBody object.
+type MessageGameServerPlayersBody struct {
+	Text string `json:"text,omitempty"`
+}
+
+// RunGameServerConsoleCommandBody is the API's GameServerConsoleServiceRunGameServerConsoleCommandBody object.
+type RunGameServerConsoleCommandBody struct {
+	Command string `json:"command,omitempty"`
+}
+
+// SetGameServerRoleMembersBody is the API's GameServerConsoleServiceSetGameServerRoleMembersBody object.
+type SetGameServerRoleMembersBody struct {
+	UserIDs []string `json:"userIds,omitempty"`
+}
+
+// UpdateGameServerConsolePolicyBody is the API's GameServerConsoleServiceUpdateGameServerConsolePolicyBody object.
+type UpdateGameServerConsolePolicyBody struct {
+	Allow []string `json:"allow,omitempty"`
+	Deny  []string `json:"deny,omitempty"`
+}
+
+// UpdateGameServerRoleBody is the API's GameServerConsoleServiceUpdateGameServerRoleBody object.
+type UpdateGameServerRoleBody struct {
+	Description string   `json:"description,omitempty"`
+	ListingIDs  []string `json:"listingIds,omitempty"`
+	MaxBanHours int32    `json:"maxBanHours,omitempty"`
+	Name        string   `json:"name,omitempty"`
+	Preset      string   `json:"preset,omitempty"`
 }
 
 // ArchiveFilesBody is the API's GameServerServiceArchiveFilesBody object.
@@ -550,6 +881,10 @@ type UpdateNodeBody struct {
 type SetDefaultPaymentMethodBody struct {
 }
 
+// RecheckOrganizationRiskBody is the API's PaymentRiskAdminServiceRecheckOrganizationRiskBody object.
+type RecheckOrganizationRiskBody struct {
+}
+
 // AssignAgentBody is the API's PlatformServiceAssignAgentBody object.
 type AssignAgentBody struct {
 	AgentID string `json:"agentId,omitempty"`
@@ -568,6 +903,10 @@ type UpdatePlatformBody struct {
 	// any other value is rejected.
 	EndpointURL string `json:"endpointUrl,omitempty"`
 	Name        string `json:"name,omitempty"`
+}
+
+// FollowTrackedPlayerBody is the API's PlayerTrackingServiceFollowTrackedPlayerBody object.
+type FollowTrackedPlayerBody struct {
 }
 
 // ExpireConnectTaxRegistrationBody is the API's ProviderConnectServiceExpireConnectTaxRegistrationBody object.
@@ -646,6 +985,197 @@ type CreateProviderReviewReplyBody struct {
 // UpdateProviderReviewReplyBody: Update existing provider reply text.
 type UpdateProviderReviewReplyBody struct {
 	ReplyMessage string `json:"replyMessage,omitempty"`
+}
+
+// ApproveProviderVerificationBody is the API's ProviderVerificationServiceApproveProviderVerificationBody object.
+type ApproveProviderVerificationBody struct {
+	// Staff member who clicked Approve (the admin panel signs in with a shared login).
+	DecidedBy string `json:"decidedBy,omitempty"`
+	// Do not email the owners.
+	SkipEmail *bool `json:"skipEmail,omitempty"`
+}
+
+// RejectProviderVerificationBody is the API's ProviderVerificationServiceRejectProviderVerificationBody object.
+type RejectProviderVerificationBody struct {
+	DecidedBy string `json:"decidedBy,omitempty"`
+	// Shown to the provider and sent in the email.
+	Reason    string `json:"reason,omitempty"`
+	SkipEmail *bool  `json:"skipEmail,omitempty"`
+}
+
+// ApproveOutgoingTransferBody is the API's RegisteredDomainServiceApproveOutgoingTransferBody object.
+type ApproveOutgoingTransferBody struct {
+}
+
+// ConfirmRegistrantChangeBody is the API's RegisteredDomainServiceConfirmRegistrantChangeBody object.
+type ConfirmRegistrantChangeBody struct {
+	Approve *bool `json:"approve,omitempty"`
+}
+
+// DeleteRegisteredDomainBody is the API's RegisteredDomainServiceDeleteRegisteredDomainBody object.
+type DeleteRegisteredDomainBody struct {
+	// Typed confirmation: must equal name.
+	ConfirmName string `json:"confirmName,omitempty"`
+	// Code emailed to the org owners (30 min). Empty = send a code.
+	ConfirmationCode string `json:"confirmationCode,omitempty"`
+	ReauthToken      string `json:"reauthToken,omitempty"`
+}
+
+// GetDomainAuthCodeBody is the API's RegisteredDomainServiceGetDomainAuthCodeBody object.
+type GetDomainAuthCodeBody struct {
+	// Step-up token from ReauthenticateUser (10 minutes).
+	ReauthToken string `json:"reauthToken,omitempty"`
+}
+
+// RenewDomainBody is the API's RegisteredDomainServiceRenewDomainBody object.
+type RenewDomainBody struct {
+	IdempotencyKey string `json:"idempotencyKey,omitempty"`
+	Years          int32  `json:"years,omitempty"`
+}
+
+// ResendRegistrantVerificationBody is the API's RegisteredDomainServiceResendRegistrantVerificationBody object.
+type ResendRegistrantVerificationBody struct {
+}
+
+// ResetDomainAuthCodeBody is the API's RegisteredDomainServiceResetDomainAuthCodeBody object.
+type ResetDomainAuthCodeBody struct {
+	ReauthToken string `json:"reauthToken,omitempty"`
+}
+
+// RestoreDomainBody is the API's RegisteredDomainServiceRestoreDomainBody object.
+type RestoreDomainBody struct {
+	IdempotencyKey string `json:"idempotencyKey,omitempty"`
+}
+
+// RetryDomainTransferBody is the API's RegisteredDomainServiceRetryDomainTransferBody object.
+type RetryDomainTransferBody struct {
+	AuthCode string `json:"authCode,omitempty"`
+}
+
+// SetDomainAutoRenewBody is the API's RegisteredDomainServiceSetDomainAutoRenewBody object.
+type SetDomainAutoRenewBody struct {
+	AutoRenew *bool `json:"autoRenew,omitempty"`
+	// Required when turning auto-renew on.
+	MitConsent *bool `json:"mitConsent,omitempty"`
+	// Card for this domain's renewals (empty = org default card).
+	PaymentMethodID       string `json:"paymentMethodId,omitempty"`
+	WhoisPrivacyAutoRenew *bool  `json:"whoisPrivacyAutoRenew,omitempty"`
+}
+
+// SetDomainDNSSECBody is the API's RegisteredDomainServiceSetDomainDnssecBody object.
+type SetDomainDNSSECBody struct {
+	// CUSTOM mode: DNSKEY records (or ds_records where supported).
+	Dnskeys   []DomainDnskeyRecord `json:"dnskeys,omitempty"`
+	DSRecords []DomainDSRecord     `json:"dsRecords,omitempty"`
+	// - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+	//  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+	Mode DomainDNSSECMode `json:"mode,omitempty"`
+}
+
+// SetDomainNameserversBody is the API's RegisteredDomainServiceSetDomainNameserversBody object.
+type SetDomainNameserversBody struct {
+	// NODERINGS mode: copy the records the domain serves today into the
+	// NodeRings zone before the delegation moves (only when the zone is new
+	// or still empty).
+	ImportRecords *bool `json:"importRecords,omitempty"`
+	// Custom nameservers (2-13) when ns_mode is CUSTOM.
+	Nameservers []string `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode DomainNsMode `json:"nsMode,omitempty"`
+}
+
+// SetDomainPrivacyBody is the API's RegisteredDomainServiceSetDomainPrivacyBody object.
+type SetDomainPrivacyBody struct {
+	Enabled *bool `json:"enabled,omitempty"`
+	// Idempotency key for the privacy order created when enabling needs payment.
+	IdempotencyKey string `json:"idempotencyKey,omitempty"`
+}
+
+// SetDomainTransferLockBody is the API's RegisteredDomainServiceSetDomainTransferLockBody object.
+type SetDomainTransferLockBody struct {
+	Locked *bool `json:"locked,omitempty"`
+	// Step-up token from ReauthenticateUser; required to unlock.
+	ReauthToken string `json:"reauthToken,omitempty"`
+}
+
+// UpdateDomainContactsBody is the API's RegisteredDomainServiceUpdateDomainContactsBody object.
+type UpdateDomainContactsBody struct {
+	AdminContactID string `json:"adminContactId,omitempty"`
+	// Required for a registrant change.
+	ReauthToken         string `json:"reauthToken,omitempty"`
+	RegistrantContactID string `json:"registrantContactId,omitempty"`
+	// ICANN Transfer Policy opt-out of the 60-day lock after a registrant change.
+	SkipTransferLock *bool  `json:"skipTransferLock,omitempty"`
+	TechContactID    string `json:"techContactId,omitempty"`
+}
+
+// UpsertDomainGlueRecordBody is the API's RegisteredDomainServiceUpsertDomainGlueRecordBody object.
+type UpsertDomainGlueRecordBody struct {
+	IPv4 []string `json:"ipv4,omitempty"`
+	IPv6 []string `json:"ipv6,omitempty"`
+}
+
+// AddDomainHoldBody is the API's RegistrarAdminServiceAddDomainHoldBody object.
+type AddDomainHoldBody struct {
+	// Holds sit beside the state; any hold blocks risky mutations.
+	Hold   DomainHold `json:"hold,omitempty"`
+	Reason string     `json:"reason,omitempty"`
+}
+
+// MoveDomainToOrganizationBody is the API's RegistrarAdminServiceMoveDomainToOrganizationBody object.
+type MoveDomainToOrganizationBody struct {
+	// Reference to both owners' written consent.
+	Reason               string `json:"reason,omitempty"`
+	TargetOrganizationID string `json:"targetOrganizationId,omitempty"`
+}
+
+// RemoveDomainHoldBody is the API's RegistrarAdminServiceRemoveDomainHoldBody object.
+type RemoveDomainHoldBody struct {
+	// Holds sit beside the state; any hold blocks risky mutations.
+	Hold   DomainHold `json:"hold,omitempty"`
+	Reason string     `json:"reason,omitempty"`
+}
+
+// ReviewDomainOrderBody is the API's RegistrarAdminServiceReviewDomainOrderBody object.
+type ReviewDomainOrderBody struct {
+	Approve *bool  `json:"approve,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// SetClientHoldBody is the API's RegistrarAdminServiceSetClientHoldBody object.
+type SetClientHoldBody struct {
+	Enabled *bool  `json:"enabled,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// SetTldOfferingBody is the API's RegistrarAdminServiceSetTldOfferingBody object.
+type SetTldOfferingBody struct {
+	Blocked       *bool  `json:"blocked,omitempty"`
+	BlockedReason string `json:"blockedReason,omitempty"`
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category     TldCategory `json:"category,omitempty"`
+	DisplayOrder int32       `json:"displayOrder,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility     TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote string         `json:"eligibilityNote,omitempty"`
+	// Replaces the list when eligibility is RESIDENTS_ONLY.
+	EligibleCountries []string `json:"eligibleCountries,omitempty"`
+	Enabled           *bool    `json:"enabled,omitempty"`
+	Featured          *bool    `json:"featured,omitempty"`
+	// Manual sell price / markup override; null clears it.
+	PriceOverride map[string]any `json:"priceOverride,omitempty"`
+	Provider      string         `json:"provider,omitempty"`
+	Reason        string         `json:"reason,omitempty"`
+	RiskNote      string         `json:"riskNote,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier TldRiskTier `json:"riskTier,omitempty"`
+}
+
+// SyncDomainBody is the API's RegistrarAdminServiceSyncDomainBody object.
+type SyncDomainBody struct {
 }
 
 // CreateRoadmapFeatureRequestCommentBody is the API's RoadmapServiceCreateRoadmapFeatureRequestCommentBody object.
@@ -731,6 +1261,60 @@ type SetTicketStatusBody struct {
 // UpdateTicketTemplateBody is the API's TicketServiceUpdateTicketTemplateBody object.
 type UpdateTicketTemplateBody struct {
 	TicketTemplate *TicketTemplateInput `json:"ticketTemplate,omitempty"`
+}
+
+// AcknowledgeIncidentBody is the API's UptimeServiceAcknowledgeIncidentBody object.
+type AcknowledgeIncidentBody struct {
+}
+
+// CreateStatusIncidentUpdateBody is the API's UptimeServiceCreateStatusIncidentUpdateBody object.
+type CreateStatusIncidentUpdateBody struct {
+	IncidentID string `json:"incidentId,omitempty"`
+	Message    string `json:"message,omitempty"`
+	Status     string `json:"status,omitempty"`
+	Title      string `json:"title,omitempty"`
+}
+
+// PauseMonitorBody is the API's UptimeServicePauseMonitorBody object.
+type PauseMonitorBody struct {
+	Paused *bool `json:"paused,omitempty"`
+}
+
+// ResendChannelVerificationBody is the API's UptimeServiceResendChannelVerificationBody object.
+type ResendChannelVerificationBody struct {
+}
+
+// RotateHeartbeatTokenBody is the API's UptimeServiceRotateHeartbeatTokenBody object.
+type RotateHeartbeatTokenBody struct {
+}
+
+// TestChannelBody is the API's UptimeServiceTestChannelBody object.
+type TestChannelBody struct {
+}
+
+// TestMonitorBody is the API's UptimeServiceTestMonitorBody object.
+type TestMonitorBody struct {
+}
+
+// UpdateChannelBody is the API's UptimeServiceUpdateChannelBody object.
+type UpdateChannelBody struct {
+	Channel *ChannelInput `json:"channel,omitempty"`
+}
+
+// UpdateMaintenanceWindowBody is the API's UptimeServiceUpdateMaintenanceWindowBody object.
+type UpdateMaintenanceWindowBody struct {
+	Window *MaintenanceWindowInput `json:"window,omitempty"`
+}
+
+// UpdateMonitorBody is the API's UptimeServiceUpdateMonitorBody object.
+type UpdateMonitorBody struct {
+	// MonitorInput is the editable part of a monitor.
+	Monitor *MonitorInput `json:"monitor,omitempty"`
+}
+
+// UpdateStatusPageBody is the API's UptimeServiceUpdateStatusPageBody object.
+type UpdateStatusPageBody struct {
+	Page *StatusPageInput `json:"page,omitempty"`
 }
 
 // UpdateUserBody is the API's UserServiceUpdateUserBody object.
@@ -864,14 +1448,42 @@ const (
 	Protov1StatusSoftDeleted Protov1Status = "STATUS_SOFT_DELETED"
 )
 
+// AcknowledgeIncidentByLinkRequest is the API's v1AcknowledgeIncidentByLinkRequest object.
+type AcknowledgeIncidentByLinkRequest struct {
+	// token is the signed token from the alert's acknowledge link.
+	Token string `json:"token,omitempty"`
+}
+
+// AcknowledgeIncidentByLinkResponse is the API's v1AcknowledgeIncidentByLinkResponse object.
+type AcknowledgeIncidentByLinkResponse struct {
+	AcknowledgedAt      *time.Time `json:"acknowledgedAt,omitempty"`
+	AlreadyAcknowledged bool       `json:"alreadyAcknowledged,omitempty"`
+	MonitorName         string     `json:"monitorName,omitempty"`
+}
+
 // AddAddonToSubscriptionResponse is the API's v1AddAddonToSubscriptionResponse object.
 type AddAddonToSubscriptionResponse struct {
 	AddonSubscription *AddonSubscription `json:"addonSubscription,omitempty"`
 }
 
+// AddGameBanResponse is the API's v1AddGameBanResponse object.
+type AddGameBanResponse struct {
+	Ban *GameBan `json:"ban,omitempty"`
+}
+
 // AddInternalCommentResponse is the API's v1AddInternalCommentResponse object.
 type AddInternalCommentResponse struct {
 	Comment *TicketInternalComment `json:"comment,omitempty"`
+}
+
+// AddOrgPlayerFlagResponse is the API's v1AddOrgPlayerFlagResponse object.
+type AddOrgPlayerFlagResponse struct {
+	Profile *OrgPlayerProfile `json:"profile,omitempty"`
+}
+
+// AddOrgPlayerNoteResponse is the API's v1AddOrgPlayerNoteResponse object.
+type AddOrgPlayerNoteResponse struct {
+	Profile *OrgPlayerProfile `json:"profile,omitempty"`
 }
 
 // AddServiceAccountToGroupRequest is the API's v1AddServiceAccountToGroupRequest object.
@@ -1024,6 +1636,46 @@ const (
 	AddonTypeAdditionalIP AddonType = "ADDON_TYPE_ADDITIONAL_IP"
 )
 
+// AdminDomainOrder is the API's v1AdminDomainOrder object.
+type AdminDomainOrder struct {
+	// Registrar cost of the order (ops only).
+	CostTotal        string         `json:"costTotal,omitempty"`
+	Order            *DomainOrder   `json:"order,omitempty"`
+	OrganizationName string         `json:"organizationName,omitempty"`
+	RiskReasons      []string       `json:"riskReasons,omitempty"`
+	RiskScore        int32          `json:"riskScore,omitempty"`
+	TaxEvidence      map[string]any `json:"taxEvidence,omitempty"`
+}
+
+// AdminRegisteredDomain is the API's v1AdminRegisteredDomain object.
+type AdminRegisteredDomain struct {
+	Domain           *RegisteredDomain `json:"domain,omitempty"`
+	OrganizationName string            `json:"organizationName,omitempty"`
+	Provider         string            `json:"provider,omitempty"`
+	ProviderDomainID string            `json:"providerDomainId,omitempty"`
+}
+
+// AdminStatusPage: AdminStatusPage is a status page as staff see it.
+type AdminStatusPage struct {
+	// blocked_at is set while the page is blocked.
+	BlockedAt        *time.Time `json:"blockedAt,omitempty"`
+	BlockedBy        string     `json:"blockedBy,omitempty"`
+	BlockedReason    string     `json:"blockedReason,omitempty"`
+	Components       []string   `json:"components,omitempty"`
+	CreatedAt        *time.Time `json:"createdAt,omitempty"`
+	Description      string     `json:"description,omitempty"`
+	ID               string     `json:"id,omitempty"`
+	Indexable        bool       `json:"indexable,omitempty"`
+	OrganizationID   string     `json:"organizationId,omitempty"`
+	OrganizationName string     `json:"organizationName,omitempty"`
+	Public           bool       `json:"public,omitempty"`
+	// Titles of the latest posted updates (newest first, at most 5).
+	RecentUpdates []string   `json:"recentUpdates,omitempty"`
+	Slug          string     `json:"slug,omitempty"`
+	Title         string     `json:"title,omitempty"`
+	UpdatedAt     *time.Time `json:"updatedAt,omitempty"`
+}
+
 // Agent is the API's v1Agent object.
 type Agent struct {
 	AgentPublicIP       string             `json:"agentPublicIp,omitempty"`
@@ -1144,6 +1796,8 @@ type AttachPaymentMethodRequest struct {
 	// Create an off-session SetupIntent and return its client secret. The
 	// browser confirms the card, then calls again with setup_intent_id.
 	CreateSetupIntent *bool `json:"createSetupIntent,omitempty"`
+	// Fingerprint event id from the website's device check (payment risk monitor only).
+	DeviceEventID string `json:"deviceEventId,omitempty"`
 	// Optional: custom metadata
 	Metadata map[string]any `json:"metadata,omitempty"`
 	// Payment method details.
@@ -1167,6 +1821,49 @@ type AttachPaymentMethodResponse struct {
 	PaymentMethod  *PaymentMethod `json:"paymentMethod,omitempty"`
 	RequiresAction bool           `json:"requiresAction,omitempty"`
 	SetupIntentID  string         `json:"setupIntentId,omitempty"`
+}
+
+// AttributionTouch: One marketing touch: how a visitor arrived on the site. No IP, user agent or
+// other personal data.
+type AttributionTouch struct {
+	// Coarse bucket picked by the client: organic_search, blog, chatgpt, direct...
+	Channel string `json:"channel,omitempty"`
+	// Landing path without query string ("/blog/some-post").
+	LandingPath string `json:"landingPath,omitempty"`
+	// Value of a ?ref= query parameter.
+	Ref string `json:"ref,omitempty"`
+	// Host of the external page that linked to us ("news.ycombinator.com").
+	ReferrerHost string `json:"referrerHost,omitempty"`
+	// RFC 3339 time of the touch.
+	Timestamp   string `json:"timestamp,omitempty"`
+	UtmCampaign string `json:"utmCampaign,omitempty"`
+	UtmContent  string `json:"utmContent,omitempty"`
+	UtmMedium   string `json:"utmMedium,omitempty"`
+	UtmSource   string `json:"utmSource,omitempty"`
+	UtmTerm     string `json:"utmTerm,omitempty"`
+}
+
+// AuditEvent: AuditEvent is one entry of the organization audit log.
+type AuditEvent struct {
+	// rcon.command, rcon.kick, rcon.ban, rcon.message, rcon.players,
+	// players.view, players.export, console.policy_update, role.create,
+	// role.update, role.delete, role.assign, role.members_set.
+	Action  string `json:"action,omitempty"`
+	ActorID string `json:"actorId,omitempty"`
+	// E-mail or name of the actor when the event was written.
+	ActorLabel string `json:"actorLabel,omitempty"`
+	// user, service_account or system.
+	ActorType     string         `json:"actorType,omitempty"`
+	ClientIP      string         `json:"clientIp,omitempty"`
+	CreateTime    *time.Time     `json:"createTime,omitempty"`
+	Detail        map[string]any `json:"detail,omitempty"`
+	ID            string         `json:"id,omitempty"`
+	ResourceID    string         `json:"resourceId,omitempty"`
+	ResourceLabel string         `json:"resourceLabel,omitempty"`
+	// game_listing, role, ...
+	ResourceType string `json:"resourceType,omitempty"`
+	// started, ok, denied, failed or rate_limited.
+	Result string `json:"result,omitempty"`
 }
 
 // AuthorizeResponse is the API's v1AuthorizeResponse object.
@@ -1262,6 +1959,11 @@ const (
 	BackupStorageCompressionZstd        BackupStorageCompression = "BACKUP_STORAGE_COMPRESSION_ZSTD"
 )
 
+// BanGameServerPlayerResponse is the API's v1BanGameServerPlayerResponse object.
+type BanGameServerPlayerResponse struct {
+	Result *GameServerConsoleOutput `json:"result,omitempty"`
+}
+
 // BatchRecordUsageRequest is the API's v1BatchRecordUsageRequest object.
 type BatchRecordUsageRequest struct {
 	Records []RecordUsageRequest `json:"records,omitempty"`
@@ -1300,6 +2002,21 @@ const (
 	BillingTypeUsage        BillingType = "BILLING_TYPE_USAGE"
 	BillingTypeFree         BillingType = "BILLING_TYPE_FREE"
 	BillingTypePercentage   BillingType = "BILLING_TYPE_PERCENTAGE"
+)
+
+// BlogSubscriptionStatus: State of a blog email subscription.
+//
+//   - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+//   - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+//   - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+type BlogSubscriptionStatus string
+
+// Values of BlogSubscriptionStatus.
+const (
+	BlogSubscriptionStatusUnspecified  BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_UNSPECIFIED"
+	BlogSubscriptionStatusPending      BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_PENDING"
+	BlogSubscriptionStatusVerified     BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_VERIFIED"
+	BlogSubscriptionStatusUnsubscribed BlogSubscriptionStatus = "BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED"
 )
 
 // CPUType is an API enum.
@@ -1379,6 +2096,21 @@ type ChangePasswordRequest struct {
 	OldPassword string `json:"oldPassword,omitempty"`
 }
 
+// ChannelInput is the API's v1ChannelInput object.
+type ChannelInput struct {
+	// bot_token and chat_id for telegram.
+	BotToken string `json:"botToken,omitempty"`
+	ChatID   string `json:"chatId,omitempty"`
+	// email for e-mail channels.
+	Email    string   `json:"email,omitempty"`
+	Enabled  *bool    `json:"enabled,omitempty"`
+	Kind     string   `json:"kind,omitempty"`
+	Name     string   `json:"name,omitempty"`
+	NotifyOn []string `json:"notifyOn,omitempty"`
+	// url for webhook, discord, slack and teams (https only).
+	URL string `json:"url,omitempty"`
+}
+
 // ChargeTiming is an API enum.
 type ChargeTiming string
 
@@ -1419,6 +2151,48 @@ type CheckDNSGeoRecordResponse struct {
 	MatchedBy   string `json:"matchedBy,omitempty"`
 	MatchedCode string `json:"matchedCode,omitempty"`
 	Rdata       string `json:"rdata,omitempty"`
+}
+
+// CheckDomainsRequest is the API's v1CheckDomainsRequest object.
+type CheckDomainsRequest struct {
+	Names []string `json:"names,omitempty"`
+}
+
+// CheckDomainsResponse is the API's v1CheckDomainsResponse object.
+type CheckDomainsResponse struct {
+	Results []DomainSearchResult `json:"results,omitempty"`
+}
+
+// CheckGameListingAgainResponse is the API's v1CheckGameListingAgainResponse object.
+type CheckGameListingAgainResponse struct {
+	// One public or owned game server listing.
+	Listing *GameListing `json:"listing,omitempty"`
+	// What happened, or what to do next.
+	Message string `json:"message,omitempty"`
+	// The server answered the check.
+	Online bool `json:"online,omitempty"`
+	// The server was retired and is monitored again.
+	Reactivated bool `json:"reactivated,omitempty"`
+}
+
+// CheckTransferRequest is the API's v1CheckTransferRequest object.
+type CheckTransferRequest struct {
+	Names []string `json:"names,omitempty"`
+}
+
+// CheckTransferResponse is the API's v1CheckTransferResponse object.
+type CheckTransferResponse struct {
+	Results []TransferCheckResult `json:"results,omitempty"`
+}
+
+// CheckoutDomainOrderResponse is the API's v1CheckoutDomainOrderResponse object.
+type CheckoutDomainOrderResponse struct {
+	ClientSecret    string       `json:"clientSecret,omitempty"`
+	Order           *DomainOrder `json:"order,omitempty"`
+	PaymentIntentID string       `json:"paymentIntentId,omitempty"`
+	// Card needs 3-D Secure: run stripe.confirmCardPayment(client_secret), then ConfirmDomainOrder.
+	RequiresAction bool             `json:"requiresAction,omitempty"`
+	State          DomainOrderState `json:"state,omitempty"`
 }
 
 // City is the API's v1City object.
@@ -1652,6 +2426,63 @@ const (
 	ComputeTypeGameServer        ComputeType = "COMPUTE_TYPE_GAME_SERVER"
 )
 
+// ConfirmBlogSubscriptionRequest is the API's v1ConfirmBlogSubscriptionRequest object.
+type ConfirmBlogSubscriptionRequest struct {
+	// Token from the confirmation email link.
+	Token string `json:"token,omitempty"`
+}
+
+// ConfirmBlogSubscriptionResponse is the API's v1ConfirmBlogSubscriptionResponse object.
+type ConfirmBlogSubscriptionResponse struct {
+	// Address with the local part masked, for example "j***@example.com".
+	MaskedEmail string `json:"maskedEmail,omitempty"`
+	Message     string `json:"message,omitempty"`
+	// State of a blog email subscription.
+	//
+	//  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+	//  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+	//  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+	Status BlogSubscriptionStatus `json:"status,omitempty"`
+}
+
+// ConfirmChannelEmailRequest is the API's v1ConfirmChannelEmailRequest object.
+type ConfirmChannelEmailRequest struct {
+	Token string `json:"token,omitempty"`
+}
+
+// ConfirmChannelEmailResponse is the API's v1ConfirmChannelEmailResponse object.
+type ConfirmChannelEmailResponse struct {
+	Email string `json:"email,omitempty"`
+}
+
+// ConfirmGameServerSubscriptionRequest is the API's v1ConfirmGameServerSubscriptionRequest object.
+type ConfirmGameServerSubscriptionRequest struct {
+	Token string `json:"token,omitempty"`
+}
+
+// ConfirmGameServerSubscriptionResponse is the API's v1ConfirmGameServerSubscriptionResponse object.
+type ConfirmGameServerSubscriptionResponse struct {
+	// Token of the manage-subscriptions link.
+	ManageToken string `json:"manageToken,omitempty"`
+	MaskedEmail string `json:"maskedEmail,omitempty"`
+	// State of one email subscription.
+	//
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_PENDING: Waiting for the confirmation link.
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_CONFIRMED: Confirmed: alerts are emailed.
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_UNSUBSCRIBED: Ended by the subscriber.
+	Status GameServerSubscriptionStatus `json:"status,omitempty"`
+	// One server subscription as its subscriber sees it.
+	Subscription *GameServerSubscription `json:"subscription,omitempty"`
+}
+
+// ConfirmRegistrantChangeResponse is the API's v1ConfirmRegistrantChangeResponse object.
+type ConfirmRegistrantChangeResponse struct {
+	// A change of registrant as shown on the anonymous approval page.
+	Change     *RegistrantChangeDetails `json:"change,omitempty"`
+	DomainName string                   `json:"domainName,omitempty"`
+	State      RegistrantChangeState    `json:"state,omitempty"`
+}
+
 // ConfirmTicketAttachmentUploadRequest is the API's v1ConfirmTicketAttachmentUploadRequest object.
 type ConfirmTicketAttachmentUploadRequest struct {
 	UploadToken string `json:"uploadToken,omitempty"`
@@ -1707,6 +2538,73 @@ type ConnectTaxSettingsDetails struct {
 	Status        string             `json:"status,omitempty"`
 }
 
+// ContactFieldError is the API's v1ContactFieldError object.
+type ContactFieldError struct {
+	Code string `json:"code,omitempty"`
+	// Field name (or "<tld>.<field>").
+	Field   string `json:"field,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+// ContactFieldOption is the API's v1ContactFieldOption object.
+type ContactFieldOption struct {
+	Label string `json:"label,omitempty"`
+	Value string `json:"value,omitempty"`
+}
+
+// ContactFieldSpec: Spec of one contact form field, rendered dynamically by the frontend.
+type ContactFieldSpec struct {
+	Description string `json:"description,omitempty"`
+	Label       string `json:"label,omitempty"`
+	MaxLength   int32  `json:"maxLength,omitempty"`
+	// Key: a DomainContact field name, or "<tld>.<field>" inside extension_data.
+	Name    string               `json:"name,omitempty"`
+	Options []ContactFieldOption `json:"options,omitempty"`
+	// RE2 pattern the value must match (optional).
+	Pattern     string `json:"pattern,omitempty"`
+	Placeholder string `json:"placeholder,omitempty"`
+	Required    bool   `json:"required,omitempty"`
+	// Only required when this condition holds, e.g. "kind=organization" or "country!=ES".
+	RequiredWhen string `json:"requiredWhen,omitempty"`
+	// TLD the field belongs to (empty for base contact fields).
+	Tld string `json:"tld,omitempty"`
+	// Input type of a dynamic contact field.
+	//
+	//  - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).
+	Type ContactFieldType `json:"type,omitempty"`
+}
+
+// ContactFieldType: Input type of a dynamic contact field.
+//
+//   - CONTACT_FIELD_TYPE_ACCEPTANCE: Checkbox that must be ticked (e.g. es_annex_acceptance).
+type ContactFieldType string
+
+// Values of ContactFieldType.
+const (
+	ContactFieldTypeUnspecified ContactFieldType = "CONTACT_FIELD_TYPE_UNSPECIFIED"
+	ContactFieldTypeString      ContactFieldType = "CONTACT_FIELD_TYPE_STRING"
+	ContactFieldTypeSelect      ContactFieldType = "CONTACT_FIELD_TYPE_SELECT"
+	ContactFieldTypeBoolean     ContactFieldType = "CONTACT_FIELD_TYPE_BOOLEAN"
+	ContactFieldTypeDate        ContactFieldType = "CONTACT_FIELD_TYPE_DATE"
+	ContactFieldTypeCountry     ContactFieldType = "CONTACT_FIELD_TYPE_COUNTRY"
+	ContactFieldTypeEmail       ContactFieldType = "CONTACT_FIELD_TYPE_EMAIL"
+	ContactFieldTypePhone       ContactFieldType = "CONTACT_FIELD_TYPE_PHONE"
+	ContactFieldTypeAcceptance  ContactFieldType = "CONTACT_FIELD_TYPE_ACCEPTANCE"
+)
+
+// ContactRequirements is the API's v1ContactRequirements object.
+type ContactRequirements struct {
+	// Registrant country must be one of these (empty = any).
+	AllowedCountries []string           `json:"allowedCountries,omitempty"`
+	Fields           []ContactFieldSpec `json:"fields,omitempty"`
+	Note             string             `json:"note,omitempty"`
+	// Operation a TLD requirement lookup is for.
+	Operation DomainOperation `json:"operation,omitempty"`
+	// Registrant must be an organization.
+	OrganizationRequired bool   `json:"organizationRequired,omitempty"`
+	Tld                  string `json:"tld,omitempty"`
+}
+
 // ConversationInfo is the API's v1ConversationInfo object.
 type ConversationInfo struct {
 	ConversationID string `json:"conversationId,omitempty"`
@@ -1731,6 +2629,19 @@ type ConvertCurrencyResponse struct {
 type Country struct {
 	Cities []City `json:"cities,omitempty"`
 	Name   string `json:"name,omitempty"`
+}
+
+// CountryContactRules is the API's v1CountryContactRules object.
+type CountryContactRules struct {
+	Country string `json:"country,omitempty"`
+	Name    string `json:"name,omitempty"`
+	// Calling code, e.g. "+31".
+	PhoneCountryCode   string               `json:"phoneCountryCode,omitempty"`
+	PostalCodeExample  string               `json:"postalCodeExample,omitempty"`
+	PostalCodePattern  string               `json:"postalCodePattern,omitempty"`
+	PostalCodeRequired bool                 `json:"postalCodeRequired,omitempty"`
+	StateRequired      bool                 `json:"stateRequired,omitempty"`
+	States             []ContactFieldOption `json:"states,omitempty"`
 }
 
 // Coupon: A discount. Codes customers type live in CouponCode. Provider coupons apply
@@ -1965,6 +2876,18 @@ type CreateAgentRequest struct {
 	Name             string         `json:"name,omitempty"`
 }
 
+// CreateChannelRequest is the API's v1CreateChannelRequest object.
+type CreateChannelRequest struct {
+	Channel *ChannelInput `json:"channel,omitempty"`
+}
+
+// CreateChannelResponse is the API's v1CreateChannelResponse object.
+type CreateChannelResponse struct {
+	Channel *UptimeChannel `json:"channel,omitempty"`
+	// webhook_secret is the Standard Webhooks signing secret, shown once.
+	WebhookSecret string `json:"webhookSecret,omitempty"`
+}
+
 // CreateClientReviewRequest is the API's v1CreateClientReviewRequest object.
 type CreateClientReviewRequest struct {
 	Comment          string `json:"comment,omitempty"`
@@ -2088,6 +3011,30 @@ type CreateDNSZoneResponse struct {
 	Zone *DNSZone `json:"zone,omitempty"`
 }
 
+// CreateDomainContactRequest is the API's v1CreateDomainContactRequest object.
+type CreateDomainContactRequest struct {
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Contact *DomainContactInput `json:"contact,omitempty"`
+	// Validate against the requirements of these TLDs too.
+	Tlds []string `json:"tlds,omitempty"`
+}
+
+// CreateDomainOrderRequest: CreateDomainOrder and UpdateDomainOrder errors carry a google.rpc.ErrorInfo
+// (domain "registrar.noderings.com"). TRANSFER_CANNOT_BE_MIXED
+// (InvalidArgument): transfer_in items are charged at submission and must be
+// ordered on their own, without registrations, renewals, restores or privacy.
+type CreateDomainOrderRequest struct {
+	// Default registrant contact for all items.
+	ContactID string `json:"contactId,omitempty"`
+	// Client-supplied key; repeating it returns the same order.
+	IdempotencyKey string                 `json:"idempotencyKey,omitempty"`
+	Items          []DomainOrderItemInput `json:"items,omitempty"`
+	Nameservers    []string               `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode DomainNsMode `json:"nsMode,omitempty"`
+}
+
 // CreateDomainRequest is the API's v1CreateDomainRequest object.
 type CreateDomainRequest struct {
 	Name             string           `json:"name,omitempty"`
@@ -2141,6 +3088,104 @@ type CreateFirewallRuleSetResponse struct {
 	Success bool             `json:"success,omitempty"`
 }
 
+// CreateGameBanListRequest is the API's v1CreateGameBanListRequest object.
+type CreateGameBanListRequest struct {
+	Description string   `json:"description,omitempty"`
+	ListingIDs  []string `json:"listingIds,omitempty"`
+	Name        string   `json:"name,omitempty"`
+}
+
+// CreateGameBanListResponse is the API's v1CreateGameBanListResponse object.
+type CreateGameBanListResponse struct {
+	List *GameBanList `json:"list,omitempty"`
+}
+
+// CreateGameListingFromHostedResponse is the API's v1CreateGameListingFromHostedResponse object.
+type CreateGameListingFromHostedResponse struct {
+	// One public or owned game server listing.
+	Listing *GameListing `json:"listing,omitempty"`
+}
+
+// CreateGameListingRequest is the API's v1CreateGameListingRequest object.
+type CreateGameListingRequest struct {
+	// host[:port]; the game's default port when omitted.
+	Address     string `json:"address,omitempty"`
+	Description string `json:"description,omitempty"`
+	// Game registry id, for example "rust".
+	Game         string `json:"game,omitempty"`
+	Label        string `json:"label,omitempty"`
+	Public       *bool  `json:"public,omitempty"`
+	QueryEnabled *bool  `json:"queryEnabled,omitempty"`
+	// Query port (0 = the game's default).
+	QueryPort int32 `json:"queryPort,omitempty"`
+	// Cloudflare Turnstile token.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// CreateGameListingResponse is the API's v1CreateGameListingResponse object.
+type CreateGameListingResponse struct {
+	// One public or owned game server listing.
+	Listing *GameListing `json:"listing,omitempty"`
+}
+
+// CreateGameMetricsAPIKeyRequest is the API's v1CreateGameMetricsApiKeyRequest object.
+type CreateGameMetricsAPIKeyRequest struct {
+	// A label such as "Discord bot" or "Website widget".
+	Name string `json:"name,omitempty"`
+}
+
+// CreateGameMetricsAPIKeyResponse is the API's v1CreateGameMetricsApiKeyResponse object.
+type CreateGameMetricsAPIKeyResponse struct {
+	// A Game Metrics API key of the organization. The key itself is shown only
+	// once, in CreateGameMetricsApiKeyResponse.
+	APIKey *GameMetricsAPIKey `json:"apiKey,omitempty"`
+	// The full key (nrk_...). Shown only once; store it securely.
+	Key string `json:"key,omitempty"`
+}
+
+// CreateGameMetricsIPBlockRequest is the API's v1CreateGameMetricsIpBlockRequest object.
+type CreateGameMetricsIPBlockRequest struct {
+	IP string `json:"ip,omitempty"`
+	// Game port to block; 0 = the whole address.
+	Port   int32  `json:"port,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// CreateGameMetricsIPBlockResponse is the API's v1CreateGameMetricsIpBlockResponse object.
+type CreateGameMetricsIPBlockResponse struct {
+	// Servers stopped by the block.
+	ServersStopped int32 `json:"serversStopped,omitempty"`
+}
+
+// CreateGameMetricsPlayerRemovalRequestRequest is the API's v1CreateGameMetricsPlayerRemovalRequestRequest object.
+type CreateGameMetricsPlayerRemovalRequestRequest struct {
+	// How a moderator can reach the player (optional).
+	Contact string `json:"contact,omitempty"`
+	Details string `json:"details,omitempty"`
+	// Listing id of the server page that shows the name.
+	ListingID string `json:"listingId,omitempty"`
+	// The player name to remove.
+	PlayerName string `json:"playerName,omitempty"`
+	// Cloudflare Turnstile token.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// CreateGameMetricsPlayerRemovalRequestResponse is the API's v1CreateGameMetricsPlayerRemovalRequestResponse object.
+type CreateGameMetricsPlayerRemovalRequestResponse struct {
+	ID      string `json:"id,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+// CreateGameServerAutomationRuleRequest is the API's v1CreateGameServerAutomationRuleRequest object.
+type CreateGameServerAutomationRuleRequest struct {
+	Rule *GameServerAutomationRuleInput `json:"rule,omitempty"`
+}
+
+// CreateGameServerAutomationRuleResponse is the API's v1CreateGameServerAutomationRuleResponse object.
+type CreateGameServerAutomationRuleResponse struct {
+	Rule *GameServerAutomationRule `json:"rule,omitempty"`
+}
+
 // CreateGameServerRequest is the API's v1CreateGameServerRequest object.
 type CreateGameServerRequest struct {
 	// accept_eula is the customer's agreement. Required when the egg has the EULA mark.
@@ -2154,6 +3199,20 @@ type CreateGameServerRequest struct {
 	RegionID               string            `json:"regionId,omitempty"`
 	TemplateID             string            `json:"templateId,omitempty"`
 	VersionValue           string            `json:"versionValue,omitempty"`
+}
+
+// CreateGameServerRoleRequest is the API's v1CreateGameServerRoleRequest object.
+type CreateGameServerRoleRequest struct {
+	Description string   `json:"description,omitempty"`
+	ListingIDs  []string `json:"listingIds,omitempty"`
+	MaxBanHours int32    `json:"maxBanHours,omitempty"`
+	Name        string   `json:"name,omitempty"`
+	Preset      string   `json:"preset,omitempty"`
+}
+
+// CreateGameServerRoleResponse is the API's v1CreateGameServerRoleResponse object.
+type CreateGameServerRoleResponse struct {
+	Role *GameServerRole `json:"role,omitempty"`
 }
 
 // CreateGroupRequest is the API's v1CreateGroupRequest object.
@@ -2175,6 +3234,11 @@ type CreateInviteRequest struct {
 	GroupID       string   `json:"groupId,omitempty"`
 	InviteeEmails []string `json:"inviteeEmails,omitempty"`
 	RoleID        string   `json:"roleId,omitempty"`
+}
+
+// CreateMaintenanceWindowRequest is the API's v1CreateMaintenanceWindowRequest object.
+type CreateMaintenanceWindowRequest struct {
+	Window *MaintenanceWindowInput `json:"window,omitempty"`
 }
 
 // CreateManualPayoutRequest: Manual Payout messages
@@ -2208,6 +3272,19 @@ type CreateMetricsWriteCredentialResponse struct {
 	Credential *MetricsWriteCredential `json:"credential,omitempty"`
 	// Plaintext token returned only on create/rotate. Store securely; it is not retrievable again.
 	Token string `json:"token,omitempty"`
+}
+
+// CreateMonitorRequest is the API's v1CreateMonitorRequest object.
+type CreateMonitorRequest struct {
+	// MonitorInput is the editable part of a monitor.
+	Monitor *MonitorInput `json:"monitor,omitempty"`
+}
+
+// CreateMonitorResponse is the API's v1CreateMonitorResponse object.
+type CreateMonitorResponse struct {
+	// heartbeat_url is shown once for heartbeat monitors (the token is not stored in clear).
+	HeartbeatURL string         `json:"heartbeatUrl,omitempty"`
+	Monitor      *UptimeMonitor `json:"monitor,omitempty"`
 }
 
 // CreateMonitoringLaunchRequest is the API's v1CreateMonitoringLaunchRequest object.
@@ -2373,6 +3450,12 @@ type CreateProviderReviewReplyResponse struct {
 	Review *ProviderReviewListItem `json:"review,omitempty"`
 }
 
+// CreatePublicGameServerReportResponse is the API's v1CreatePublicGameServerReportResponse object.
+type CreatePublicGameServerReportResponse struct {
+	ID      string `json:"id,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
 // CreateRegionRequest is the API's v1CreateRegionRequest object.
 type CreateRegionRequest struct {
 	CityCountryID string `json:"cityCountryId,omitempty"`
@@ -2433,6 +3516,11 @@ type CreateServiceAccountRequest struct {
 type CreateSnapshotResponse struct {
 	Snapshot *Snapshot `json:"snapshot,omitempty"`
 	Success  bool      `json:"success,omitempty"`
+}
+
+// CreateStatusPageRequest is the API's v1CreateStatusPageRequest object.
+type CreateStatusPageRequest struct {
+	Page *StatusPageInput `json:"page,omitempty"`
 }
 
 // CreateTicketAttachmentUploadResponse is the API's v1CreateTicketAttachmentUploadResponse object.
@@ -2523,9 +3611,12 @@ type CreditLedgerEntryProto struct {
 	CreatedAt      *time.Time `json:"createdAt,omitempty"`
 	CreditSource   string     `json:"creditSource,omitempty"`
 	Currency       string     `json:"currency,omitempty"`
+	Description    string     `json:"description,omitempty"`
 	EntryType      string     `json:"entryType,omitempty"`
 	ID             string     `json:"id,omitempty"`
 	IdempotencyKey string     `json:"idempotencyKey,omitempty"`
+	PeriodEnd      *time.Time `json:"periodEnd,omitempty"`
+	PeriodStart    *time.Time `json:"periodStart,omitempty"`
 	ReasonCode     string     `json:"reasonCode,omitempty"`
 	ReservedAfter  string     `json:"reservedAfter,omitempty"`
 }
@@ -2774,10 +3865,48 @@ type DatacenterInfo struct {
 	Name string `json:"name,omitempty"`
 }
 
+// DeleteGameBanListResponse is the API's v1DeleteGameBanListResponse object.
+type DeleteGameBanListResponse struct {
+}
+
+// DeleteGameListingCredentialResponse is the API's v1DeleteGameListingCredentialResponse object.
+type DeleteGameListingCredentialResponse struct {
+}
+
+// DeleteGameListingResponse is the API's v1DeleteGameListingResponse object.
+type DeleteGameListingResponse struct {
+}
+
+// DeleteGameMetricsIPBlockResponse is the API's v1DeleteGameMetricsIpBlockResponse object.
+type DeleteGameMetricsIPBlockResponse struct {
+}
+
+// DeleteGameServerAutomationRuleResponse is the API's v1DeleteGameServerAutomationRuleResponse object.
+type DeleteGameServerAutomationRuleResponse struct {
+}
+
+// DeleteGameServerRoleResponse is the API's v1DeleteGameServerRoleResponse object.
+type DeleteGameServerRoleResponse struct {
+}
+
+// DeleteOrgPlayerNoteResponse is the API's v1DeleteOrgPlayerNoteResponse object.
+type DeleteOrgPlayerNoteResponse struct {
+	Profile *OrgPlayerProfile `json:"profile,omitempty"`
+}
+
 // DeleteProviderReviewReplyResponse is the API's v1DeleteProviderReviewReplyResponse object.
 type DeleteProviderReviewReplyResponse struct {
 	// Provider UI: list and respond to client reviews (no VM identifiers: anonymous to provider).
 	Review *ProviderReviewListItem `json:"review,omitempty"`
+}
+
+// DeleteRegisteredDomainResponse is the API's v1DeleteRegisteredDomainResponse object.
+type DeleteRegisteredDomainResponse struct {
+	CodeExpiresAt *time.Time `json:"codeExpiresAt,omitempty"`
+	// A confirmation code was emailed; call again with it.
+	CodeSent bool `json:"codeSent,omitempty"`
+	// Deletion was submitted to the registrar.
+	Deleted bool `json:"deleted,omitempty"`
 }
 
 // DeleteRoadmapFeatureRequestCommentResponse is the API's v1DeleteRoadmapFeatureRequestCommentResponse object.
@@ -2877,6 +4006,12 @@ type DNSRecord struct {
 type DNSZone struct {
 	// Read-only: set by the API.
 	AssignedNameservers []string `json:"assignedNameservers,omitempty"`
+	// Why a zone does not resolve although its parent delegation may be correct.
+	//
+	//  - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over
+	// from the previous DNS host), so validating resolvers answer SERVFAIL.
+	// Remove that DS at the registrar, or enable DNSSEC here and replace it.
+	DelegationIssue DNSZoneDelegationIssue `json:"delegationIssue,omitempty"`
 	// Read-only: set by the API.
 	DelegationOk bool       `json:"delegationOk,omitempty"`
 	DNSSECMode   DNSSECMode `json:"dnssecMode,omitempty"`
@@ -2886,12 +4021,30 @@ type DNSZone struct {
 	ID   string `json:"id,omitempty"`
 	Name string `json:"name,omitempty"`
 	// Read-only: set by the API.
-	OrganizationID string       `json:"organizationId,omitempty"`
+	OrganizationID string `json:"organizationId,omitempty"`
+	// Key tags of the parent DS records that match no key we serve (DNSSEC_MISMATCH).
+	//
+	// Read-only: set by the API.
+	StaleDSKeyTags []int64      `json:"staleDsKeyTags,omitempty"`
 	State          DNSZoneState `json:"state,omitempty"`
 	Timestamps     *Timestamps  `json:"timestamps,omitempty"`
 	// Read-only: set by the API.
 	UnicastNameservers []string `json:"unicastNameservers,omitempty"`
 }
+
+// DNSZoneDelegationIssue: Why a zone does not resolve although its parent delegation may be correct.
+//
+//   - DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH: The parent publishes a DS that matches no key we serve (often left over
+//
+// from the previous DNS host), so validating resolvers answer SERVFAIL.
+// Remove that DS at the registrar, or enable DNSSEC here and replace it.
+type DNSZoneDelegationIssue string
+
+// Values of DNSZoneDelegationIssue.
+const (
+	DNSZoneDelegationIssueUnspecified    DNSZoneDelegationIssue = "DNS_ZONE_DELEGATION_ISSUE_UNSPECIFIED"
+	DNSZoneDelegationIssueDNSSECMismatch DNSZoneDelegationIssue = "DNS_ZONE_DELEGATION_ISSUE_DNSSEC_MISMATCH"
+)
 
 // DNSZoneState is an API enum.
 type DNSZoneState string
@@ -2952,6 +4105,794 @@ type Domain struct {
 	Timestamps       *Timestamps      `json:"timestamps,omitempty"`
 	VerificationType VerificationType `json:"verificationType,omitempty"`
 }
+
+// DomainAvailability: Availability of a name for registration.
+//
+//   - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+//   - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+//   - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+//   - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+//   - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+//   - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+//   - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+//   - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+type DomainAvailability string
+
+// Values of DomainAvailability.
+const (
+	DomainAvailabilityUnspecified DomainAvailability = "DOMAIN_AVAILABILITY_UNSPECIFIED"
+	DomainAvailabilityAvailable   DomainAvailability = "DOMAIN_AVAILABILITY_AVAILABLE"
+	DomainAvailabilityTaken       DomainAvailability = "DOMAIN_AVAILABILITY_TAKEN"
+	DomainAvailabilityPremium     DomainAvailability = "DOMAIN_AVAILABILITY_PREMIUM"
+	DomainAvailabilityUnsupported DomainAvailability = "DOMAIN_AVAILABILITY_UNSUPPORTED"
+	DomainAvailabilityReserved    DomainAvailability = "DOMAIN_AVAILABILITY_RESERVED"
+	DomainAvailabilityInvalid     DomainAvailability = "DOMAIN_AVAILABILITY_INVALID"
+	DomainAvailabilityBlocked     DomainAvailability = "DOMAIN_AVAILABILITY_BLOCKED"
+	DomainAvailabilityUnknown     DomainAvailability = "DOMAIN_AVAILABILITY_UNKNOWN"
+)
+
+// DomainContact is the API's v1DomainContact object.
+type DomainContact struct {
+	City           string `json:"city,omitempty"`
+	ConsentPublish bool   `json:"consentPublish,omitempty"`
+	Country        string `json:"country,omitempty"`
+	// Number of live domains using this contact (cannot be deleted while > 0).
+	//
+	// Read-only: set by the API.
+	DomainCount     int32          `json:"domainCount,omitempty"`
+	Email           string         `json:"email,omitempty"`
+	EmailVerified   bool           `json:"emailVerified,omitempty"`
+	EmailVerifiedAt *time.Time     `json:"emailVerifiedAt,omitempty"`
+	ExtensionData   map[string]any `json:"extensionData,omitempty"`
+	Fax             string         `json:"fax,omitempty"`
+	FirstName       string         `json:"firstName,omitempty"`
+	// Read-only: set by the API.
+	ID           string            `json:"id,omitempty"`
+	IsDefault    bool              `json:"isDefault,omitempty"`
+	Kind         DomainContactKind `json:"kind,omitempty"`
+	Label        string            `json:"label,omitempty"`
+	LastName     string            `json:"lastName,omitempty"`
+	Organization string            `json:"organization,omitempty"`
+	// Read-only: set by the API.
+	OrganizationID string      `json:"organizationId,omitempty"`
+	Phone          string      `json:"phone,omitempty"`
+	PhoneExt       string      `json:"phoneExt,omitempty"`
+	PostalCode     string      `json:"postalCode,omitempty"`
+	State          string      `json:"state,omitempty"`
+	Street         string      `json:"street,omitempty"`
+	Street2        string      `json:"street2,omitempty"`
+	Timestamps     *Timestamps `json:"timestamps,omitempty"`
+	VATID          string      `json:"vatId,omitempty"`
+}
+
+// DomainContactInput: Writable contact fields. ASCII only in v1; the server normalizes and validates.
+type DomainContactInput struct {
+	City           string `json:"city,omitempty"`
+	ConsentPublish *bool  `json:"consentPublish,omitempty"`
+	// ISO 3166-1 alpha-2.
+	Country string `json:"country,omitempty"`
+	Email   string `json:"email,omitempty"`
+	// TLD extension fields keyed by TLD.
+	ExtensionData map[string]any    `json:"extensionData,omitempty"`
+	Fax           string            `json:"fax,omitempty"`
+	FirstName     string            `json:"firstName,omitempty"`
+	IsDefault     *bool             `json:"isDefault,omitempty"`
+	Kind          DomainContactKind `json:"kind,omitempty"`
+	Label         string            `json:"label,omitempty"`
+	LastName      string            `json:"lastName,omitempty"`
+	Organization  string            `json:"organization,omitempty"`
+	// E.164 (+31201234567) or national format with country.
+	Phone      string `json:"phone,omitempty"`
+	PhoneExt   string `json:"phoneExt,omitempty"`
+	PostalCode string `json:"postalCode,omitempty"`
+	State      string `json:"state,omitempty"`
+	Street     string `json:"street,omitempty"`
+	Street2    string `json:"street2,omitempty"`
+	VATID      string `json:"vatId,omitempty"`
+}
+
+// DomainContactKind is an API enum.
+type DomainContactKind string
+
+// Values of DomainContactKind.
+const (
+	DomainContactKindUnspecified  DomainContactKind = "DOMAIN_CONTACT_KIND_UNSPECIFIED"
+	DomainContactKindIndividual   DomainContactKind = "DOMAIN_CONTACT_KIND_INDIVIDUAL"
+	DomainContactKindOrganization DomainContactKind = "DOMAIN_CONTACT_KIND_ORGANIZATION"
+)
+
+// DomainDnskeyRecord is the API's v1DomainDnskeyRecord object.
+type DomainDnskeyRecord struct {
+	Algorithm int64  `json:"algorithm,omitempty"`
+	Flags     int64  `json:"flags,omitempty"`
+	Protocol  int64  `json:"protocol,omitempty"`
+	PublicKey string `json:"publicKey,omitempty"`
+}
+
+// DomainDNSSEC is the API's v1DomainDnssec object.
+type DomainDNSSEC struct {
+	// TLD supports DNSSEC.
+	Allowed    bool                 `json:"allowed,omitempty"`
+	Dnskeys    []DomainDnskeyRecord `json:"dnskeys,omitempty"`
+	DSAtParent bool                 `json:"dsAtParent,omitempty"`
+	// Registrar accepts DS data (not only DNSKEY) for this TLD.
+	DSDataSupported bool `json:"dsDataSupported,omitempty"`
+	// DS records derived from the keys (shown for information on NodeRings DNS).
+	DSRecords []DomainDSRecord `json:"dsRecords,omitempty"`
+	// - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+	//  - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+	Mode DomainDNSSECMode `json:"mode,omitempty"`
+	// Earliest time signing can stop after keys were removed (parent DS TTL).
+	SafeToDisableAt *time.Time `json:"safeToDisableAt,omitempty"`
+	// - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+	//  - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.
+	//  - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).
+	Status DomainDNSSECStatus `json:"status,omitempty"`
+}
+
+// DomainDNSSECMode:  - DOMAIN_DNSSEC_MODE_MANAGED: NodeRings keys, pushed to the registry automatically.
+//   - DOMAIN_DNSSEC_MODE_CUSTOM: Customer-supplied DNSKEY/DS records (custom nameservers).
+type DomainDNSSECMode string
+
+// Values of DomainDNSSECMode.
+const (
+	DomainDNSSECModeUnspecified DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_UNSPECIFIED"
+	DomainDNSSECModeOff         DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_OFF"
+	DomainDNSSECModeManaged     DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_MANAGED"
+	DomainDNSSECModeCustom      DomainDNSSECMode = "DOMAIN_DNSSEC_MODE_CUSTOM"
+)
+
+// DomainDNSSECStatus:  - DOMAIN_DNSSEC_STATUS_PENDING: Keys sent to the registry; parent DS not seen yet.
+//   - DOMAIN_DNSSEC_STATUS_MISMATCH: Parent DS does not match the served keys.
+//   - DOMAIN_DNSSEC_STATUS_DISABLING: Keys are being removed at the registry (waiting for the DS TTL).
+type DomainDNSSECStatus string
+
+// Values of DomainDNSSECStatus.
+const (
+	DomainDNSSECStatusUnspecified DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_UNSPECIFIED"
+	DomainDNSSECStatusUnsigned    DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_UNSIGNED"
+	DomainDNSSECStatusPending     DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_PENDING"
+	DomainDNSSECStatusActive      DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_ACTIVE"
+	DomainDNSSECStatusMismatch    DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_MISMATCH"
+	DomainDNSSECStatusDisabling   DomainDNSSECStatus = "DOMAIN_DNSSEC_STATUS_DISABLING"
+)
+
+// DomainDSRecord is the API's v1DomainDsRecord object.
+type DomainDSRecord struct {
+	Algorithm  int64  `json:"algorithm,omitempty"`
+	Digest     string `json:"digest,omitempty"`
+	DigestType int64  `json:"digestType,omitempty"`
+	KeyTag     int64  `json:"keyTag,omitempty"`
+}
+
+// DomainEvent is the API's v1DomainEvent object.
+type DomainEvent struct {
+	ActorID string `json:"actorId,omitempty"`
+	// User email / service account name / "NodeRings".
+	ActorName  string               `json:"actorName,omitempty"`
+	ActorType  DomainEventActorType `json:"actorType,omitempty"`
+	CreateTime *time.Time           `json:"createTime,omitempty"`
+	// Structured details (never secrets).
+	Details map[string]any  `json:"details,omitempty"`
+	ID      string          `json:"id,omitempty"`
+	IP      string          `json:"ip,omitempty"`
+	Kind    DomainEventKind `json:"kind,omitempty"`
+	// Human-readable one-line summary.
+	Summary string `json:"summary,omitempty"`
+}
+
+// DomainEventActorType is an API enum.
+type DomainEventActorType string
+
+// Values of DomainEventActorType.
+const (
+	DomainEventActorTypeUnspecified    DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_UNSPECIFIED"
+	DomainEventActorTypeUser           DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_USER"
+	DomainEventActorTypeServiceAccount DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_SERVICE_ACCOUNT"
+	DomainEventActorTypeSystem         DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_SYSTEM"
+	DomainEventActorTypeOps            DomainEventActorType = "DOMAIN_EVENT_ACTOR_TYPE_OPS"
+)
+
+// DomainEventKind is an API enum.
+type DomainEventKind string
+
+// Values of DomainEventKind.
+const (
+	DomainEventKindUnspecified            DomainEventKind = "DOMAIN_EVENT_KIND_UNSPECIFIED"
+	DomainEventKindRegistered             DomainEventKind = "DOMAIN_EVENT_KIND_REGISTERED"
+	DomainEventKindRegistrationFailed     DomainEventKind = "DOMAIN_EVENT_KIND_REGISTRATION_FAILED"
+	DomainEventKindRenewed                DomainEventKind = "DOMAIN_EVENT_KIND_RENEWED"
+	DomainEventKindRenewalFailed          DomainEventKind = "DOMAIN_EVENT_KIND_RENEWAL_FAILED"
+	DomainEventKindRestored               DomainEventKind = "DOMAIN_EVENT_KIND_RESTORED"
+	DomainEventKindExpired                DomainEventKind = "DOMAIN_EVENT_KIND_EXPIRED"
+	DomainEventKindDeleted                DomainEventKind = "DOMAIN_EVENT_KIND_DELETED"
+	DomainEventKindStateChanged           DomainEventKind = "DOMAIN_EVENT_KIND_STATE_CHANGED"
+	DomainEventKindTransferInStarted      DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_IN_STARTED"
+	DomainEventKindTransferInCompleted    DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_IN_COMPLETED"
+	DomainEventKindTransferInFailed       DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_IN_FAILED"
+	DomainEventKindNsChanged              DomainEventKind = "DOMAIN_EVENT_KIND_NS_CHANGED"
+	DomainEventKindDNSSECChanged          DomainEventKind = "DOMAIN_EVENT_KIND_DNSSEC_CHANGED"
+	DomainEventKindGlueChanged            DomainEventKind = "DOMAIN_EVENT_KIND_GLUE_CHANGED"
+	DomainEventKindContactChangeRequested DomainEventKind = "DOMAIN_EVENT_KIND_CONTACT_CHANGE_REQUESTED"
+	DomainEventKindContactChanged         DomainEventKind = "DOMAIN_EVENT_KIND_CONTACT_CHANGED"
+	DomainEventKindLockChanged            DomainEventKind = "DOMAIN_EVENT_KIND_LOCK_CHANGED"
+	DomainEventKindPrivacyChanged         DomainEventKind = "DOMAIN_EVENT_KIND_PRIVACY_CHANGED"
+	DomainEventKindAuthCodeViewed         DomainEventKind = "DOMAIN_EVENT_KIND_AUTH_CODE_VIEWED"
+	DomainEventKindAuthCodeReset          DomainEventKind = "DOMAIN_EVENT_KIND_AUTH_CODE_RESET"
+	DomainEventKindTransferOutRequested   DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_OUT_REQUESTED"
+	DomainEventKindTransferOutApproved    DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_OUT_APPROVED"
+	DomainEventKindTransferOutCompleted   DomainEventKind = "DOMAIN_EVENT_KIND_TRANSFER_OUT_COMPLETED"
+	DomainEventKindAutoRenewChanged       DomainEventKind = "DOMAIN_EVENT_KIND_AUTO_RENEW_CHANGED"
+	DomainEventKindHoldAdded              DomainEventKind = "DOMAIN_EVENT_KIND_HOLD_ADDED"
+	DomainEventKindHoldRemoved            DomainEventKind = "DOMAIN_EVENT_KIND_HOLD_REMOVED"
+	DomainEventKindVerificationSent       DomainEventKind = "DOMAIN_EVENT_KIND_VERIFICATION_SENT"
+	DomainEventKindVerificationCompleted  DomainEventKind = "DOMAIN_EVENT_KIND_VERIFICATION_COMPLETED"
+	DomainEventKindMoved                  DomainEventKind = "DOMAIN_EVENT_KIND_MOVED"
+	DomainEventKindSyncedDrift            DomainEventKind = "DOMAIN_EVENT_KIND_SYNCED_DRIFT"
+)
+
+// DomainGlueHostState is an API enum.
+type DomainGlueHostState string
+
+// Values of DomainGlueHostState.
+const (
+	DomainGlueHostStateUnspecified DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_UNSPECIFIED"
+	DomainGlueHostStatePending     DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_PENDING"
+	DomainGlueHostStateActive      DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_ACTIVE"
+	DomainGlueHostStateFailed      DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_FAILED"
+	DomainGlueHostStateDeleting    DomainGlueHostState = "DOMAIN_GLUE_HOST_STATE_DELETING"
+)
+
+// DomainGlueRecord is the API's v1DomainGlueRecord object.
+type DomainGlueRecord struct {
+	// Host name under the domain, e.g. ns1.example.com.
+	Host       string              `json:"host,omitempty"`
+	IPv4       []string            `json:"ipv4,omitempty"`
+	IPv6       []string            `json:"ipv6,omitempty"`
+	LastError  string              `json:"lastError,omitempty"`
+	State      DomainGlueHostState `json:"state,omitempty"`
+	Timestamps *Timestamps         `json:"timestamps,omitempty"`
+}
+
+// DomainHold: Holds sit beside the state; any hold blocks risky mutations.
+type DomainHold string
+
+// Values of DomainHold.
+const (
+	DomainHoldUnspecified    DomainHold = "DOMAIN_HOLD_UNSPECIFIED"
+	DomainHoldVerification   DomainHold = "DOMAIN_HOLD_VERIFICATION"
+	DomainHoldAbuse          DomainHold = "DOMAIN_HOLD_ABUSE"
+	DomainHoldPaymentDispute DomainHold = "DOMAIN_HOLD_PAYMENT_DISPUTE"
+	DomainHoldUnpaid         DomainHold = "DOMAIN_HOLD_UNPAID"
+	DomainHoldUdrp           DomainHold = "DOMAIN_HOLD_UDRP"
+	DomainHoldAdmin          DomainHold = "DOMAIN_HOLD_ADMIN"
+)
+
+// DomainInvoice: A paid invoice that covers the domain. Download/view it with InvoiceService
+// using invoice_id.
+type DomainInvoice struct {
+	Currency string `json:"currency,omitempty"`
+	// Lines of this invoice that belong to the domain.
+	Descriptions    []string   `json:"descriptions,omitempty"`
+	DomainOrderID   string     `json:"domainOrderId,omitempty"`
+	DomainRenewalID string     `json:"domainRenewalId,omitempty"`
+	InvoiceID       string     `json:"invoiceId,omitempty"`
+	InvoiceNumber   string     `json:"invoiceNumber,omitempty"`
+	IssuedAt        *time.Time `json:"issuedAt,omitempty"`
+	PaidAt          *time.Time `json:"paidAt,omitempty"`
+	// Source of a domain invoice.
+	//
+	//  - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).
+	//  - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).
+	Source DomainInvoiceSource `json:"source,omitempty"`
+	Status string              `json:"status,omitempty"`
+	// Invoice totals (decimal strings, tax exclusive subtotal).
+	Subtotal  string `json:"subtotal,omitempty"`
+	TaxAmount string `json:"taxAmount,omitempty"`
+	Total     string `json:"total,omitempty"`
+}
+
+// DomainInvoiceSource: Source of a domain invoice.
+//
+//   - DOMAIN_INVOICE_SOURCE_ORDER: Checkout order (registration, transfer, renewal, restore, privacy).
+//   - DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL: Automatic renewal (no order).
+type DomainInvoiceSource string
+
+// Values of DomainInvoiceSource.
+const (
+	DomainInvoiceSourceUnspecified DomainInvoiceSource = "DOMAIN_INVOICE_SOURCE_UNSPECIFIED"
+	DomainInvoiceSourceOrder       DomainInvoiceSource = "DOMAIN_INVOICE_SOURCE_ORDER"
+	DomainInvoiceSourceAutoRenewal DomainInvoiceSource = "DOMAIN_INVOICE_SOURCE_AUTO_RENEWAL"
+)
+
+// DomainNameserverSwitch: A delegation change that waits for DNS caches or our nameservers (§12, §17).
+type DomainNameserverSwitch struct {
+	Message string `json:"message,omitempty"`
+	// - DOMAIN_NS_SWITCH_STEP_WAITING_DS_EXPIRY: DS removed at the registry; the delegation moves once cached DS records
+	// expired (parent DS TTL), see waiting_until.
+	//  - DOMAIN_NS_SWITCH_STEP_WAITING_ZONE_SERVED: Waiting until every NodeRings nameserver serves the zone.
+	//  - DOMAIN_NS_SWITCH_STEP_PUBLISHING_DS: Delegation moved; DNSSEC (DS) is published once the new delegation is live.
+	Step DomainNsSwitchStep `json:"step,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	TargetMode DomainNsMode `json:"targetMode,omitempty"`
+	// Earliest time the next step runs (WAITING_DS_EXPIRY); empty = rechecked
+	// every few minutes.
+	WaitingUntil *time.Time `json:"waitingUntil,omitempty"`
+}
+
+// DomainNsMode:  - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+//   - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+type DomainNsMode string
+
+// Values of DomainNsMode.
+const (
+	DomainNsModeUnspecified DomainNsMode = "DOMAIN_NS_MODE_UNSPECIFIED"
+	DomainNsModeNoderings   DomainNsMode = "DOMAIN_NS_MODE_NODERINGS"
+	DomainNsModeCustom      DomainNsMode = "DOMAIN_NS_MODE_CUSTOM"
+)
+
+// DomainNsSwitchStep:  - DOMAIN_NS_SWITCH_STEP_WAITING_DS_EXPIRY: DS removed at the registry; the delegation moves once cached DS records
+// expired (parent DS TTL), see waiting_until.
+//   - DOMAIN_NS_SWITCH_STEP_WAITING_ZONE_SERVED: Waiting until every NodeRings nameserver serves the zone.
+//   - DOMAIN_NS_SWITCH_STEP_PUBLISHING_DS: Delegation moved; DNSSEC (DS) is published once the new delegation is live.
+type DomainNsSwitchStep string
+
+// Values of DomainNsSwitchStep.
+const (
+	DomainNsSwitchStepUnspecified       DomainNsSwitchStep = "DOMAIN_NS_SWITCH_STEP_UNSPECIFIED"
+	DomainNsSwitchStepWaitingDSExpiry   DomainNsSwitchStep = "DOMAIN_NS_SWITCH_STEP_WAITING_DS_EXPIRY"
+	DomainNsSwitchStepWaitingZoneServed DomainNsSwitchStep = "DOMAIN_NS_SWITCH_STEP_WAITING_ZONE_SERVED"
+	DomainNsSwitchStepPublishingDS      DomainNsSwitchStep = "DOMAIN_NS_SWITCH_STEP_PUBLISHING_DS"
+)
+
+// DomainOperation: Operation a TLD requirement lookup is for.
+type DomainOperation string
+
+// Values of DomainOperation.
+const (
+	DomainOperationUnspecified DomainOperation = "DOMAIN_OPERATION_UNSPECIFIED"
+	DomainOperationRegister    DomainOperation = "DOMAIN_OPERATION_REGISTER"
+	DomainOperationTransfer    DomainOperation = "DOMAIN_OPERATION_TRANSFER"
+	DomainOperationUpdate      DomainOperation = "DOMAIN_OPERATION_UPDATE"
+)
+
+// DomainOrder is the API's v1DomainOrder object.
+type DomainOrder struct {
+	// Set when the payment could not be collected after the domains were
+	// registered (§10.5): pay amount_due with PayDomainOrder before
+	// payment_due_at, or the unpaid domains are deleted.
+	//
+	// Read-only: set by the API.
+	AmountDue      string     `json:"amountDue,omitempty"`
+	CompletedAt    *time.Time `json:"completedAt,omitempty"`
+	Currency       string     `json:"currency,omitempty"`
+	FailureCode    string     `json:"failureCode,omitempty"`
+	FailureMessage string     `json:"failureMessage,omitempty"`
+	// Read-only: set by the API.
+	ID             string            `json:"id,omitempty"`
+	IdempotencyKey string            `json:"idempotencyKey,omitempty"`
+	InvoiceID      string            `json:"invoiceId,omitempty"`
+	Items          []DomainOrderItem `json:"items,omitempty"`
+	MitConsent     bool              `json:"mitConsent,omitempty"`
+	// Read-only: set by the API.
+	OrganizationID string `json:"organizationId,omitempty"`
+	// Read-only: set by the API.
+	PaymentDueAt    *time.Time `json:"paymentDueAt,omitempty"`
+	PaymentMethodID string     `json:"paymentMethodId,omitempty"`
+	// Read-only: set by the API.
+	PrivacyTermsAcceptedAt *time.Time `json:"privacyTermsAcceptedAt,omitempty"`
+	// WHOIS privacy terms the buyer accepted at checkout (empty when no item had privacy).
+	//
+	// Read-only: set by the API.
+	PrivacyTermsVersion string           `json:"privacyTermsVersion,omitempty"`
+	QuoteExpiresAt      *time.Time       `json:"quoteExpiresAt,omitempty"`
+	State               DomainOrderState `json:"state,omitempty"`
+	Subtotal            string           `json:"subtotal,omitempty"`
+	TaxAmount           string           `json:"taxAmount,omitempty"`
+	TermsAcceptedAt     *time.Time       `json:"termsAcceptedAt,omitempty"`
+	// Current terms version the customer must accept at checkout.
+	TermsVersion string      `json:"termsVersion,omitempty"`
+	Timestamps   *Timestamps `json:"timestamps,omitempty"`
+	Total        string      `json:"total,omitempty"`
+}
+
+// DomainOrderItem is the API's v1DomainOrderItem object.
+type DomainOrderItem struct {
+	AutoRenew bool `json:"autoRenew,omitempty"`
+	// Availability of a name for registration.
+	//
+	//  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+	//  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+	//  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+	//  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+	//  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+	//  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+	//  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+	//  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+	Availability  DomainAvailability `json:"availability,omitempty"`
+	ContactID     string             `json:"contactId,omitempty"`
+	Currency      string             `json:"currency,omitempty"`
+	DNSSEC        bool               `json:"dnssec,omitempty"`
+	DNSSECAllowed bool               `json:"dnssecAllowed,omitempty"`
+	// Effective DNSSEC default for NodeRings DNS (registrar.dnssecDefault, and
+	// only when dnssec_allowed). Checkout pre-selects the DNSSEC toggle with it.
+	DNSSECDefault bool `json:"dnssecDefault,omitempty"`
+	// DNSSEC keys were sent to the registry with the registration.
+	DNSSECPublished bool           `json:"dnssecPublished,omitempty"`
+	DomainName      string         `json:"domainName,omitempty"`
+	ExtensionData   map[string]any `json:"extensionData,omitempty"`
+	FailureCode     string         `json:"failureCode,omitempty"`
+	// Product copy ("What failed. Next step.").
+	FailureMessage string `json:"failureMessage,omitempty"`
+	// An auth code is stored (never returned).
+	HasAuthCode bool `json:"hasAuthCode,omitempty"`
+	// Read-only: set by the API.
+	ID                            string `json:"id,omitempty"`
+	ImportNameserversFromRegistry bool   `json:"importNameserversFromRegistry,omitempty"`
+	// - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+	Kind DomainOrderItemKind `json:"kind,omitempty"`
+	// sell_price + privacy_price + tax_amount.
+	LineTotal   string   `json:"lineTotal,omitempty"`
+	MaxYears    int32    `json:"maxYears,omitempty"`
+	MinYears    int32    `json:"minYears,omitempty"`
+	Nameservers []string `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode         DomainNsMode `json:"nsMode,omitempty"`
+	PrivacyAllowed bool         `json:"privacyAllowed,omitempty"`
+	// WHOIS privacy add-on for the term (0 when not selected).
+	PrivacyPrice string `json:"privacyPrice,omitempty"`
+	// WHOIS privacy price per year for this extension, whether or not it is
+	// selected (privacy_price above is 0 until it is). Empty when not offered.
+	PrivacyPricePerYear string `json:"privacyPricePerYear,omitempty"`
+	RegisteredDomainID  string `json:"registeredDomainId,omitempty"`
+	// Price of one renewal year after this term.
+	RenewalPrice          string `json:"renewalPrice,omitempty"`
+	RequiresExtensionData bool   `json:"requiresExtensionData,omitempty"`
+	// Price of the operation for the chosen years.
+	SellPrice string `json:"sellPrice,omitempty"`
+	// Processing progress of one order item (checkout progress page).
+	//
+	//  - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.
+	//  - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).
+	//  - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.
+	//  - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.
+	Stage          DomainOrderItemStage  `json:"stage,omitempty"`
+	StarterRecords []DomainStarterRecord `json:"starterRecords,omitempty"`
+	// - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ).
+	State             DomainOrderItemState `json:"state,omitempty"`
+	TaxAmount         string               `json:"taxAmount,omitempty"`
+	Tld               string               `json:"tld,omitempty"`
+	UnavailableReason string               `json:"unavailableReason,omitempty"`
+	WhoisPrivacy      bool                 `json:"whoisPrivacy,omitempty"`
+	Years             int32                `json:"years,omitempty"`
+	// A NodeRings zone was created for this item.
+	ZoneCreated bool `json:"zoneCreated,omitempty"`
+}
+
+// DomainOrderItemInput is the API's v1DomainOrderItemInput object.
+type DomainOrderItemInput struct {
+	// Transfer auth code (transfer_in only). Encrypted at rest, never returned.
+	AuthCode  string `json:"authCode,omitempty"`
+	AutoRenew *bool  `json:"autoRenew,omitempty"`
+	// Registrant contact; defaults to the order contact.
+	ContactID  string `json:"contactId,omitempty"`
+	DNSSEC     *bool  `json:"dnssec,omitempty"`
+	DomainName string `json:"domainName,omitempty"`
+	// TLD extension fields, e.g. {"us":{"nexus_category":"C11"}}.
+	// Authority: contact-scope fields (FieldScopeContact) live on the DomainContact
+	// (contact.extension_data); domain-scope fields live here on the item. Both
+	// are accepted here: values set on the item win over the contact for this
+	// registration only (the contact is not changed).
+	ExtensionData map[string]any `json:"extensionData,omitempty"`
+	// Transfer-in with NodeRings DNS: copy the records the domain currently
+	// serves (apex A/AAAA/MX/TXT/CAA, www, mail, autodiscover, _dmarc, ...) into
+	// the new NodeRings zone before the delegation moves. Only for a new zone.
+	ImportDNSRecords *bool `json:"importDnsRecords,omitempty"`
+	// Transfer-in: keep the nameservers currently at the registry.
+	ImportNameserversFromRegistry *bool `json:"importNameserversFromRegistry,omitempty"`
+	// - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+	Kind        DomainOrderItemKind `json:"kind,omitempty"`
+	Nameservers []string            `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode         DomainNsMode          `json:"nsMode,omitempty"`
+	StarterRecords []DomainStarterRecord `json:"starterRecords,omitempty"`
+	WhoisPrivacy   *bool                 `json:"whoisPrivacy,omitempty"`
+	Years          int32                 `json:"years,omitempty"`
+}
+
+// DomainOrderItemKind:  - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+type DomainOrderItemKind string
+
+// Values of DomainOrderItemKind.
+const (
+	DomainOrderItemKindUnspecified DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_UNSPECIFIED"
+	DomainOrderItemKindRegister    DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_REGISTER"
+	DomainOrderItemKindTransferIn  DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_TRANSFER_IN"
+	DomainOrderItemKindRenew       DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_RENEW"
+	DomainOrderItemKindRestore     DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_RESTORE"
+	DomainOrderItemKindPrivacy     DomainOrderItemKind = "DOMAIN_ORDER_ITEM_KIND_PRIVACY"
+)
+
+// DomainOrderItemStage: Processing progress of one order item (checkout progress page).
+//
+//   - DOMAIN_ORDER_ITEM_STAGE_PENDING: Waiting for payment or for processing to start.
+//   - DOMAIN_ORDER_ITEM_STAGE_REGISTERING: Registry call in flight or the registry is still processing (REQ).
+//   - DOMAIN_ORDER_ITEM_STAGE_DNS: Creating the NodeRings DNS zone.
+//   - DOMAIN_ORDER_ITEM_STAGE_DNSSEC: Publishing DNSSEC keys at the registry.
+type DomainOrderItemStage string
+
+// Values of DomainOrderItemStage.
+const (
+	DomainOrderItemStageUnspecified DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_UNSPECIFIED"
+	DomainOrderItemStagePending     DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_PENDING"
+	DomainOrderItemStageRegistering DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_REGISTERING"
+	DomainOrderItemStageDNS         DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_DNS"
+	DomainOrderItemStageDNSSEC      DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_DNSSEC"
+	DomainOrderItemStageDone        DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_DONE"
+	DomainOrderItemStageFailed      DomainOrderItemStage = "DOMAIN_ORDER_ITEM_STAGE_FAILED"
+)
+
+// DomainOrderItemState:  - DOMAIN_ORDER_ITEM_STATE_SUBMITTED: Accepted by the registry, still processing (REQ).
+type DomainOrderItemState string
+
+// Values of DomainOrderItemState.
+const (
+	DomainOrderItemStateUnspecified DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_UNSPECIFIED"
+	DomainOrderItemStatePending     DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_PENDING"
+	DomainOrderItemStateSubmitted   DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_SUBMITTED"
+	DomainOrderItemStateSucceeded   DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_SUCCEEDED"
+	DomainOrderItemStateFailed      DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_FAILED"
+	DomainOrderItemStateCanceled    DomainOrderItemState = "DOMAIN_ORDER_ITEM_STATE_CANCELED"
+)
+
+// DomainOrderItemUpdate: Partial update of one order item.
+type DomainOrderItemUpdate struct {
+	AuthCode      string         `json:"authCode,omitempty"`
+	AutoRenew     *bool          `json:"autoRenew,omitempty"`
+	ContactID     string         `json:"contactId,omitempty"`
+	DNSSEC        *bool          `json:"dnssec,omitempty"`
+	ExtensionData map[string]any `json:"extensionData,omitempty"`
+	ItemID        string         `json:"itemId,omitempty"`
+	Nameservers   []string       `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode         DomainNsMode          `json:"nsMode,omitempty"`
+	StarterRecords []DomainStarterRecord `json:"starterRecords,omitempty"`
+	WhoisPrivacy   *bool                 `json:"whoisPrivacy,omitempty"`
+	Years          int32                 `json:"years,omitempty"`
+}
+
+// DomainOrderQuote is the API's v1DomainOrderQuote object.
+type DomainOrderQuote struct {
+	// Billing country matches neither card nor IP country: ask for confirmation.
+	BillingCountryConfirmationRequired bool                   `json:"billingCountryConfirmationRequired,omitempty"`
+	Currency                           string                 `json:"currency,omitempty"`
+	Lines                              []DomainOrderQuoteLine `json:"lines,omitempty"`
+	// Some item has auto-renew on: MIT consent checkbox required.
+	MitConsentRequired bool   `json:"mitConsentRequired,omitempty"`
+	MitConsentText     string `json:"mitConsentText,omitempty"`
+	OrderID            string `json:"orderId,omitempty"`
+	// Some item has WHOIS privacy: the buyer must accept the privacy terms
+	// (accept_privacy_terms_version on checkout).
+	PrivacyConsentRequired bool `json:"privacyConsentRequired,omitempty"`
+	// Link to the WHOIS privacy terms (site-relative).
+	PrivacyTermsURL     string           `json:"privacyTermsUrl,omitempty"`
+	PrivacyTermsVersion string           `json:"privacyTermsVersion,omitempty"`
+	QuoteExpiresAt      *time.Time       `json:"quoteExpiresAt,omitempty"`
+	State               DomainOrderState `json:"state,omitempty"`
+	Subtotal            string           `json:"subtotal,omitempty"`
+	TaxAmount           string           `json:"taxAmount,omitempty"`
+	TaxBreakdown        []DomainTaxLine  `json:"taxBreakdown,omitempty"`
+	// Billing address missing: show the address form (prefilled from the registrant).
+	TaxRequiresAddress bool `json:"taxRequiresAddress,omitempty"`
+	// Link to the terms of terms_version (relative to the site, e.g. "/legal/domain-terms").
+	TermsURL     string `json:"termsUrl,omitempty"`
+	TermsVersion string `json:"termsVersion,omitempty"`
+	Total        string `json:"total,omitempty"`
+}
+
+// DomainOrderQuoteLine is the API's v1DomainOrderQuoteLine object.
+type DomainOrderQuoteLine struct {
+	Available   bool   `json:"available,omitempty"`
+	Description string `json:"description,omitempty"`
+	DomainName  string `json:"domainName,omitempty"`
+	ItemID      string `json:"itemId,omitempty"`
+	// - DOMAIN_ORDER_ITEM_KIND_PRIVACY: WHOIS privacy bought later for an existing domain.
+	Kind DomainOrderItemKind `json:"kind,omitempty"`
+	// The price changed since the cart or the last quote.
+	PriceChanged      bool   `json:"priceChanged,omitempty"`
+	PrivacyPrice      string `json:"privacyPrice,omitempty"`
+	RenewalPrice      string `json:"renewalPrice,omitempty"`
+	SellPrice         string `json:"sellPrice,omitempty"`
+	Subtotal          string `json:"subtotal,omitempty"`
+	TaxAmount         string `json:"taxAmount,omitempty"`
+	Total             string `json:"total,omitempty"`
+	UnavailableReason string `json:"unavailableReason,omitempty"`
+	Years             int32  `json:"years,omitempty"`
+}
+
+// DomainOrderState is an API enum.
+type DomainOrderState string
+
+// Values of DomainOrderState.
+const (
+	DomainOrderStateUnspecified        DomainOrderState = "DOMAIN_ORDER_STATE_UNSPECIFIED"
+	DomainOrderStateDraft              DomainOrderState = "DOMAIN_ORDER_STATE_DRAFT"
+	DomainOrderStateQuoted             DomainOrderState = "DOMAIN_ORDER_STATE_QUOTED"
+	DomainOrderStateAwaitingPayment    DomainOrderState = "DOMAIN_ORDER_STATE_AWAITING_PAYMENT"
+	DomainOrderStateAuthorized         DomainOrderState = "DOMAIN_ORDER_STATE_AUTHORIZED"
+	DomainOrderStateInReview           DomainOrderState = "DOMAIN_ORDER_STATE_IN_REVIEW"
+	DomainOrderStateProcessing         DomainOrderState = "DOMAIN_ORDER_STATE_PROCESSING"
+	DomainOrderStateCompleted          DomainOrderState = "DOMAIN_ORDER_STATE_COMPLETED"
+	DomainOrderStatePartiallyCompleted DomainOrderState = "DOMAIN_ORDER_STATE_PARTIALLY_COMPLETED"
+	DomainOrderStateFailed             DomainOrderState = "DOMAIN_ORDER_STATE_FAILED"
+	DomainOrderStateCanceled           DomainOrderState = "DOMAIN_ORDER_STATE_CANCELED"
+	DomainOrderStateExpired            DomainOrderState = "DOMAIN_ORDER_STATE_EXPIRED"
+)
+
+// DomainRenewalInfo is the API's v1DomainRenewalInfo object.
+type DomainRenewalInfo struct {
+	Currency string `json:"currency,omitempty"`
+	// Maximum extra years that can be added now (10-year cap).
+	MaxExtendYears int32 `json:"maxExtendYears,omitempty"`
+	// Next automatic renewal attempt (T-25 days before renew_by), if auto-renew is on.
+	NextAttemptAt *time.Time `json:"nextAttemptAt,omitempty"`
+	// Privacy add-on renewal per year (0 when off).
+	PrivacyPrice string `json:"privacyPrice,omitempty"`
+	// WHOIS privacy add-on price per year for this TLD, whether or not privacy
+	// is on (privacy_price above is 0 while it is off). Empty when the TLD has
+	// no privacy.
+	PrivacyPricePerYear string `json:"privacyPricePerYear,omitempty"`
+	// Price of one renewal year.
+	RenewalPrice string `json:"renewalPrice,omitempty"`
+	// Restore price (shown in redemption).
+	RestorePrice string `json:"restorePrice,omitempty"`
+}
+
+// DomainSearchResult: One row of a search or check result.
+type DomainSearchResult struct {
+	// Availability of a name for registration.
+	//
+	//  - DOMAIN_AVAILABILITY_AVAILABLE: Can be registered now.
+	//  - DOMAIN_AVAILABILITY_TAKEN: Registered by someone else (offer transfer if the caller owns it).
+	//  - DOMAIN_AVAILABILITY_PREMIUM: Premium or early-access name; not sold in v1.
+	//  - DOMAIN_AVAILABILITY_UNSUPPORTED: TLD not sold by NodeRings.
+	//  - DOMAIN_AVAILABILITY_RESERVED: Reserved by the registry or by NodeRings.
+	//  - DOMAIN_AVAILABILITY_INVALID: Not a valid domain name.
+	//  - DOMAIN_AVAILABILITY_BLOCKED: TLD is blocked or the name failed an abuse check.
+	//  - DOMAIN_AVAILABILITY_UNKNOWN: Upstream check failed; try again.
+	Availability DomainAvailability `json:"availability,omitempty"`
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category      TldCategory `json:"category,omitempty"`
+	Currency      string      `json:"currency,omitempty"`
+	DNSSECAllowed bool        `json:"dnssecAllowed,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility     TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote string         `json:"eligibilityNote,omitempty"`
+	// ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY.
+	EligibleCountries []string `json:"eligibleCountries,omitempty"`
+	// The exact name the customer typed.
+	ExactMatch bool `json:"exactMatch,omitempty"`
+	// Same label on a featured TLD.
+	Featured bool `json:"featured,omitempty"`
+	// First-year registration price.
+	FirstYearPrice string `json:"firstYearPrice,omitempty"`
+	// first_year_price is an upstream promotion.
+	IsPromotion bool   `json:"isPromotion,omitempty"`
+	MaxYears    int32  `json:"maxYears,omitempty"`
+	MinYears    int32  `json:"minYears,omitempty"`
+	Name        string `json:"name,omitempty"`
+	// The caller's organization already holds this domain (signed-in callers only).
+	OwnedByCaller bool `json:"ownedByCaller,omitempty"`
+	// Renewal is much more expensive than the first year: show a warning chip.
+	PriceGapWarning bool `json:"priceGapWarning,omitempty"`
+	PrivacyAllowed  bool `json:"privacyAllowed,omitempty"`
+	// WHOIS privacy add-on per year; empty when privacy_allowed is false.
+	PrivacyPrice string `json:"privacyPrice,omitempty"`
+	// Product copy for non-available rows (e.g. "Premium — not available yet").
+	Reason string `json:"reason,omitempty"`
+	// Price of each renewal year.
+	RenewalPrice string `json:"renewalPrice,omitempty"`
+	// Extra contact data is required for this TLD (GetTldRequirements).
+	RequiresExtensionData bool   `json:"requiresExtensionData,omitempty"`
+	RiskNote              string `json:"riskNote,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier TldRiskTier `json:"riskTier,omitempty"`
+	// Registrar suggestion.
+	Suggestion    bool   `json:"suggestion,omitempty"`
+	Tld           string `json:"tld,omitempty"`
+	TransferPrice string `json:"transferPrice,omitempty"`
+}
+
+// DomainStarterRecord: Optional starter record for a new NodeRings zone (@ or www to a server).
+type DomainStarterRecord struct {
+	// "@" or "www".
+	Name string `json:"name,omitempty"`
+	// A or AAAA.
+	Type  string `json:"type,omitempty"`
+	Value string `json:"value,omitempty"`
+	// Resolve the address from this VM instead of value.
+	VirtualMachineID string `json:"virtualMachineId,omitempty"`
+}
+
+// DomainTaxLine is the API's v1DomainTaxLine object.
+type DomainTaxLine struct {
+	Amount        string `json:"amount,omitempty"`
+	Jurisdiction  string `json:"jurisdiction,omitempty"`
+	RatePercent   string `json:"ratePercent,omitempty"`
+	ReverseCharge bool   `json:"reverseCharge,omitempty"`
+	// vat, gst, sales_tax, ...
+	TaxType          string `json:"taxType,omitempty"`
+	TaxabilityReason string `json:"taxabilityReason,omitempty"`
+}
+
+// DomainTransferIn is the API's v1DomainTransferIn object.
+type DomainTransferIn struct {
+	FailureReason string     `json:"failureReason,omitempty"`
+	OrderID       string     `json:"orderId,omitempty"`
+	OrderItemID   string     `json:"orderItemId,omitempty"`
+	StartedAt     *time.Time `json:"startedAt,omitempty"`
+	// - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item.
+	State DomainTransferInState `json:"state,omitempty"`
+}
+
+// DomainTransferInState:  - DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED: Registry rejected the auth code; enter it again on the order item.
+type DomainTransferInState string
+
+// Values of DomainTransferInState.
+const (
+	DomainTransferInStateUnspecified      DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_UNSPECIFIED"
+	DomainTransferInStateNone             DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_NONE"
+	DomainTransferInStatePending          DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_PENDING"
+	DomainTransferInStateAuthCodeRejected DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_AUTH_CODE_REJECTED"
+	DomainTransferInStateCompleted        DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_COMPLETED"
+	DomainTransferInStateFailed           DomainTransferInState = "DOMAIN_TRANSFER_IN_STATE_FAILED"
+)
+
+// DomainTransferOut is the API's v1DomainTransferOut object.
+type DomainTransferOut struct {
+	CompletesAt      *time.Time             `json:"completesAt,omitempty"`
+	GainingRegistrar string                 `json:"gainingRegistrar,omitempty"`
+	State            DomainTransferOutState `json:"state,omitempty"`
+}
+
+// DomainTransferOutState is an API enum.
+type DomainTransferOutState string
+
+// Values of DomainTransferOutState.
+const (
+	DomainTransferOutStateUnspecified DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_UNSPECIFIED"
+	DomainTransferOutStateNone        DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_NONE"
+	DomainTransferOutStatePending     DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_PENDING"
+	DomainTransferOutStateApproved    DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_APPROVED"
+	DomainTransferOutStateCompleted   DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_COMPLETED"
+	DomainTransferOutStateRejected    DomainTransferOutState = "DOMAIN_TRANSFER_OUT_STATE_REJECTED"
+)
+
+// DomainVerification is the API's v1DomainVerification object.
+type DomainVerification struct {
+	// Domain is suspended if not verified by then.
+	Deadline   *time.Time               `json:"deadline,omitempty"`
+	Email      string                   `json:"email,omitempty"`
+	LastSentAt *time.Time               `json:"lastSentAt,omitempty"`
+	Status     DomainVerificationStatus `json:"status,omitempty"`
+}
+
+// DomainVerificationStatus is an API enum.
+type DomainVerificationStatus string
+
+// Values of DomainVerificationStatus.
+const (
+	DomainVerificationStatusUnspecified DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_UNSPECIFIED"
+	DomainVerificationStatusVerified    DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_VERIFIED"
+	DomainVerificationStatusPending     DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_PENDING"
+	DomainVerificationStatusFailed      DomainVerificationStatus = "DOMAIN_VERIFICATION_STATUS_FAILED"
+)
 
 // DownloadFileResponse is the API's v1DownloadFileResponse object.
 type DownloadFileResponse struct {
@@ -3060,6 +5001,37 @@ type ExportCouponCodesResponse struct {
 // ExportDNSZoneResponse is the API's v1ExportDnsZoneResponse object.
 type ExportDNSZoneResponse struct {
 	ZoneText string `json:"zoneText,omitempty"`
+}
+
+// ExportGameBansResponse is the API's v1ExportGameBansResponse object.
+type ExportGameBansResponse struct {
+	Content     string `json:"content,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Filename    string `json:"filename,omitempty"`
+}
+
+// ExportGameListingDataResponse is the API's v1ExportGameListingDataResponse object.
+type ExportGameListingDataResponse struct {
+	// The file. CSV has a header row; JSON is an object with the listing,
+	// the range and a rows array.
+	Content string `json:"content,omitempty"`
+	// text/csv or application/json.
+	ContentType string     `json:"contentType,omitempty"`
+	End         *time.Time `json:"end,omitempty"`
+	// Suggested file name, e.g. "rust-my-server-sessions-20261201-20261215.csv".
+	Filename string `json:"filename,omitempty"`
+	// Whether player names are included (the listing stores names).
+	IncludesNames bool       `json:"includesNames,omitempty"`
+	NextStart     *time.Time `json:"nextStart,omitempty"`
+	// Oldest data kept for this dataset and resolution (unset: no limit).
+	RetentionStart *time.Time `json:"retentionStart,omitempty"`
+	// Data rows in content.
+	Rows int32 `json:"rows,omitempty"`
+	// The range actually exported (after defaults and clamping).
+	Start *time.Time `json:"start,omitempty"`
+	// Set when the export hit the size cap: request again from next_start
+	// (sessions and player_counts) for the rest.
+	Truncated bool `json:"truncated,omitempty"`
 }
 
 // FirewallAction is an API enum.
@@ -3293,6 +5265,19 @@ type FirewallRuleVMTags struct {
 	Tags []string `json:"tags,omitempty"`
 }
 
+// FollowGameServerResponse is the API's v1FollowGameServerResponse object.
+type FollowGameServerResponse struct {
+	// One server the user follows.
+	Follow *GameServerFollow `json:"follow,omitempty"`
+	Limit  int32             `json:"limit,omitempty"`
+	Used   int32             `json:"used,omitempty"`
+}
+
+// FollowTrackedPlayerResponse is the API's v1FollowTrackedPlayerResponse object.
+type FollowTrackedPlayerResponse struct {
+	Follow *TrackedPlayerFollow `json:"follow,omitempty"`
+}
+
 // ForgotPasswordRequest is the API's v1ForgotPasswordRequest object.
 type ForgotPasswordRequest struct {
 	Email string `json:"email,omitempty"`
@@ -3312,6 +5297,687 @@ type FunctionResult struct {
 	Content        string `json:"content,omitempty"`
 	FunctionCallID string `json:"functionCallId,omitempty"`
 	IsError        bool   `json:"isError,omitempty"`
+}
+
+// GameBan is the API's v1GameBan object.
+type GameBan struct {
+	CreateTime   *time.Time           `json:"createTime,omitempty"`
+	CreatedBy    string               `json:"createdBy,omitempty"`
+	Enforcements []GameBanEnforcement `json:"enforcements,omitempty"`
+	Evidence     string               `json:"evidence,omitempty"`
+	EvidenceURL  string               `json:"evidenceUrl,omitempty"`
+	// Unset: permanent.
+	ExpireTime *time.Time `json:"expireTime,omitempty"`
+	ID         string     `json:"id,omitempty"`
+	ListID     string     `json:"listId,omitempty"`
+	PlayerID   string     `json:"playerId,omitempty"`
+	PlayerName string     `json:"playerName,omitempty"`
+	Reason     string     `json:"reason,omitempty"`
+	// unban, expired or list_deleted.
+	RemoveReason string     `json:"removeReason,omitempty"`
+	RemoveTime   *time.Time `json:"removeTime,omitempty"`
+	RemovedBy    string     `json:"removedBy,omitempty"`
+}
+
+// GameBanEnforcement: The state of a ban on one server.
+type GameBanEnforcement struct {
+	Attempts  int32      `json:"attempts,omitempty"`
+	DoneTime  *time.Time `json:"doneTime,omitempty"`
+	LastError string     `json:"lastError,omitempty"`
+	ListingID string     `json:"listingId,omitempty"`
+	// ban or unban: what the server must end up with.
+	Op string `json:"op,omitempty"`
+	// pending, done, failed or unsupported.
+	Status     string     `json:"status,omitempty"`
+	UpdateTime *time.Time `json:"updateTime,omitempty"`
+}
+
+// GameBanList is the API's v1GameBanList object.
+type GameBanList struct {
+	ActiveBans int32 `json:"activeBans,omitempty"`
+	// The caller may add bans.
+	CanAdd bool `json:"canAdd,omitempty"`
+	// The caller manages the list (edit, delete, lift, import).
+	CanManage   bool       `json:"canManage,omitempty"`
+	CreateTime  *time.Time `json:"createTime,omitempty"`
+	Description string     `json:"description,omitempty"`
+	ID          string     `json:"id,omitempty"`
+	// Longest ban the caller may add, in hours; 0: no limit (permanent bans allowed).
+	MaxBanHours int32               `json:"maxBanHours,omitempty"`
+	Name        string              `json:"name,omitempty"`
+	Servers     []GameBanListServer `json:"servers,omitempty"`
+	UpdateTime  *time.Time          `json:"updateTime,omitempty"`
+}
+
+// GameBanListServer: A server linked to a ban list.
+type GameBanListServer struct {
+	// Active bans on this server by state.
+	Applied int32 `json:"applied,omitempty"`
+	// The game has a ban command over RCON.
+	BanSupported bool   `json:"banSupported,omitempty"`
+	Failed       int32  `json:"failed,omitempty"`
+	Game         string `json:"game,omitempty"`
+	GameName     string `json:"gameName,omitempty"`
+	Label        string `json:"label,omitempty"`
+	ListingID    string `json:"listingId,omitempty"`
+	Pending      int32  `json:"pending,omitempty"`
+	// Which player ids the game's ban takes.
+	PlayerIDHint string `json:"playerIdHint,omitempty"`
+	// The console can run on the server (credential set, verified).
+	Ready bool `json:"ready,omitempty"`
+	// Why not ready: no_credential, credential_disabled, unsupported_kind, not_verified, unavailable.
+	UnavailableReason string `json:"unavailableReason,omitempty"`
+	// The game can lift a ban over RCON (else lifts are by hand).
+	UnbanSupported bool  `json:"unbanSupported,omitempty"`
+	Unsupported    int32 `json:"unsupported,omitempty"`
+}
+
+// GameHeatmap: Average players by hour of the week (UTC).
+type GameHeatmap struct {
+	// 7 rows (Monday first) of 24 hourly averages.
+	Days []GameHeatmapDay `json:"days,omitempty"`
+	// Weeks the averages cover.
+	Weeks int32 `json:"weeks,omitempty"`
+}
+
+// GameHeatmapDay: One heatmap row.
+type GameHeatmapDay struct {
+	Hours []float64 `json:"hours,omitempty"`
+	// 1 = Monday ... 7 = Sunday.
+	Weekday int32 `json:"weekday,omitempty"`
+}
+
+// GameListing: One public or owned game server listing.
+type GameListing struct {
+	// Address players connect to: the host name when the owner gave one, else the IP.
+	Address string `json:"address,omitempty"`
+	// Join link (steam://, fivem://...) when the game has one.
+	ConnectURL string `json:"connectUrl,omitempty"`
+	// Two-letter country code (empty when unknown).
+	Country   string     `json:"country,omitempty"`
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	// Owner-written description.
+	Description string `json:"description,omitempty"`
+	// Game registry id.
+	Game string `json:"game,omitempty"`
+	// Listing id (the id in public URLs).
+	ID string `json:"id,omitempty"`
+	// Quality flag for search engines: verified, or online in the last 7 days
+	// with at least one average player.
+	Indexable bool `json:"indexable,omitempty"`
+	// Probed IP literal.
+	IP         string     `json:"ip,omitempty"`
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
+	// Latest Rust wipe (unset when unknown).
+	LastWipeAt *time.Time `json:"lastWipeAt,omitempty"`
+	Map        string     `json:"map,omitempty"`
+	MaxPlayers int32      `json:"maxPlayers,omitempty"`
+	// Public moderation label: "population_disputed" when a NodeRings
+	// moderator confirmed a fake player count, "fake_player_count" when our
+	// checks found a generated player count (the server is not ranked and
+	// lists last in both cases; population_disputed wins when both apply).
+	// Empty otherwise. Never silent: the reason is public too.
+	ModerationLabel string `json:"moderationLabel,omitempty"`
+	// The moderator's public reason for moderation_label.
+	ModerationReason string `json:"moderationReason,omitempty"`
+	// Server name from the last answer, or the owner's label.
+	Name string `json:"name,omitempty"`
+	// When the server stopped answering (unset while it answers).
+	OfflineSince *time.Time `json:"offlineSince,omitempty"`
+	// Settings only the owning organization sees.
+	Owner *GameListingOwnerFields `json:"owner,omitempty"`
+	// Lowest median latency over the probe locations, in ms (0 = no data).
+	PingMs  float64 `json:"pingMs,omitempty"`
+	Players int32   `json:"players,omitempty"`
+	// Owner-reported via RCON: in the last 24 hours the player count the
+	// public query reports matched the count read over the owner's RCON or
+	// REST credential (within 2 players or 10%). Both counts come from the
+	// owner's own server, so this is not independent verification; a
+	// mismatch is a trust reason.
+	PopulationRconReported bool `json:"populationRconReported,omitempty"`
+	// Game port.
+	Port int32 `json:"port,omitempty"`
+	// Listed in the public browser.
+	Public bool `json:"public,omitempty"`
+	// Query port (0 = the game's default).
+	QueryPort int32 `json:"queryPort,omitempty"`
+	// Today's rank within the game (0 = not ranked).
+	Rank int32 `json:"rank,omitempty"`
+	// When rcon_reported_players was read.
+	RconReportedAt *time.Time `json:"rconReportedAt,omitempty"`
+	// Player count read over the owner's credential (0 when never read).
+	RconReportedPlayers int32 `json:"rconReportedPlayers,omitempty"`
+	// Set while the server is retired: it stayed offline for 30 days after
+	// being marked dead, so it is no longer checked, listed in the browser or
+	// in the sitemap. Its public page is noindex and says since when it is
+	// offline; the owner can bring it back with CheckGameListingAgain.
+	RetiredAt *time.Time `json:"retiredAt,omitempty"`
+	// Monitored server id.
+	ServerID string `json:"serverId,omitempty"`
+	// State of a monitored game server.
+	//
+	//  - GAME_SERVER_STATE_UNKNOWN: Not checked yet.
+	//  - GAME_SERVER_STATE_ONLINE: Answered the last check.
+	//  - GAME_SERVER_STATE_OFFLINE: Failed two rounds in a row from different locations.
+	//  - GAME_SERVER_STATE_DEAD: Offline for 7 days or more.
+	State GameServerState `json:"state,omitempty"`
+	// Why the population is unverified (shown openly; never silent).
+	TrustReasons []string `json:"trustReasons,omitempty"`
+	// Population check: "ok", "suspect" or "spoofed" (empty = not evaluated).
+	TrustState string     `json:"trustState,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+	// Uptime over the last 30 days, 0..100 (-1 = no data).
+	Uptime30D float64 `json:"uptime30d,omitempty"`
+	// Ownership proven by the verification token.
+	Verified bool   `json:"verified,omitempty"`
+	Version  string `json:"version,omitempty"`
+}
+
+// GameListingCredential: State of a listing's RCON/REST credential. The secret itself is write-only:
+// no call returns it.
+type GameListingCredential struct {
+	// The server refused it several times in a row: it is no longer used
+	// until a new secret is set.
+	Disabled bool `json:"disabled,omitempty"`
+	// The number of refusals in a row that disables a credential.
+	DisabledAfterFailures int32 `json:"disabledAfterFailures,omitempty"`
+	// When it was disabled (set while disabled).
+	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+	// Why it was disabled: auth_failures (the server refused it
+	// disabled_after_failures times in a row). Empty while enabled.
+	DisabledReason string `json:"disabledReason,omitempty"`
+	// A credential is stored.
+	HasCredential bool `json:"hasCredential,omitempty"`
+	// rcon_source, rcon_ark, rcon_minecraft, rcon_squad, webrcon_rust,
+	// rcon_battleye, rest_palworld, token_satisfactory or telnet_7dtd.
+	Kind string `json:"kind,omitempty"`
+	// Error class of the last query (auth, timeout, refused, unreachable,
+	// reset, bad_response, ...); empty after a success.
+	LastError   string     `json:"lastError,omitempty"`
+	LastErrorAt *time.Time `json:"lastErrorAt,omitempty"`
+	// Last successful query.
+	LastOkAt *time.Time `json:"lastOkAt,omitempty"`
+	// Last time a probe ran a query with it.
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	// Trusted TLS certificate of the server's HTTPS API (Satisfactory): hex
+	// SHA-256 of the leaf certificate, pinned on the first successful query
+	// (trust on first use). Empty until then. A different certificate later
+	// fails with last_error tls_pin_mismatch and the token is not sent;
+	// ResetGameListingCredentialTlsPin forgets the pin.
+	TLSPin      string     `json:"tlsPin,omitempty"`
+	TLSPinnedAt *time.Time `json:"tlsPinnedAt,omitempty"`
+	// When the secret was set or last rotated.
+	UpdatedAt *time.Time `json:"updatedAt,omitempty"`
+}
+
+// GameListingOwnerFields: Settings only the owning organization sees.
+type GameListingOwnerFields struct {
+	// Monitoring is active for the server (inactive: cap, opt-out, blocked,
+	// or owner_off when its verified owner turned monitoring off).
+	Active bool `json:"active,omitempty"`
+	// State of a listing's RCON/REST credential. The secret itself is write-only:
+	// no call returns it.
+	Credential *GameListingCredential `json:"credential,omitempty"`
+	// NodeRings game server the listing was made from.
+	HostedGameServerID string `json:"hostedGameServerId,omitempty"`
+	InactiveReason     string `json:"inactiveReason,omitempty"`
+	Label              string `json:"label,omitempty"`
+	// The moderator's reason for moderation_state.
+	ModerationReason string `json:"moderationReason,omitempty"`
+	// "hidden" (no public page) or "unlisted" (page by link only) after a
+	// moderator acted on a report; empty otherwise.
+	ModerationState string `json:"moderationState,omitempty"`
+	// The owner enabled the optional query (Bedrock enable-query).
+	QueryEnabled bool `json:"queryEnabled,omitempty"`
+	// Show player names on the public page (off by default).
+	ShowPlayerNames bool `json:"showPlayerNames,omitempty"`
+	// Show who is online (count and session times) on the public page.
+	ShowPlayers bool `json:"showPlayers,omitempty"`
+	// Store player names (needed for show_player_names).
+	StorePlayerNames bool `json:"storePlayerNames,omitempty"`
+	// registered, customer or internal.
+	Tier            string     `json:"tier,omitempty"`
+	VerifiedAt      *time.Time `json:"verifiedAt,omitempty"`
+	VerifyCheckedAt *time.Time `json:"verifyCheckedAt,omitempty"`
+	// Token to put in the server name, MOTD, description, tags or a rule.
+	VerifyToken string `json:"verifyToken,omitempty"`
+}
+
+// GameListingPlayerTracking is the API's v1GameListingPlayerTracking object.
+type GameListingPlayerTracking struct {
+	// Player tracking is on (the default).
+	Enabled   bool   `json:"enabled,omitempty"`
+	ListingID string `json:"listingId,omitempty"`
+	// When it was turned off.
+	OffSince *time.Time `json:"offSince,omitempty"`
+	// When the stored sessions were last deleted.
+	PurgeTime *time.Time `json:"purgeTime,omitempty"`
+	// owner | staff, when off.
+	Source string `json:"source,omitempty"`
+}
+
+// GameMetricsAPIKey: A Game Metrics API key of the organization. The key itself is shown only
+// once, in CreateGameMetricsApiKeyResponse.
+type GameMetricsAPIKey struct {
+	CreateTime *time.Time `json:"createTime,omitempty"`
+	// The user who created the key, when a user did.
+	CreatedByUserID string `json:"createdByUserId,omitempty"`
+	// Requests per UTC day over the last 30 days, oldest first (today last).
+	DailyUsage []GameMetricsAPIKeyDailyUsage `json:"dailyUsage,omitempty"`
+	ID         string                        `json:"id,omitempty"`
+	// Unset until the key is first used (updated at most once a minute).
+	LastUsedTime *time.Time `json:"lastUsedTime,omitempty"`
+	Name         string     `json:"name,omitempty"`
+	// Visible start of the key, for example "nrk_0123456789abcdef".
+	Prefix string `json:"prefix,omitempty"`
+	// Requests of the key today (UTC), as counted for the daily quota.
+	RequestsToday int64 `json:"requestsToday,omitempty,string"`
+	// Set when the key was revoked.
+	RevokeTime *time.Time `json:"revokeTime,omitempty"`
+}
+
+// GameMetricsAPIKeyDailyUsage: Requests of a Game Metrics API key on one UTC day.
+type GameMetricsAPIKeyDailyUsage struct {
+	// The UTC day, YYYY-MM-DD.
+	Date     string `json:"date,omitempty"`
+	Requests int64  `json:"requests,omitempty,string"`
+}
+
+// GameMetricsFakeCountEvent: One fake player count badge event.
+type GameMetricsFakeCountEvent struct {
+	At *time.Time `json:"at,omitempty"`
+	// Fake-looking days counted at the time.
+	Days int32 `json:"days,omitempty"`
+	// fake_count_flagged or fake_count_cleared.
+	Kind string `json:"kind,omitempty"`
+	// The fake_count mode when it happened (off, shadow, on).
+	Mode string `json:"mode,omitempty"`
+	// pattern, admin, normal_day, low_count, claimed, bots or moderator.
+	Why string `json:"why,omitempty"`
+}
+
+// GameMetricsFakePopulationCase is the API's v1GameMetricsFakePopulationCase object.
+type GameMetricsFakePopulationCase struct {
+	// Fake player count history, newest first (admin-only; events voided by
+	// a moderator clear are left out).
+	FakeCountEvents []GameMetricsFakeCountEvent `json:"fakeCountEvents,omitempty"`
+	// Fake player count state: empty, shadow (detected, not public yet) or
+	// badged.
+	FakeCountState string `json:"fakeCountState,omitempty"`
+	Game           string `json:"game,omitempty"`
+	// Public listing of the server (empty when none).
+	ListingID  string `json:"listingId,omitempty"`
+	MaxPlayers int32  `json:"maxPlayers,omitempty"`
+	Name       string `json:"name,omitempty"`
+	// Open fake_population reports.
+	OpenReports int32 `json:"openReports,omitempty"`
+	// Flagged and not covered by a review.
+	Pending bool  `json:"pending,omitempty"`
+	Players int32 `json:"players,omitempty"`
+	// Review: empty, confirmed or cleared.
+	Review       string     `json:"review,omitempty"`
+	ReviewReason string     `json:"reviewReason,omitempty"`
+	ReviewedAt   *time.Time `json:"reviewedAt,omitempty"`
+	ReviewedBy   string     `json:"reviewedBy,omitempty"`
+	ServerID     string     `json:"serverId,omitempty"`
+	TrustReasons []string   `json:"trustReasons,omitempty"`
+	// ok, suspect or spoofed.
+	TrustState string `json:"trustState,omitempty"`
+}
+
+// GameMetricsGame: A game that Game Metrics can monitor.
+type GameMetricsGame struct {
+	// Capabilities the probes report (players, map, wipe...).
+	Capabilities []string `json:"capabilities,omitempty"`
+	// Whether Game Metrics monitors this game now.
+	Enabled bool `json:"enabled,omitempty"`
+	// Query protocol family (a2s, minecraft, raknet, cfx).
+	Family string `json:"family,omitempty"`
+	// Default game port.
+	GamePort int32 `json:"gamePort,omitempty"`
+	// Registry id, for example "rust" or "minecraft-java".
+	ID string `json:"id,omitempty"`
+	// Display name.
+	Name string `json:"name,omitempty"`
+	// Players online on those listings.
+	Players int32 `json:"players,omitempty"`
+	// Players per country code on those listings.
+	PlayersByCountry map[string]int32 `json:"playersByCountry,omitempty"`
+	// Public listings of this game.
+	Servers int32 `json:"servers,omitempty"`
+	// Listings per country code.
+	ServersByCountry map[string]int32 `json:"serversByCountry,omitempty"`
+}
+
+// GameMetricsHiddenPlayer is the API's v1GameMetricsHiddenPlayer object.
+type GameMetricsHiddenPlayer struct {
+	CreateTime *time.Time `json:"createTime,omitempty"`
+	Game       string     `json:"game,omitempty"`
+	HiddenBy   string     `json:"hiddenBy,omitempty"`
+	// Case-folded, trimmed name.
+	NameKey string `json:"nameKey,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// GameMetricsIPBlock is the API's v1GameMetricsIpBlock object.
+type GameMetricsIPBlock struct {
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	CreatedBy string     `json:"createdBy,omitempty"`
+	IP        string     `json:"ip,omitempty"`
+	// The blocked game port; 0 = the whole address.
+	Port      int32  `json:"port,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+	RequestID string `json:"requestId,omitempty"`
+	// Known game servers the block covers.
+	Servers int32 `json:"servers,omitempty"`
+	// admin, or opt_out for blocks made from the retired public opt-out
+	// requests.
+	Source string `json:"source,omitempty"`
+}
+
+// GameMetricsOrgAlertVolume is the API's v1GameMetricsOrgAlertVolume object.
+type GameMetricsOrgAlertVolume struct {
+	Deliveries24H int32 `json:"deliveries24h,omitempty"`
+	Deliveries7D  int32 `json:"deliveries7d,omitempty"`
+	// Observability & Alerting monitors.
+	Monitors       int32  `json:"monitors,omitempty"`
+	Name           string `json:"name,omitempty"`
+	OrganizationID string `json:"organizationId,omitempty"`
+	// Alert deliveries still waiting (failing channels).
+	Undelivered int32 `json:"undelivered,omitempty"`
+}
+
+// GameMetricsPlayerRemovalRequest is the API's v1GameMetricsPlayerRemovalRequest object.
+type GameMetricsPlayerRemovalRequest struct {
+	// The name is suppressed on every server.
+	AllServers     bool       `json:"allServers,omitempty"`
+	Contact        string     `json:"contact,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	Details        string     `json:"details,omitempty"`
+	ID             string     `json:"id,omitempty"`
+	ListingID      string     `json:"listingId,omitempty"`
+	PlayerName     string     `json:"playerName,omitempty"`
+	ResolutionNote string     `json:"resolutionNote,omitempty"`
+	ResolvedAt     *time.Time `json:"resolvedAt,omitempty"`
+	ResolvedBy     string     `json:"resolvedBy,omitempty"`
+	ServerID       string     `json:"serverId,omitempty"`
+	ServerName     string     `json:"serverName,omitempty"`
+	// pending, approved or rejected.
+	Status string `json:"status,omitempty"`
+}
+
+// GameMetricsProbeAddress is the API's v1GameMetricsProbeAddress object.
+type GameMetricsProbeAddress struct {
+	// IPv4 or IPv6 address.
+	Address string `json:"address,omitempty"`
+	IPv6    bool   `json:"ipv6,omitempty"`
+	// When a collector last reported the address.
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
+	// Location id (sjc, phx, ...).
+	Location string `json:"location,omitempty"`
+}
+
+// GameMetricsProbeDrain: One staff drain of a probe worker or a location.
+type GameMetricsProbeDrain struct {
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	// Staff user id (empty for a service account).
+	CreatedBy string `json:"createdBy,omitempty"`
+	// node or location.
+	Kind   string `json:"kind,omitempty"`
+	Reason string `json:"reason,omitempty"`
+	// The node name or the location id.
+	Target string `json:"target,omitempty"`
+}
+
+// GameMetricsProbeWorker: One probe worker as the scheduler sees it.
+type GameMetricsProbeWorker struct {
+	// Canary targets checked in the last round, and how many answered.
+	Canaries   int32 `json:"canaries,omitempty"`
+	CanariesOk int32 `json:"canariesOk,omitempty"`
+	// Monitor lane: checks in flight per worker limit, in flight and queued.
+	Capacity int32  `json:"capacity,omitempty"`
+	City     string `json:"city,omitempty"`
+	// MonControl revision the worker applied.
+	ControlRev int64  `json:"controlRev,omitempty,string"`
+	Country    string `json:"country,omitempty"`
+	// The worker reports it obeys the staff drain. False while staff_drained
+	// is set: the worker has not applied it yet or is too old to know drains
+	// (it keeps taking checks of its location until upgraded).
+	Drained bool `json:"drained,omitempty"`
+	// The worker reports it is draining (shutting down), or a staff drain
+	// names it or its location.
+	Draining   bool       `json:"draining,omitempty"`
+	Impaired   bool       `json:"impaired,omitempty"`
+	InFlight   int32      `json:"inFlight,omitempty"`
+	LastSeenAt *time.Time `json:"lastSeenAt,omitempty"`
+	// 1-minute load average divided by CPU count (0 when unknown).
+	Load1     float64 `json:"load1,omitempty"`
+	Location  string  `json:"location,omitempty"`
+	Node      string  `json:"node,omitempty"`
+	Provider  string  `json:"provider,omitempty"`
+	Queued    int32   `json:"queued,omitempty"`
+	SlotsBusy int32   `json:"slotsBusy,omitempty"`
+	// Lookup job slots: maximum and busy.
+	SlotsMax int32 `json:"slotsMax,omitempty"`
+	// A staff drain names this worker or its location.
+	StaffDrained bool `json:"staffDrained,omitempty"`
+	// up, impaired, stale, down or draining.
+	State      string     `json:"state,omitempty"`
+	StateSince *time.Time `json:"stateSince,omitempty"`
+	Version    string     `json:"version,omitempty"`
+}
+
+// GameMetricsReport is the API's v1GameMetricsReport object.
+type GameMetricsReport struct {
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Details   string     `json:"details,omitempty"`
+	Game      string     `json:"game,omitempty"`
+	ID        string     `json:"id,omitempty"`
+	ListingID string     `json:"listingId,omitempty"`
+	// Open reports of the same server.
+	OpenForServer  int32      `json:"openForServer,omitempty"`
+	Reason         string     `json:"reason,omitempty"`
+	ResolutionNote string     `json:"resolutionNote,omitempty"`
+	ResolvedAt     *time.Time `json:"resolvedAt,omitempty"`
+	ResolvedBy     string     `json:"resolvedBy,omitempty"`
+	ServerID       string     `json:"serverId,omitempty"`
+	ServerName     string     `json:"serverName,omitempty"`
+	// open, hidden, unlisted or cleared.
+	Status string `json:"status,omitempty"`
+}
+
+// GameMetricsTopDestination is the API's v1GameMetricsTopDestination object.
+type GameMetricsTopDestination struct {
+	Blocked bool `json:"blocked,omitempty"`
+	// Game Metrics check results stored in the last 24 hours (all locations).
+	GameChecks24H int64  `json:"gameChecks24h,omitempty,string"`
+	IP            string `json:"ip,omitempty"`
+	// Scheduled Observability & Alerting checks a day per location.
+	MonitorChecksPerDay int64 `json:"monitorChecksPerDay,omitempty,string"`
+	Monitors            int32 `json:"monitors,omitempty"`
+	Servers             int32 `json:"servers,omitempty"`
+}
+
+// GameMetricsUserVolume is the API's v1GameMetricsUserVolume object.
+type GameMetricsUserVolume struct {
+	AlertingFollows int32  `json:"alertingFollows,omitempty"`
+	Email           string `json:"email,omitempty"`
+	// Email subscriptions (follows) of one address: user_id is the
+	// subscriber id (subscribers need no account), follows the address's
+	// subscriptions, alerting_follows the confirmed ones and follows_24h
+	// those created in the last 24 hours.
+	Follows    int32  `json:"follows,omitempty"`
+	Follows24H int32  `json:"follows24h,omitempty"`
+	UserID     string `json:"userId,omitempty"`
+}
+
+// GameOverview: One game at a glance (GetPublicGameOverview). Counts cover the public
+// servers of the game (the server browser); nothing names a player.
+type GameOverview struct {
+	BestUptime []GameOverviewServer `json:"bestUptime,omitempty"`
+	// Servers and players online by country, version and map (largest first).
+	Countries []GameOverviewShare `json:"countries,omitempty"`
+	// Average total players per day of the last 7 days, oldest first; -1 for a day without data.
+	Daily7D []float64 `json:"daily7d,omitempty"`
+	// Average fill of the online servers that report slots, 0-100; -1 when none do.
+	FillPct     float64    `json:"fillPct,omitempty"`
+	Game        string     `json:"game,omitempty"`
+	GeneratedAt *time.Time `json:"generatedAt,omitempty"`
+	HasTrend7D  bool       `json:"hasTrend7d,omitempty"`
+	// Average players by hour of the week (UTC).
+	Heatmap *GameHeatmap `json:"heatmap,omitempty"`
+	// Median ping from each probe location over 7 days.
+	Latency []GameOverviewLatency `json:"latency,omitempty"`
+	Maps    []GameOverviewShare   `json:"maps,omitempty"`
+	// The most recently listed servers and the best 30-day uptime.
+	Newest []GameOverviewServer `json:"newest,omitempty"`
+	// Servers online per bucket (up in at least half of their checks).
+	Online []float64 `json:"online,omitempty"`
+	Others []float64 `json:"others,omitempty"`
+	// The busiest hour of the last 24 hours: its average total players and start.
+	Peak24H   float64    `json:"peak24h,omitempty"`
+	Peak24HAt *time.Time `json:"peak24hAt,omitempty"`
+	// Players online now on the game's public servers.
+	Players int32 `json:"players,omitempty"`
+	// 24h, 7d or 30d: the span of total, online, top and others.
+	Range string `json:"range,omitempty"`
+	// Online servers with the largest gain in players now over their average
+	// of 3 to 6 hours ago (largest first, at most 5).
+	Rising []GameOverviewRising `json:"rising,omitempty"`
+	// Public servers, and those online now.
+	Servers       int32 `json:"servers,omitempty"`
+	ServersOnline int32 `json:"serversOnline,omitempty"`
+	// Player slots of the servers online now.
+	Slots int32 `json:"slots,omitempty"`
+	// mimir (raw samples) or rollup (hourly rollups).
+	Source string `json:"source,omitempty"`
+	// Series start, step and bucket count: value i of every series below is
+	// the bucket starting at start + i * step_seconds.
+	Start       *time.Time `json:"start,omitempty"`
+	StepSeconds int32      `json:"stepSeconds,omitempty"`
+	// Hourly status of the busiest servers over the last 24 hours.
+	Strips []GameOverviewStrip `json:"strips,omitempty"`
+	// The busiest servers of the range (average players), and all others.
+	Top []GameOverviewSeries `json:"top,omitempty"`
+	// Average total players per bucket.
+	Total []float64 `json:"total,omitempty"`
+	// Average total players of the last 7 days against the 7 days before, in
+	// percent. Only set when both weeks have data (has_trend_7d).
+	Trend7DPct float64             `json:"trend7dPct,omitempty"`
+	Versions   []GameOverviewShare `json:"versions,omitempty"`
+}
+
+// GameOverviewLatency: Median ping from one probe location.
+type GameOverviewLatency struct {
+	// Probe location (sjc, phx, ...).
+	Location string  `json:"location,omitempty"`
+	MedianMs float64 `json:"medianMs,omitempty"`
+	// Servers with samples from this location.
+	Servers int32 `json:"servers,omitempty"`
+}
+
+// GameOverviewRising: A server that gained players over the last hours.
+type GameOverviewRising struct {
+	// Average players 3 to 6 hours ago.
+	Base float64 `json:"base,omitempty"`
+	// Players now minus base.
+	Gain float64 `json:"gain,omitempty"`
+	// Average players per hour over the last 24 hours, oldest first.
+	Players []float64 `json:"players,omitempty"`
+	// A server named by the overview.
+	Server *GameOverviewServer `json:"server,omitempty"`
+}
+
+// GameOverviewSeries: The players series of one busy server.
+type GameOverviewSeries struct {
+	// Listing id.
+	ID     string    `json:"id,omitempty"`
+	Name   string    `json:"name,omitempty"`
+	Values []float64 `json:"values,omitempty"`
+}
+
+// GameOverviewServer: A server named by the overview.
+type GameOverviewServer struct {
+	Country string `json:"country,omitempty"`
+	// Listing id (the public server page).
+	ID         string     `json:"id,omitempty"`
+	ListedAt   *time.Time `json:"listedAt,omitempty"`
+	MaxPlayers int32      `json:"maxPlayers,omitempty"`
+	Name       string     `json:"name,omitempty"`
+	Players    int32      `json:"players,omitempty"`
+	// State of a monitored game server.
+	//
+	//  - GAME_SERVER_STATE_UNKNOWN: Not checked yet.
+	//  - GAME_SERVER_STATE_ONLINE: Answered the last check.
+	//  - GAME_SERVER_STATE_OFFLINE: Failed two rounds in a row from different locations.
+	//  - GAME_SERVER_STATE_DEAD: Offline for 7 days or more.
+	State GameServerState `json:"state,omitempty"`
+	// Percent; -1 when unknown.
+	Uptime30D float64 `json:"uptime30d,omitempty"`
+}
+
+// GameOverviewShare: One slice of a share (a country code, a version or a map).
+type GameOverviewShare struct {
+	Key string `json:"key,omitempty"`
+	// Players online now on those servers.
+	Players int32 `json:"players,omitempty"`
+	Servers int32 `json:"servers,omitempty"`
+}
+
+// GameOverviewStrip: 24 hourly buckets of one server, oldest first.
+type GameOverviewStrip struct {
+	// Listing id.
+	ID string `json:"id,omitempty"`
+	// Average players per hour.
+	Players []float64 `json:"players,omitempty"`
+	// Share of successful checks per hour, 0-1; -1 for an hour without checks.
+	Up []float64 `json:"up,omitempty"`
+}
+
+// GamePlayerSession: An open session.
+type GamePlayerSession struct {
+	JoinedAt *time.Time `json:"joinedAt,omitempty"`
+	// Empty unless the owner shows names.
+	Name string `json:"name,omitempty"`
+}
+
+// GamePlayers: Players on a listing.
+type GamePlayers struct {
+	Max    int32 `json:"max,omitempty"`
+	Online int32 `json:"online,omitempty"`
+	// Open sessions; names only when the owner turned names on.
+	Sessions []GamePlayerSession `json:"sessions,omitempty"`
+}
+
+// GameSeries: A named series.
+type GameSeries struct {
+	// players, max_players, up (0..1) or latency_ms. The owner's listing series
+	// (GetGameListingSeries) add, for a server with an RCON/API credential and
+	// ranges up to 30d: tps, mspt, fps and rcon_players.
+	Name   string            `json:"name,omitempty"`
+	Points []GameSeriesPoint `json:"points,omitempty"`
+}
+
+// GameSeriesPoint: One point of a time series.
+type GameSeriesPoint struct {
+	Max float64 `json:"max,omitempty"`
+	// Minimum and maximum inside the step (equal to value for raw points).
+	Min       float64    `json:"min,omitempty"`
+	Timestamp *time.Time `json:"timestamp,omitempty"`
+	Value     float64    `json:"value,omitempty"`
+}
+
+// GameSeriesResult: Series of one listing over a range.
+type GameSeriesResult struct {
+	// Event markers in the range.
+	Events []GameServerEvent `json:"events,omitempty"`
+	// 24h, 7d, 30d, 90d or 1y.
+	Range  string       `json:"range,omitempty"`
+	Series []GameSeries `json:"series,omitempty"`
+	// mimir or rollup.
+	Source string `json:"source,omitempty"`
+	// Step between points, in seconds.
+	StepSeconds int32 `json:"stepSeconds,omitempty"`
 }
 
 // GameServer is the API's v1GameServer object.
@@ -3349,6 +6015,50 @@ type GameServer struct {
 	VersionValue    string      `json:"versionValue,omitempty"`
 }
 
+// GameServerActivity: Player activity of a server over a range.
+type GameServerActivity struct {
+	AvgSessionMinutes float64 `json:"avgSessionMinutes,omitempty"`
+	// Best (lowest) rank in the range (0 = never ranked).
+	BestRank int32 `json:"bestRank,omitempty"`
+	// Complete UTC days, oldest first (today is not included).
+	Days       []GameServerActivityDay `json:"days,omitempty"`
+	NewPlayers int32                   `json:"newPlayers,omitempty"`
+	// Totals over the range: time played, distinct players, new players and
+	// the average session length in minutes.
+	PlayerHours float64 `json:"playerHours,omitempty"`
+	// 7d, 30d or 90d.
+	Range string `json:"range,omitempty"`
+	// The server reports who is online (without a player list there are no
+	// sessions: time played, unique and new players stay 0).
+	SessionsTracked bool `json:"sessionsTracked,omitempty"`
+	// Most time played in the range, at most 10; empty unless the owner shows
+	// player names.
+	TopPlayers    []GameServerTopPlayer `json:"topPlayers,omitempty"`
+	UniquePlayers int32                 `json:"uniquePlayers,omitempty"`
+}
+
+// GameServerActivityDay: One complete UTC day of player activity (from the daily rollup).
+type GameServerActivityDay struct {
+	// Average length of those sessions, in minutes (0 = none ended).
+	AvgSessionMinutes float64 `json:"avgSessionMinutes,omitempty"`
+	// UTC midnight of the day.
+	Day *time.Time `json:"day,omitempty"`
+	// Players seen on this server for the first time that day (first session
+	// within the session history NodeRings keeps, 6 months).
+	NewPlayers int32 `json:"newPlayers,omitempty"`
+	// Time played on the server that day, in hours (all players together).
+	PlayerHours float64 `json:"playerHours,omitempty"`
+	// Average and peak players online.
+	PlayersAvg float64 `json:"playersAvg,omitempty"`
+	PlayersMax int32   `json:"playersMax,omitempty"`
+	// Rank within the game that day (0 = not ranked).
+	Rank int32 `json:"rank,omitempty"`
+	// Sessions that ended that day.
+	Sessions int32 `json:"sessions,omitempty"`
+	// Distinct players seen that day.
+	UniquePlayers int32 `json:"uniquePlayers,omitempty"`
+}
+
 // GameServerAllocation is the API's v1GameServerAllocation object.
 type GameServerAllocation struct {
 	Alias     string `json:"alias,omitempty"`
@@ -3359,6 +6069,113 @@ type GameServerAllocation struct {
 	Port      int32  `json:"port,omitempty"`
 }
 
+// GameServerAutomationAction is the API's v1GameServerAutomationAction object.
+type GameServerAutomationAction struct {
+	// Notification channel of a notify action.
+	ChannelID string `json:"channelId,omitempty"`
+	// notify, rcon_kick, rcon_message or rcon_command (scheduled rules only).
+	Kind string `json:"kind,omitempty"`
+	// Message, the kick reason or the console command (sent as written). Placeholders (not in commands): {player}, {server}, {players}, {max_players}, {trigger}.
+	Text string `json:"text,omitempty"`
+	// Rotating messages of a scheduled rcon_message: each run sends the next one (text is then unused).
+	Texts []string `json:"texts,omitempty"`
+}
+
+// GameServerAutomationActionResult is the API's v1GameServerAutomationActionResult object.
+type GameServerAutomationActionResult struct {
+	// Audit event of an RCON action.
+	AuditEventID string `json:"auditEventId,omitempty"`
+	Error        string `json:"error,omitempty"`
+	Kind         string `json:"kind,omitempty"`
+	Ok           bool   `json:"ok,omitempty"`
+	Skipped      bool   `json:"skipped,omitempty"`
+}
+
+// GameServerAutomationConditions: Conditions that must all hold for a rule to run.
+type GameServerAutomationConditions struct {
+	// Only a player's first join on the server.
+	FirstTimeOnly *bool `json:"firstTimeOnly,omitempty"`
+	// Player count after the event must be at most this (unset: no bound).
+	MaxPlayers int32 `json:"maxPlayers,omitempty"`
+	// Player count after the event must be at least this (unset: no bound).
+	MinPlayers int32 `json:"minPlayers,omitempty"`
+	// Run when the name does not match the pattern.
+	NameNotMatch *bool `json:"nameNotMatch,omitempty"`
+	// Regular expression (RE2, case-insensitive) the player name must match.
+	NamePattern string `json:"namePattern,omitempty"`
+	// Player signals that must be true (vac_banned, proxy_or_vpn); only the
+	// signals listed in available_signals can be used.
+	Signals []string `json:"signals,omitempty"`
+}
+
+// GameServerAutomationRule is the API's v1GameServerAutomationRule object.
+type GameServerAutomationRule struct {
+	Actions []GameServerAutomationAction `json:"actions,omitempty"`
+	// Conditions that must all hold for a rule to run.
+	Conditions *GameServerAutomationConditions `json:"conditions,omitempty"`
+	// Seconds before the rule runs again for the same player (or server for server triggers).
+	CooldownSeconds int32      `json:"cooldownSeconds,omitempty"`
+	CreateTime      *time.Time `json:"createTime,omitempty"`
+	// Member whose console access the RCON actions use.
+	CreatedBy string     `json:"createdBy,omitempty"`
+	Enabled   bool       `json:"enabled,omitempty"`
+	ID        string     `json:"id,omitempty"`
+	LastRunAt *time.Time `json:"lastRunAt,omitempty"`
+	// Listings the rule applies to; empty = every verified listing of the organization.
+	ListingIDs []string `json:"listingIds,omitempty"`
+	Name       string   `json:"name,omitempty"`
+	// When a scheduled rule runs: every_minutes, or times on weekdays.
+	Schedule *GameServerAutomationSchedule `json:"schedule,omitempty"`
+	// player_join, player_leave, player_first_join, server_offline, server_online, server_empty, server_full or schedule.
+	Trigger    string     `json:"trigger,omitempty"`
+	UpdateTime *time.Time `json:"updateTime,omitempty"`
+}
+
+// GameServerAutomationRuleInput is the API's v1GameServerAutomationRuleInput object.
+type GameServerAutomationRuleInput struct {
+	Actions []GameServerAutomationAction `json:"actions,omitempty"`
+	// Conditions that must all hold for a rule to run.
+	Conditions *GameServerAutomationConditions `json:"conditions,omitempty"`
+	// 10 seconds to 7 days; 0 = 300.
+	CooldownSeconds int32    `json:"cooldownSeconds,omitempty"`
+	Enabled         *bool    `json:"enabled,omitempty"`
+	ListingIDs      []string `json:"listingIds,omitempty"`
+	Name            string   `json:"name,omitempty"`
+	// When a scheduled rule runs: every_minutes, or times on weekdays.
+	Schedule *GameServerAutomationSchedule `json:"schedule,omitempty"`
+	Trigger  string                        `json:"trigger,omitempty"`
+}
+
+// GameServerAutomationRun is the API's v1GameServerAutomationRun object.
+type GameServerAutomationRun struct {
+	Actions   []GameServerAutomationActionResult `json:"actions,omitempty"`
+	At        *time.Time                         `json:"at,omitempty"`
+	Detail    string                             `json:"detail,omitempty"`
+	ID        string                             `json:"id,omitempty"`
+	ListingID string                             `json:"listingId,omitempty"`
+	// ok, partial, failed or skipped.
+	Outcome     string `json:"outcome,omitempty"`
+	PlayerName  string `json:"playerName,omitempty"`
+	ServerLabel string `json:"serverLabel,omitempty"`
+	Trigger     string `json:"trigger,omitempty"`
+}
+
+// GameServerAutomationSchedule: When a scheduled rule runs: every_minutes, or times on weekdays.
+type GameServerAutomationSchedule struct {
+	// Run every N minutes (5 to 10080), on multiples of N since midnight UTC.
+	EveryMinutes int32 `json:"everyMinutes,omitempty"`
+	// Times of day, HH:MM, in timezone.
+	Times []string `json:"times,omitempty"`
+	// IANA time zone of times (empty: UTC).
+	Timezone string `json:"timezone,omitempty"`
+	// Minutes before each run at which warn_text goes to the players (1 to 60).
+	WarnMinutes []int32 `json:"warnMinutes,omitempty"`
+	// Warning players see before a run. Placeholders: {minutes}, {server}.
+	WarnText string `json:"warnText,omitempty"`
+	// Days the times apply on, 1 (Monday) to 7 (Sunday); empty: every day.
+	Weekdays []int32 `json:"weekdays,omitempty"`
+}
+
 // GameServerBackup is the API's v1GameServerBackup object.
 type GameServerBackup struct {
 	Bytes        int64  `json:"bytes,omitempty,string"`
@@ -3367,6 +6184,76 @@ type GameServerBackup struct {
 	IsSuccessful bool   `json:"isSuccessful,omitempty"`
 	Name         string `json:"name,omitempty"`
 	UUID         string `json:"uuid,omitempty"`
+}
+
+// GameServerBanner: A server-provided banner image, served by NodeRings' image proxy.
+type GameServerBanner struct {
+	Kind string `json:"kind,omitempty"`
+	// Path of the proxied image on the API (/v1/public/game-servers/{id}/banners/{kind}).
+	Path string `json:"path,omitempty"`
+}
+
+// GameServerConsoleAccess is the API's v1GameServerConsoleAccess object.
+type GameServerConsoleAccess struct {
+	Address string `json:"address,omitempty"`
+	// Ban lengths must be a multiple of this many hours (24 for games that ban in days).
+	BanStepHours int32 `json:"banStepHours,omitempty"`
+	BanSupported bool  `json:"banSupported,omitempty"`
+	CanBan       bool  `json:"canBan,omitempty"`
+	CanKick      bool  `json:"canKick,omitempty"`
+	// Owners and administrators: roles and the console policy.
+	CanManage      bool `json:"canManage,omitempty"`
+	CanMessage     bool `json:"canMessage,omitempty"`
+	CanRunCommands bool `json:"canRunCommands,omitempty"`
+	CanView        bool `json:"canView,omitempty"`
+	// The listing's credential kind (rcon_source, webrcon_rust, ...), empty without one.
+	CredentialKind string `json:"credentialKind,omitempty"`
+	Game           string `json:"game,omitempty"`
+	GameName       string `json:"gameName,omitempty"`
+	KickSupported  bool   `json:"kickSupported,omitempty"`
+	Label          string `json:"label,omitempty"`
+	ListingID      string `json:"listingId,omitempty"`
+	// Longest ban the caller may set.
+	MaxBanHours      int32 `json:"maxBanHours,omitempty"`
+	MessageSupported bool  `json:"messageSupported,omitempty"`
+	// What identifies a player for kick and ban (name, steam_id, player_number, ...).
+	PlayerHint string `json:"playerHint,omitempty"`
+	// GameServerConsolePolicy is a listing's console command policy. Entries
+	// are command names (the first word, case-insensitive); a trailing "*"
+	// matches a prefix ("sv_*").
+	Policy *GameServerConsolePolicy `json:"policy,omitempty"`
+	// The console can be used now.
+	Ready bool `json:"ready,omitempty"`
+	// none, view, kick, ban or full.
+	Tier string `json:"tier,omitempty"`
+	// Why it cannot: no_credential, credential_disabled, unsupported_kind, not_verified, unavailable.
+	UnavailableReason string `json:"unavailableReason,omitempty"`
+}
+
+// GameServerConsoleOutput is the API's v1GameServerConsoleOutput object.
+type GameServerConsoleOutput struct {
+	At           *time.Time `json:"at,omitempty"`
+	AuditEventID string     `json:"auditEventId,omitempty"`
+	Command      string     `json:"command,omitempty"`
+	DurationMs   float64    `json:"durationMs,omitempty"`
+	// Error class: refused, rate_limited, timeout, auth, unreachable, unsupported, ...
+	Error     string `json:"error,omitempty"`
+	Location  string `json:"location,omitempty"`
+	Message   string `json:"message,omitempty"`
+	Output    string `json:"output,omitempty"`
+	Truncated bool   `json:"truncated,omitempty"`
+}
+
+// GameServerConsolePolicy: GameServerConsolePolicy is a listing's console command policy. Entries
+// are command names (the first word, case-insensitive); a trailing "*"
+// matches a prefix ("sv_*").
+type GameServerConsolePolicy struct {
+	// When not empty, only these commands may be run from the console.
+	Allow []string `json:"allow,omitempty"`
+	// Commands always refused for this game (they change the RCON access or load code).
+	BuiltinDeny []string `json:"builtinDeny,omitempty"`
+	// Commands refused from the console.
+	Deny []string `json:"deny,omitempty"`
 }
 
 // GameServerDatabase is the API's v1GameServerDatabase object.
@@ -3381,12 +6268,103 @@ type GameServerDatabase struct {
 	Username        string `json:"username,omitempty"`
 }
 
+// GameServerEvent: A detected change on a server.
+type GameServerEvent struct {
+	At *time.Time `json:"at,omitempty"`
+	// Details as JSON (from/to values).
+	DetailsJSON string `json:"detailsJson,omitempty"`
+	ID          string `json:"id,omitempty"`
+	// wipe, restart, map_change, version_change, name_change, went_offline, came_online.
+	Kind string `json:"kind,omitempty"`
+}
+
+// GameServerFact: One extra fact read from the server (keys: fps, fps_avg, entities,
+// world_size, seed, resources, onesync, locale, game_build, pve, os,
+// server_type, region_tag, queue...).
+type GameServerFact struct {
+	Key   string `json:"key,omitempty"`
+	Value string `json:"value,omitempty"`
+}
+
 // GameServerFile is the API's v1GameServerFile object.
 type GameServerFile struct {
 	IsFile bool   `json:"isFile,omitempty"`
 	Mime   string `json:"mime,omitempty"`
 	Name   string `json:"name,omitempty"`
 	Size   int64  `json:"size,omitempty,string"`
+}
+
+// GameServerFollow: One server the user follows.
+type GameServerFollow struct {
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Game      string     `json:"game,omitempty"`
+	// Follow id.
+	ID             string     `json:"id,omitempty"`
+	LastNotifiedAt *time.Time `json:"lastNotifiedAt,omitempty"`
+	// The server's public listing (empty when it is no longer public).
+	ListingID  string `json:"listingId,omitempty"`
+	OnOffline  bool   `json:"onOffline,omitempty"`
+	OnOnline   bool   `json:"onOnline,omitempty"`
+	OnRestart  bool   `json:"onRestart,omitempty"`
+	OnWipe     bool   `json:"onWipe,omitempty"`
+	ServerName string `json:"serverName,omitempty"`
+}
+
+// GameServerInsights: Derived facts about a server.
+type GameServerInsights struct {
+	// Average players in that hour.
+	BusiestHourPlayers float64 `json:"busiestHourPlayers,omitempty"`
+	// Busiest hour of the day (UTC, 0..23; -1 = not enough data).
+	BusiestHourUTC int32 `json:"busiestHourUtc,omitempty"`
+	// Median minutes to reach 80% of max players after the last wipes (0 = unknown).
+	FillMinutesAfterWipe float64 `json:"fillMinutesAfterWipe,omitempty"`
+	// Median latency per probe location over 7 days, in ms.
+	MedianPingMs map[string]float64 `json:"medianPingMs,omitempty"`
+	// Next Rust wipe (unset when it cannot be predicted).
+	NextWipeAt *time.Time `json:"nextWipeAt,omitempty"`
+	// Confidence of a predicted date.
+	//
+	//  - PREDICTION_CONFIDENCE_CONFIRMED: The owner set the date.
+	//  - PREDICTION_CONFIDENCE_ESTIMATED: Every recent wipe followed the same pattern.
+	//  - PREDICTION_CONFIDENCE_UNCERTAIN: A pattern exists but recent wipes vary.
+	NextWipeConfidence PredictionConfidence `json:"nextWipeConfidence,omitempty"`
+	// Data read over the owner's RCON/REST credential (owner only).
+	Rcon *GameServerRconInsights `json:"rcon,omitempty"`
+	// Uptime over the last 30 days, 0..100 (-1 = no data).
+	Uptime30D float64 `json:"uptime30d,omitempty"`
+	// weekly, biweekly or monthly.
+	WipePattern string `json:"wipePattern,omitempty"`
+	// Past wipes the prediction used.
+	WipesConsidered int32 `json:"wipesConsidered,omitempty"`
+}
+
+// GameServerLiveEvent: One parsed live console event.
+type GameServerLiveEvent struct {
+	At *time.Time `json:"at,omitempty"`
+	// Read back from the server's log after a reconnect.
+	Backfill bool `json:"backfill,omitempty"`
+	// Chat channel (global, team...) or log level (generic, warning, error).
+	Channel string `json:"channel,omitempty"`
+	// Feed cursor (live feed only).
+	ID         string `json:"id,omitempty"`
+	ListingID  string `json:"listingId,omitempty"`
+	PlayerID   string `json:"playerId,omitempty"`
+	PlayerName string `json:"playerName,omitempty"`
+	TargetID   string `json:"targetId,omitempty"`
+	TargetName string `json:"targetName,omitempty"`
+	// The line (chat: the message), secrets and IP addresses masked.
+	Text string `json:"text,omitempty"`
+	// line, chat, join, leave, kill, death, report, kick, ban, unban, admin,
+	// server or anticheat.
+	Type string `json:"type,omitempty"`
+}
+
+// GameServerMapSpan: A span of one map.
+type GameServerMapSpan struct {
+	From *time.Time `json:"from,omitempty"`
+	Map  string     `json:"map,omitempty"`
+	// Unset while it is the current map.
+	To *time.Time `json:"to,omitempty"`
 }
 
 // GameServerMatchStatus is an API enum.
@@ -3400,6 +6378,13 @@ const (
 	GameServerMatchStatusAmbiguous   GameServerMatchStatus = "GAME_SERVER_MATCH_STATUS_AMBIGUOUS"
 )
 
+// GameServerOutage: A detected outage (went offline, then came back).
+type GameServerOutage struct {
+	From *time.Time `json:"from,omitempty"`
+	// Unset while the server is still offline.
+	To *time.Time `json:"to,omitempty"`
+}
+
 // GameServerPhase is an API enum.
 type GameServerPhase string
 
@@ -3412,6 +6397,104 @@ const (
 	GameServerPhaseFailed      GameServerPhase = "GAME_SERVER_PHASE_FAILED"
 )
 
+// GameServerProfile is the API's v1GameServerProfile object.
+type GameServerProfile struct {
+	Banners []GameServerBanner `json:"banners,omitempty"`
+	// Bots and humans in the last answer (bots unset when the game does not report bots).
+	Bots int32  `json:"bots,omitempty"`
+	City string `json:"city,omitempty"`
+	// The version most online servers of the game run now.
+	CommonVersion string `json:"commonVersion,omitempty"`
+	// GeoIP of the server's address.
+	Country  string           `json:"country,omitempty"`
+	Facts    []GameServerFact `json:"facts,omitempty"`
+	GameMode string           `json:"gameMode,omitempty"`
+	Humans   int32            `json:"humans,omitempty"`
+	// Cfx.re (FiveM, RedM) list facts, from the daily server list: the
+	// https://cfx.re/join/<id> link, the upvote power (unset when none) and
+	// the project name (moderated).
+	JoinURL string `json:"joinUrl,omitempty"`
+	// Median latency per probe location over 7 days, in ms.
+	LatencyMs map[string]float64 `json:"latencyMs,omitempty"`
+	// Map changes over the last 7 days, newest first (at most 50).
+	MapHistory []GameServerMapSpan `json:"mapHistory,omitempty"`
+	// Mod names (DayZ, ARK, Minecraft, Reforger...), at most 50.
+	Mods []string `json:"mods,omitempty"`
+	// Mods the server reports (can exceed the names listed).
+	ModsCount int32 `json:"modsCount,omitempty"`
+	// Outages over the last 30 days, newest first (at most 50).
+	Outages     []GameServerOutage `json:"outages,omitempty"`
+	Password    bool               `json:"password,omitempty"`
+	ProjectName string             `json:"projectName,omitempty"`
+	Region      string             `json:"region,omitempty"`
+	// The server's own description (Rust description rules), from its
+	// answers; moderated (links stripped, listed words masked).
+	ServerDescription string `json:"serverDescription,omitempty"`
+	// Server tags or keywords (moderated, at most 20).
+	Tags      []string `json:"tags,omitempty"`
+	Uptime30D float64  `json:"uptime30d,omitempty"`
+	// Uptime percent over 7 and 30 days (-1 = no data).
+	Uptime7D float64 `json:"uptime7d,omitempty"`
+	// Uptime percent over 90 days (-1 = no data), from the daily rollups plus
+	// the hours after the newest one.
+	Uptime90D float64 `json:"uptime90d,omitempty"`
+	Upvotes   int32   `json:"upvotes,omitempty"`
+	// Badges (unset when the game does not say).
+	Vac bool `json:"vac,omitempty"`
+	// Verified owner, for the claim button (hidden when true).
+	Verified bool   `json:"verified,omitempty"`
+	Version  string `json:"version,omitempty"`
+	// The server runs an older version than common_version.
+	VersionOutdated bool `json:"versionOutdated,omitempty"`
+	// The server's website (http or https), from its answers. Shown for
+	// owner-verified servers, else only when the link allow list passes it.
+	Website string `json:"website,omitempty"`
+}
+
+// GameServerRconInsights: Data read over the owner's RCON/REST credential (owner only).
+type GameServerRconInsights struct {
+	Bots int32 `json:"bots,omitempty"`
+	// The public count matched the credential's count.
+	Consistent bool  `json:"consistent,omitempty"`
+	Entities   int32 `json:"entities,omitempty"`
+	// Error class when it failed.
+	Error string `json:"error,omitempty"`
+	// Server frame rate (Source, Rust, Palworld).
+	Fps      float64 `json:"fps,omitempty"`
+	GameTime string  `json:"gameTime,omitempty"`
+	Hostname string  `json:"hostname,omitempty"`
+	Joining  int32   `json:"joining,omitempty"`
+	// Credential kind that answered.
+	Kind string `json:"kind,omitempty"`
+	// Connect and authentication time, in ms.
+	LatencyMs float64 `json:"latencyMs,omitempty"`
+	Map       string  `json:"map,omitempty"`
+	MemoryMb  float64 `json:"memoryMb,omitempty"`
+	// Milliseconds per tick (Minecraft).
+	Mspt float64 `json:"mspt,omitempty"`
+	// The query succeeded.
+	Ok bool `json:"ok,omitempty"`
+	// Player names, only when the listing stores player names.
+	PlayerNames   []string `json:"playerNames,omitempty"`
+	PlayersMax    int32    `json:"playersMax,omitempty"`
+	PlayersOnline int32    `json:"playersOnline,omitempty"`
+	Plugins       []string `json:"plugins,omitempty"`
+	// The public query's player count at the same check (0 = none).
+	QueryPlayers int32      `json:"queryPlayers,omitempty"`
+	Queue        int32      `json:"queue,omitempty"`
+	ReadAt       *time.Time `json:"readAt,omitempty"`
+	// Server settings as JSON (Palworld).
+	SettingsJSON string `json:"settingsJson,omitempty"`
+	// Hex SHA-256 of the TLS leaf certificate the server presented
+	// (Satisfactory HTTPS API), also on tls_pin_mismatch so the owner can
+	// compare it with the trusted one.
+	TLSSha256 string `json:"tlsSha256,omitempty"`
+	// Ticks per second (Minecraft, Satisfactory); 0 = not reported.
+	Tps           float64 `json:"tps,omitempty"`
+	UptimeSeconds int64   `json:"uptimeSeconds,omitempty,string"`
+	Version       string  `json:"version,omitempty"`
+}
+
 // GameServerResources is the API's v1GameServerResources object.
 type GameServerResources struct {
 	CPUAbsolute    float64 `json:"cpuAbsolute,omitempty"`
@@ -3421,6 +6504,28 @@ type GameServerResources struct {
 	NetworkTxBytes int64   `json:"networkTxBytes,omitempty,string"`
 	State          string  `json:"state,omitempty"`
 	UptimeMillis   int64   `json:"uptimeMillis,omitempty,string"`
+}
+
+// GameServerRole is the API's v1GameServerRole object.
+type GameServerRole struct {
+	CreateTime  *time.Time `json:"createTime,omitempty"`
+	Description string     `json:"description,omitempty"`
+	ID          string     `json:"id,omitempty"`
+	// Listings the role applies to; empty = every listing of the organization.
+	ListingIDs []string `json:"listingIds,omitempty"`
+	// Longest ban members of the role may set (ban and full).
+	MaxBanHours int32                  `json:"maxBanHours,omitempty"`
+	Members     []GameServerRoleMember `json:"members,omitempty"`
+	Name        string                 `json:"name,omitempty"`
+	// view, kick, ban or full.
+	Preset string `json:"preset,omitempty"`
+}
+
+// GameServerRoleMember is the API's v1GameServerRoleMember object.
+type GameServerRoleMember struct {
+	Email  string `json:"email,omitempty"`
+	Name   string `json:"name,omitempty"`
+	UserID string `json:"userId,omitempty"`
 }
 
 // GameServerSchedule is the API's v1GameServerSchedule object.
@@ -3456,6 +6561,60 @@ type GameServerRestoreBackupBody struct {
 	Truncate *bool `json:"truncate,omitempty"`
 }
 
+// GameServerState: State of a monitored game server.
+//
+//   - GAME_SERVER_STATE_UNKNOWN: Not checked yet.
+//   - GAME_SERVER_STATE_ONLINE: Answered the last check.
+//   - GAME_SERVER_STATE_OFFLINE: Failed two rounds in a row from different locations.
+//   - GAME_SERVER_STATE_DEAD: Offline for 7 days or more.
+type GameServerState string
+
+// Values of GameServerState.
+const (
+	GameServerStateUnspecified GameServerState = "GAME_SERVER_STATE_UNSPECIFIED"
+	GameServerStateUnknown     GameServerState = "GAME_SERVER_STATE_UNKNOWN"
+	GameServerStateOnline      GameServerState = "GAME_SERVER_STATE_ONLINE"
+	GameServerStateOffline     GameServerState = "GAME_SERVER_STATE_OFFLINE"
+	GameServerStateDead        GameServerState = "GAME_SERVER_STATE_DEAD"
+)
+
+// GameServerSubscription: One server subscription as its subscriber sees it.
+type GameServerSubscription struct {
+	ConfirmedAt    *time.Time `json:"confirmedAt,omitempty"`
+	CreatedAt      *time.Time `json:"createdAt,omitempty"`
+	Game           string     `json:"game,omitempty"`
+	ID             string     `json:"id,omitempty"`
+	LastNotifiedAt *time.Time `json:"lastNotifiedAt,omitempty"`
+	// Public listing id of the server (empty when it is no longer public).
+	ListingID  string `json:"listingId,omitempty"`
+	OnOffline  bool   `json:"onOffline,omitempty"`
+	OnOnline   bool   `json:"onOnline,omitempty"`
+	OnRestart  bool   `json:"onRestart,omitempty"`
+	OnWipe     bool   `json:"onWipe,omitempty"`
+	ServerName string `json:"serverName,omitempty"`
+	// State of one email subscription.
+	//
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_PENDING: Waiting for the confirmation link.
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_CONFIRMED: Confirmed: alerts are emailed.
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_UNSUBSCRIBED: Ended by the subscriber.
+	Status GameServerSubscriptionStatus `json:"status,omitempty"`
+}
+
+// GameServerSubscriptionStatus: State of one email subscription.
+//
+//   - GAME_SERVER_SUBSCRIPTION_STATUS_PENDING: Waiting for the confirmation link.
+//   - GAME_SERVER_SUBSCRIPTION_STATUS_CONFIRMED: Confirmed: alerts are emailed.
+//   - GAME_SERVER_SUBSCRIPTION_STATUS_UNSUBSCRIBED: Ended by the subscriber.
+type GameServerSubscriptionStatus string
+
+// Values of GameServerSubscriptionStatus.
+const (
+	GameServerSubscriptionStatusUnspecified  GameServerSubscriptionStatus = "GAME_SERVER_SUBSCRIPTION_STATUS_UNSPECIFIED"
+	GameServerSubscriptionStatusPending      GameServerSubscriptionStatus = "GAME_SERVER_SUBSCRIPTION_STATUS_PENDING"
+	GameServerSubscriptionStatusConfirmed    GameServerSubscriptionStatus = "GAME_SERVER_SUBSCRIPTION_STATUS_CONFIRMED"
+	GameServerSubscriptionStatusUnsubscribed GameServerSubscriptionStatus = "GAME_SERVER_SUBSCRIPTION_STATUS_UNSUBSCRIBED"
+)
+
 // GameServerTemplate is the API's v1GameServerTemplate object.
 type GameServerTemplate struct {
 	CatalogKey  string                `json:"catalogKey,omitempty"`
@@ -3477,6 +6636,25 @@ type GameServerTemplate struct {
 	SuggestedEggID  int32  `json:"suggestedEggId,omitempty"`
 	SuggestedNestID int32  `json:"suggestedNestId,omitempty"`
 	VersionVariable string `json:"versionVariable,omitempty"`
+}
+
+// GameServerTopPlayer: A player by time played over the range (only when the owner shows names).
+type GameServerTopPlayer struct {
+	FirstSeen *time.Time `json:"firstSeen,omitempty"`
+	// Time played in the range, in hours.
+	Hours    float64    `json:"hours,omitempty"`
+	LastSeen *time.Time `json:"lastSeen,omitempty"`
+	Name     string     `json:"name,omitempty"`
+	// Sessions started in the range.
+	Sessions int32 `json:"sessions,omitempty"`
+}
+
+// GameSitemapEntry: One site map entry.
+type GameSitemapEntry struct {
+	Game      string `json:"game,omitempty"`
+	ID        string `json:"id,omitempty"`
+	Name      string `json:"name,omitempty"`
+	UpdatedAt string `json:"updatedAt,omitempty"`
 }
 
 // GenerateCouponCodesResponse is the API's v1GenerateCouponCodesResponse object.
@@ -3578,6 +6756,16 @@ type GetConnectTaxSettingsResponse struct {
 	Settings *ConnectTaxSettingsDetails `json:"settings,omitempty"`
 }
 
+// GetContactSchemaResponse is the API's v1GetContactSchemaResponse object.
+type GetContactSchemaResponse struct {
+	Countries []CountryContactRules `json:"countries,omitempty"`
+	// Base contact fields.
+	Fields          []ContactFieldSpec    `json:"fields,omitempty"`
+	TldRequirements []ContactRequirements `json:"tldRequirements,omitempty"`
+	// Rule-set version (DomainContact.validation_version).
+	Version int32 `json:"version,omitempty"`
+}
+
 // GetConversationHistoryResponse is the API's v1GetConversationHistoryResponse object.
 type GetConversationHistoryResponse struct {
 	ConversationID string        `json:"conversationId,omitempty"`
@@ -3654,6 +6842,13 @@ type GetDNSZoneResponse struct {
 	Zone *DNSZone `json:"zone,omitempty"`
 }
 
+// GetDomainAuthCodeResponse is the API's v1GetDomainAuthCodeResponse object.
+type GetDomainAuthCodeResponse struct {
+	// Sensitive: show once, never log.
+	AuthCode  string     `json:"authCode,omitempty"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+}
+
 // GetDomainResponse is the API's v1GetDomainResponse object.
 type GetDomainResponse struct {
 	Domain *Domain `json:"domain,omitempty"`
@@ -3669,6 +6864,70 @@ type GetExchangeRateResponse struct {
 	CurrencyCode string `json:"currencyCode,omitempty"`
 	ExchangeRate string `json:"exchangeRate,omitempty"`
 	LastUpdated  int64  `json:"lastUpdated,omitempty,string"`
+}
+
+// GetGameBanListResponse is the API's v1GetGameBanListResponse object.
+type GetGameBanListResponse struct {
+	List *GameBanList `json:"list,omitempty"`
+}
+
+// GetGameListingEventsResponse is the API's v1GetGameListingEventsResponse object.
+type GetGameListingEventsResponse struct {
+	Events []GameServerEvent `json:"events,omitempty"`
+}
+
+// GetGameListingPlayerTrackingResponse is the API's v1GetGameListingPlayerTrackingResponse object.
+type GetGameListingPlayerTrackingResponse struct {
+	Tracking *GameListingPlayerTracking `json:"tracking,omitempty"`
+}
+
+// GetGameListingResponse is the API's v1GetGameListingResponse object.
+type GetGameListingResponse struct {
+	// Derived facts about a server.
+	Insights *GameServerInsights `json:"insights,omitempty"`
+	// One public or owned game server listing.
+	Listing *GameListing `json:"listing,omitempty"`
+}
+
+// GetGameListingSeriesResponse is the API's v1GetGameListingSeriesResponse object.
+type GetGameListingSeriesResponse struct {
+	// Series of one listing over a range.
+	Result *GameSeriesResult `json:"result,omitempty"`
+}
+
+// GetGameServerAutomationRuleResponse is the API's v1GetGameServerAutomationRuleResponse object.
+type GetGameServerAutomationRuleResponse struct {
+	Rule *GameServerAutomationRule `json:"rule,omitempty"`
+}
+
+// GetGameServerConsoleAccessResponse is the API's v1GetGameServerConsoleAccessResponse object.
+type GetGameServerConsoleAccessResponse struct {
+	Access *GameServerConsoleAccess `json:"access,omitempty"`
+}
+
+// GetGameServerFollowResponse is the API's v1GetGameServerFollowResponse object.
+type GetGameServerFollowResponse struct {
+	Email string `json:"email,omitempty"`
+	// One server the user follows.
+	Follow   *GameServerFollow `json:"follow,omitempty"`
+	Followed bool              `json:"followed,omitempty"`
+	Limit    int32             `json:"limit,omitempty"`
+	// Servers the user follows, and the most allowed.
+	Used int32 `json:"used,omitempty"`
+}
+
+// GetGameServerLiveFeedResponse is the API's v1GetGameServerLiveFeedResponse object.
+type GetGameServerLiveFeedResponse struct {
+	// Pass as after on the next poll.
+	Cursor string `json:"cursor,omitempty"`
+	// A collector holds a live session for the server.
+	Enabled  bool                  `json:"enabled,omitempty"`
+	Error    string                `json:"error,omitempty"`
+	Events   []GameServerLiveEvent `json:"events,omitempty"`
+	Location string                `json:"location,omitempty"`
+	// connecting, connected, retrying, unsupported, ... (empty: unknown).
+	State   string     `json:"state,omitempty"`
+	StateAt *time.Time `json:"stateAt,omitempty"`
 }
 
 // GetGroupResponse is the API's v1GetGroupResponse object.
@@ -3774,9 +7033,28 @@ type GetNotificationTemplateResponse struct {
 	NotificationTemplate *NotificationTemplate `json:"notificationTemplate,omitempty"`
 }
 
+// GetOrgPlayerProfileResponse is the API's v1GetOrgPlayerProfileResponse object.
+type GetOrgPlayerProfileResponse struct {
+	Profile *OrgPlayerProfile `json:"profile,omitempty"`
+}
+
 // GetOrganizationResponse is the API's v1GetOrganizationResponse object.
 type GetOrganizationResponse struct {
 	Organization *Organization `json:"organization,omitempty"`
+}
+
+// GetOrganizationRiskResponse is the API's v1GetOrganizationRiskResponse object.
+type GetOrganizationRiskResponse struct {
+	// Newest first. The first one is the latest score; empty when never scored.
+	Assessments []PaymentRiskAssessment `json:"assessments,omitempty"`
+	// Newest first.
+	Checks []PaymentRiskCheck `json:"checks,omitempty"`
+	// Newest first, last 90 days.
+	Events []PaymentRiskEvent `json:"events,omitempty"`
+	// People with a role in the organization, owners first, for staff to ban.
+	Members []PaymentRiskMember `json:"members,omitempty"`
+	// An organization and its latest score (list row).
+	Summary *OrganizationRiskSummary `json:"summary,omitempty"`
 }
 
 // GetPaymentResponse is the API's v1GetPaymentResponse object.
@@ -3905,6 +7183,110 @@ type GetProviderTicketNotificationPolicyResponse struct {
 	Policy *ProviderTicketNotificationPolicy `json:"policy,omitempty"`
 }
 
+// GetProviderVerificationResponse is the API's v1GetProviderVerificationResponse object.
+type GetProviderVerificationResponse struct {
+	Organization *ProviderVerification `json:"organization,omitempty"`
+}
+
+// GetPublicGameOverviewResponse is the API's v1GetPublicGameOverviewResponse object.
+type GetPublicGameOverviewResponse struct {
+	// One game at a glance (GetPublicGameOverview). Counts cover the public
+	// servers of the game (the server browser); nothing names a player.
+	Overview *GameOverview `json:"overview,omitempty"`
+}
+
+// GetPublicGameServerActivityResponse is the API's v1GetPublicGameServerActivityResponse object.
+type GetPublicGameServerActivityResponse struct {
+	// Player activity of a server over a range.
+	Activity *GameServerActivity `json:"activity,omitempty"`
+}
+
+// GetPublicGameServerHeatmapResponse is the API's v1GetPublicGameServerHeatmapResponse object.
+type GetPublicGameServerHeatmapResponse struct {
+	// Average players by hour of the week (UTC).
+	Heatmap *GameHeatmap `json:"heatmap,omitempty"`
+}
+
+// GetPublicGameServerLiveResponse is the API's v1GetPublicGameServerLiveResponse object.
+type GetPublicGameServerLiveResponse struct {
+	Bots int32 `json:"bots,omitempty"`
+	// Latency per probe location, in ms.
+	LatencyMs  map[string]float64 `json:"latencyMs,omitempty"`
+	Map        string             `json:"map,omitempty"`
+	MaxPlayers int32              `json:"maxPlayers,omitempty"`
+	Name       string             `json:"name,omitempty"`
+	// Names, only when the owner shows them.
+	Names   []string `json:"names,omitempty"`
+	Online  bool     `json:"online,omitempty"`
+	Players int32    `json:"players,omitempty"`
+	Queue   int32    `json:"queue,omitempty"`
+	// State of a monitored game server.
+	//
+	//  - GAME_SERVER_STATE_UNKNOWN: Not checked yet.
+	//  - GAME_SERVER_STATE_ONLINE: Answered the last check.
+	//  - GAME_SERVER_STATE_OFFLINE: Failed two rounds in a row from different locations.
+	//  - GAME_SERVER_STATE_DEAD: Offline for 7 days or more.
+	State     GameServerState `json:"state,omitempty"`
+	UpdatedAt string          `json:"updatedAt,omitempty"`
+	Version   string          `json:"version,omitempty"`
+}
+
+// GetPublicGameServerPlayersResponse is the API's v1GetPublicGameServerPlayersResponse object.
+type GetPublicGameServerPlayersResponse struct {
+	// Players on a listing.
+	Players *GamePlayers `json:"players,omitempty"`
+}
+
+// GetPublicGameServerProfileResponse is the API's v1GetPublicGameServerProfileResponse object.
+type GetPublicGameServerProfileResponse struct {
+	Profile *GameServerProfile `json:"profile,omitempty"`
+}
+
+// GetPublicGameServerResponse is the API's v1GetPublicGameServerResponse object.
+type GetPublicGameServerResponse struct {
+	// Derived facts about a server.
+	Insights *GameServerInsights `json:"insights,omitempty"`
+	// One public or owned game server listing.
+	Server *GameListing `json:"server,omitempty"`
+}
+
+// GetPublicGameServerSeriesResponse is the API's v1GetPublicGameServerSeriesResponse object.
+type GetPublicGameServerSeriesResponse struct {
+	// Series of one listing over a range.
+	Result *GameSeriesResult `json:"result,omitempty"`
+}
+
+// GetPublicGameServerSitemapResponse is the API's v1GetPublicGameServerSitemapResponse object.
+type GetPublicGameServerSitemapResponse struct {
+	Entries []GameSitemapEntry `json:"entries,omitempty"`
+}
+
+// GetPublicPlatformStatsResponse is the API's v1GetPublicPlatformStatsResponse object.
+type GetPublicPlatformStatsResponse struct {
+	// When these counters were read from the database.
+	CollectedAt *time.Time `json:"collectedAt,omitempty"`
+	// One product's provisioning counters.
+	ComputeInstances *PublicProductCount `json:"computeInstances,omitempty"`
+	// Records in live zones, read from PowerDNS. SOA, apex NS and DNSSEC material are not counted.
+	DNSRecords int32 `json:"dnsRecords,omitempty"`
+	// False when PowerDNS could not be read; dns_records is then 0.
+	DNSRecordsAvailable bool `json:"dnsRecordsAvailable,omitempty"`
+	// One product's provisioning counters.
+	DNSZones *PublicProductCount `json:"dnsZones,omitempty"`
+	// One product's provisioning counters.
+	GameServers *PublicProductCount `json:"gameServers,omitempty"`
+	// Storefronts published on the marketplace.
+	Providers int32 `json:"providers,omitempty"`
+}
+
+// GetPublicPlayerResponse is the API's v1GetPublicPlayerResponse object.
+type GetPublicPlayerResponse struct {
+	// PublicPlayer is a player of one game over the last 30 days.
+	Player *PublicPlayer `json:"player,omitempty"`
+	// sessions are the last 30 days, newest first (at most 100).
+	Sessions []PublicPlayerSession `json:"sessions,omitempty"`
+}
+
 // GetPublicStorefrontResponse is the API's v1GetPublicStorefrontResponse object.
 type GetPublicStorefrontResponse struct {
 	Storefront *PublicStorefront `json:"storefront,omitempty"`
@@ -3915,6 +7297,37 @@ type GetRefundResponse struct {
 	Invoice *Invoice `json:"invoice,omitempty"`
 	Payment *Payment `json:"payment,omitempty"`
 	Refund  *Refund  `json:"refund,omitempty"`
+}
+
+// GetRegistrantChangeResponse is the API's v1GetRegistrantChangeResponse object.
+type GetRegistrantChangeResponse struct {
+	// A change of registrant as shown on the anonymous approval page.
+	Change *RegistrantChangeDetails `json:"change,omitempty"`
+}
+
+// GetRegistrarBalanceResponse is the API's v1GetRegistrarBalanceResponse object.
+type GetRegistrarBalanceResponse struct {
+	Available string `json:"available,omitempty"`
+	Balance   string `json:"balance,omitempty"`
+	Currency  string `json:"currency,omitempty"`
+	Provider  string `json:"provider,omitempty"`
+	// Sum of active balance reservations.
+	Reserved string `json:"reserved,omitempty"`
+	// Days of scheduled renewals the available balance covers.
+	RunwayDays int32      `json:"runwayDays,omitempty"`
+	UpdatedAt  *time.Time `json:"updatedAt,omitempty"`
+}
+
+// GetRegistrarCatalogReportResponse: Enabled / disabled-with-reason TLDs (§8.2 Phase 1 exit report).
+type GetRegistrarCatalogReportResponse struct {
+	BlockedCount int32 `json:"blockedCount,omitempty"`
+	// Disabled rows per reason code.
+	DisabledByReason map[string]int32            `json:"disabledByReason,omitempty"`
+	DisabledCount    int32                       `json:"disabledCount,omitempty"`
+	EnabledCount     int32                       `json:"enabledCount,omitempty"`
+	Rows             []RegistrarCatalogReportRow `json:"rows,omitempty"`
+	// Plain-text report (one line per TLD) for CLI use.
+	Text string `json:"text,omitempty"`
 }
 
 // GetRoadmapFeatureRequestResponse is the API's v1GetRoadmapFeatureRequestResponse object.
@@ -3975,6 +7388,26 @@ type GetTicketResponse struct {
 	Thread              []TicketMessage                `json:"thread,omitempty"`
 	Ticket              *Ticket                        `json:"ticket,omitempty"`
 	UserDetails         map[string]UserDetails         `json:"userDetails,omitempty"`
+}
+
+// GetTldRequirementsResponse is the API's v1GetTldRequirementsResponse object.
+type GetTldRequirementsResponse struct {
+	Requirements *ContactRequirements `json:"requirements,omitempty"`
+}
+
+// GetTrackedPlayerActivityResponse is the API's v1GetTrackedPlayerActivityResponse object.
+type GetTrackedPlayerActivityResponse struct {
+	// Every day of the range, oldest first.
+	Days []TrackedPlayerDay `json:"days,omitempty"`
+	// Seconds played per hour of the week in UTC: 168 values, index
+	// weekday * 24 + hour, Sunday first.
+	HourOfWeekSeconds Int64s `json:"hourOfWeekSeconds,omitempty"`
+	Range             string `json:"range,omitempty"`
+}
+
+// GetTrackedPlayerResponse is the API's v1GetTrackedPlayerResponse object.
+type GetTrackedPlayerResponse struct {
+	Player *TrackedPlayer `json:"player,omitempty"`
 }
 
 // GetUsageRecordResponse is the API's v1GetUsageRecordResponse object.
@@ -4083,6 +7516,18 @@ const (
 	HookSubjectGameserver  HookSubject = "HOOK_SUBJECT_GAMESERVER"
 )
 
+// HostedGameServerCandidate: A NodeRings-hosted game server that can be listed in one click.
+type HostedGameServerCandidate struct {
+	Address string `json:"address,omitempty"`
+	// Game registry id.
+	Game         string `json:"game,omitempty"`
+	GameServerID string `json:"gameServerId,omitempty"`
+	// Already listed by this organization.
+	ListingID string `json:"listingId,omitempty"`
+	Name      string `json:"name,omitempty"`
+	Port      int32  `json:"port,omitempty"`
+}
+
 // IPAllocation is the API's v1IPAllocation object.
 type IPAllocation struct {
 	AllocatedCIDR  string `json:"allocatedCidr,omitempty"`
@@ -4106,6 +7551,14 @@ const (
 	IPAllocationStatusActive      IPAllocationStatus = "IP_ALLOCATION_STATUS_ACTIVE"
 	IPAllocationStatusReleased    IPAllocationStatus = "IP_ALLOCATION_STATUS_RELEASED"
 )
+
+// ImportGameBansResponse is the API's v1ImportGameBansResponse object.
+type ImportGameBansResponse struct {
+	Added      int32    `json:"added,omitempty"`
+	Duplicates int32    `json:"duplicates,omitempty"`
+	Errors     []string `json:"errors,omitempty"`
+	Skipped    int32    `json:"skipped,omitempty"`
+}
 
 // ImportGameServerTemplateRequest is the API's v1ImportGameServerTemplateRequest object.
 type ImportGameServerTemplateRequest struct {
@@ -4290,6 +7743,11 @@ const (
 	InvoiceStatusUncollectible InvoiceStatus = "INVOICE_STATUS_UNCOLLECTIBLE"
 )
 
+// KickGameServerPlayerResponse is the API's v1KickGameServerPlayerResponse object.
+type KickGameServerPlayerResponse struct {
+	Result *GameServerConsoleOutput `json:"result,omitempty"`
+}
+
 // LastRestore: LastRestore represents the last restore operation for a snapshot
 type LastRestore struct {
 	// Read-only: set by the API.
@@ -4298,6 +7756,21 @@ type LastRestore struct {
 	RestoredBy string `json:"restoredBy,omitempty"`
 	// Read-only: set by the API.
 	SnapshotName string `json:"snapshotName,omitempty"`
+}
+
+// LatencyPoint: LatencyPoint is the response time of one step at one location.
+type LatencyPoint struct {
+	// at is the end of the step the percentiles cover.
+	At    *time.Time `json:"at,omitempty"`
+	P50Ms float64    `json:"p50Ms,omitempty"`
+	P95Ms float64    `json:"p95Ms,omitempty"`
+}
+
+// LatencySeries: LatencySeries is one probe location's response times, oldest first.
+// Steps without a successful check are left out.
+type LatencySeries struct {
+	Location string         `json:"location,omitempty"`
+	Points   []LatencyPoint `json:"points,omitempty"`
 }
 
 // LifecycleHook is an API enum.
@@ -4333,10 +7806,31 @@ type ListAddonsResponse struct {
 	TotalCount int32   `json:"totalCount,omitempty"`
 }
 
+// ListAdminStatusPagesResponse is the API's v1ListAdminStatusPagesResponse object.
+type ListAdminStatusPagesResponse struct {
+	Pages []AdminStatusPage `json:"pages,omitempty"`
+}
+
 // ListAgentsResponse is the API's v1ListAgentsResponse object.
 type ListAgentsResponse struct {
 	Agents     []GetAgentResponse `json:"agents,omitempty"`
 	TotalCount int32              `json:"totalCount,omitempty"`
+}
+
+// ListAllDomainOrdersResponse is the API's v1ListAllDomainOrdersResponse object.
+type ListAllDomainOrdersResponse struct {
+	Orders     []AdminDomainOrder `json:"orders,omitempty"`
+	Page       int32              `json:"page,omitempty"`
+	PageSize   int32              `json:"pageSize,omitempty"`
+	TotalCount int32              `json:"totalCount,omitempty"`
+}
+
+// ListAllDomainsResponse is the API's v1ListAllDomainsResponse object.
+type ListAllDomainsResponse struct {
+	Domains    []AdminRegisteredDomain `json:"domains,omitempty"`
+	Page       int32                   `json:"page,omitempty"`
+	PageSize   int32                   `json:"pageSize,omitempty"`
+	TotalCount int32                   `json:"totalCount,omitempty"`
 }
 
 // ListAllocationsResponse is the API's v1ListAllocationsResponse object.
@@ -4348,6 +7842,14 @@ type ListAllocationsResponse struct {
 // ListAssignableNodesForPlanResponse is the API's v1ListAssignableNodesForPlanResponse object.
 type ListAssignableNodesForPlanResponse struct {
 	Nodes []AssignableNodeView `json:"nodes,omitempty"`
+}
+
+// ListAuditEventsResponse is the API's v1ListAuditEventsResponse object.
+type ListAuditEventsResponse struct {
+	Events        []AuditEvent `json:"events,omitempty"`
+	NextPageToken string       `json:"nextPageToken,omitempty"`
+	// Days events are kept.
+	RetentionDays int32 `json:"retentionDays,omitempty"`
 }
 
 // ListAvailableAddonsResponse is the API's v1ListAvailableAddonsResponse object.
@@ -4381,6 +7883,11 @@ type ListAvailableRegionsResponse struct {
 type ListBackupsResponse struct {
 	Backups    []Backup `json:"backups,omitempty"`
 	TotalCount int32    `json:"totalCount,omitempty"`
+}
+
+// ListChannelsResponse is the API's v1ListChannelsResponse object.
+type ListChannelsResponse struct {
+	Channels []UptimeChannel `json:"channels,omitempty"`
 }
 
 // ListClientProviderReviewAssetsResponse is the API's v1ListClientProviderReviewAssetsResponse object.
@@ -4564,6 +8071,43 @@ type ListDNSZonesResponse struct {
 	Zones      []DNSZone `json:"zones,omitempty"`
 }
 
+// ListDomainContactsResponse is the API's v1ListDomainContactsResponse object.
+type ListDomainContactsResponse struct {
+	Contacts   []DomainContact `json:"contacts,omitempty"`
+	Page       int32           `json:"page,omitempty"`
+	PageSize   int32           `json:"pageSize,omitempty"`
+	TotalCount int32           `json:"totalCount,omitempty"`
+}
+
+// ListDomainEventsResponse is the API's v1ListDomainEventsResponse object.
+type ListDomainEventsResponse struct {
+	Events     []DomainEvent `json:"events,omitempty"`
+	Page       int32         `json:"page,omitempty"`
+	PageSize   int32         `json:"pageSize,omitempty"`
+	TotalCount int32         `json:"totalCount,omitempty"`
+}
+
+// ListDomainGlueRecordsResponse is the API's v1ListDomainGlueRecordsResponse object.
+type ListDomainGlueRecordsResponse struct {
+	Records []DomainGlueRecord `json:"records,omitempty"`
+}
+
+// ListDomainInvoicesResponse is the API's v1ListDomainInvoicesResponse object.
+type ListDomainInvoicesResponse struct {
+	Invoices   []DomainInvoice `json:"invoices,omitempty"`
+	Page       int32           `json:"page,omitempty"`
+	PageSize   int32           `json:"pageSize,omitempty"`
+	TotalCount int32           `json:"totalCount,omitempty"`
+}
+
+// ListDomainOrdersResponse is the API's v1ListDomainOrdersResponse object.
+type ListDomainOrdersResponse struct {
+	Orders     []DomainOrder `json:"orders,omitempty"`
+	Page       int32         `json:"page,omitempty"`
+	PageSize   int32         `json:"pageSize,omitempty"`
+	TotalCount int32         `json:"totalCount,omitempty"`
+}
+
 // ListEffectivePermissionsResponse is the API's v1ListEffectivePermissionsResponse object.
 type ListEffectivePermissionsResponse struct {
 	EffectivePermissions map[string]EffectivePermissions `json:"effectivePermissions,omitempty"`
@@ -4573,6 +8117,11 @@ type ListEffectivePermissionsResponse struct {
 // ListEligibleNodesForPlanResponse is the API's v1ListEligibleNodesForPlanResponse object.
 type ListEligibleNodesForPlanResponse struct {
 	Nodes []PlanLiveValidationNodeView `json:"nodes,omitempty"`
+}
+
+// ListEligibleTargetsResponse is the API's v1ListEligibleTargetsResponse object.
+type ListEligibleTargetsResponse struct {
+	Targets []UptimeTarget `json:"targets,omitempty"`
 }
 
 // ListEnvironmentVariablesResponse is the API's v1ListEnvironmentVariablesResponse object.
@@ -4604,14 +8153,185 @@ type ListFirewallRulesResponse struct {
 	TotalCount int32                  `json:"totalCount,omitempty"`
 }
 
+// ListGameBanListsResponse is the API's v1ListGameBanListsResponse object.
+type ListGameBanListsResponse struct {
+	// The caller may create lists.
+	CanManage bool          `json:"canManage,omitempty"`
+	Lists     []GameBanList `json:"lists,omitempty"`
+}
+
+// ListGameBansResponse is the API's v1ListGameBansResponse object.
+type ListGameBansResponse struct {
+	Bans          []GameBan `json:"bans,omitempty"`
+	NextPageToken string    `json:"nextPageToken,omitempty"`
+	Total         int32     `json:"total,omitempty"`
+}
+
+// ListGameListingsResponse is the API's v1ListGameListingsResponse object.
+type ListGameListingsResponse struct {
+	Listings []GameListing `json:"listings,omitempty"`
+	// Listings the organization may have (3 registered, 25 customers).
+	// Owner-proven servers and pending claims do not count here.
+	Quota      int32 `json:"quota,omitempty"`
+	TotalLimit int32 `json:"totalLimit,omitempty"`
+	// Every server the organization lists, verified or not (discovery
+	// listings excluded), and the most it may list (10).
+	TotalUsed int32 `json:"totalUsed,omitempty"`
+	// Listings it has that count against quota.
+	Used          int32 `json:"used,omitempty"`
+	VerifiedLimit int32 `json:"verifiedLimit,omitempty"`
+	// Owner-proven servers (and pending claims) it has, and the most it may
+	// have (monitoring config moderation.verified_servers_per_org, 10).
+	VerifiedUsed int32 `json:"verifiedUsed,omitempty"`
+}
+
+// ListGameMetricsAPIKeysResponse is the API's v1ListGameMetricsApiKeysResponse object.
+type ListGameMetricsAPIKeysResponse struct {
+	Burst int32 `json:"burst,omitempty"`
+	// Requests allowed per key per UTC day (0: no daily quota).
+	DailyQuota int64               `json:"dailyQuota,omitempty,string"`
+	Keys       []GameMetricsAPIKey `json:"keys,omitempty"`
+	// Active keys allowed per organization.
+	Limit int32 `json:"limit,omitempty"`
+	// Requests per second per key and endpoint, and the burst.
+	RequestsPerSecond float64 `json:"requestsPerSecond,omitempty"`
+	// False when usage could not be read (the counts are then empty).
+	UsageAvailable bool `json:"usageAvailable,omitempty"`
+}
+
+// ListGameMetricsFakePopulationResponse is the API's v1ListGameMetricsFakePopulationResponse object.
+type ListGameMetricsFakePopulationResponse struct {
+	Cases []GameMetricsFakePopulationCase `json:"cases,omitempty"`
+}
+
+// ListGameMetricsHiddenPlayersResponse is the API's v1ListGameMetricsHiddenPlayersResponse object.
+type ListGameMetricsHiddenPlayersResponse struct {
+	Players []GameMetricsHiddenPlayer `json:"players,omitempty"`
+}
+
+// ListGameMetricsIPBlocksResponse is the API's v1ListGameMetricsIpBlocksResponse object.
+type ListGameMetricsIPBlocksResponse struct {
+	Blocks []GameMetricsIPBlock `json:"blocks,omitempty"`
+}
+
+// ListGameMetricsPlayerRemovalRequestsResponse is the API's v1ListGameMetricsPlayerRemovalRequestsResponse object.
+type ListGameMetricsPlayerRemovalRequestsResponse struct {
+	Requests []GameMetricsPlayerRemovalRequest `json:"requests,omitempty"`
+}
+
+// ListGameMetricsProbeAddressesResponse is the API's v1ListGameMetricsProbeAddressesResponse object.
+type ListGameMetricsProbeAddressesResponse struct {
+	Addresses []GameMetricsProbeAddress `json:"addresses,omitempty"`
+}
+
+// ListGameMetricsProbeWorkersResponse is the API's v1ListGameMetricsProbeWorkersResponse object.
+type ListGameMetricsProbeWorkersResponse struct {
+	ControlRev int64 `json:"controlRev,omitempty,string"`
+	// True: single workers and locations can be drained
+	// (SetGameMetricsProbeDrain).
+	DrainSupported bool `json:"drainSupported,omitempty"`
+	// Staff drains in force.
+	Drains []GameMetricsProbeDrain `json:"drains,omitempty"`
+	// The fleet is paused (config file or staff pause).
+	Paused     bool       `json:"paused,omitempty"`
+	SnapshotAt *time.Time `json:"snapshotAt,omitempty"`
+	// snapshot (live scheduler view) or database (last stored state).
+	Source           string `json:"source,omitempty"`
+	StaffPauseReason string `json:"staffPauseReason,omitempty"`
+	// The staff fleet pause.
+	StaffPaused   bool                     `json:"staffPaused,omitempty"`
+	StaffPausedAt *time.Time               `json:"staffPausedAt,omitempty"`
+	Workers       []GameMetricsProbeWorker `json:"workers,omitempty"`
+}
+
+// ListGameMetricsReportsResponse is the API's v1ListGameMetricsReportsResponse object.
+type ListGameMetricsReportsResponse struct {
+	Reports []GameMetricsReport `json:"reports,omitempty"`
+}
+
+// ListGameMetricsTopDestinationsResponse is the API's v1ListGameMetricsTopDestinationsResponse object.
+type ListGameMetricsTopDestinationsResponse struct {
+	Destinations []GameMetricsTopDestination `json:"destinations,omitempty"`
+}
+
+// ListGameMetricsUsageVolumeResponse is the API's v1ListGameMetricsUsageVolumeResponse object.
+type ListGameMetricsUsageVolumeResponse struct {
+	Organizations []GameMetricsOrgAlertVolume `json:"organizations,omitempty"`
+	Users         []GameMetricsUserVolume     `json:"users,omitempty"`
+}
+
 // ListGameServerAllocationsResponse is the API's v1ListGameServerAllocationsResponse object.
 type ListGameServerAllocationsResponse struct {
 	Allocations []GameServerAllocation `json:"allocations,omitempty"`
 }
 
+// ListGameServerAutomationRulesResponse is the API's v1ListGameServerAutomationRulesResponse object.
+type ListGameServerAutomationRulesResponse struct {
+	// Player signals conditions may use (empty until a signal source is available).
+	AvailableSignals []string `json:"availableSignals,omitempty"`
+	// Most rules an organization may have.
+	MaxRules int32                      `json:"maxRules,omitempty"`
+	Rules    []GameServerAutomationRule `json:"rules,omitempty"`
+}
+
+// ListGameServerAutomationRunsResponse is the API's v1ListGameServerAutomationRunsResponse object.
+type ListGameServerAutomationRunsResponse struct {
+	Runs []GameServerAutomationRun `json:"runs,omitempty"`
+}
+
 // ListGameServerBackupsResponse is the API's v1ListGameServerBackupsResponse object.
 type ListGameServerBackupsResponse struct {
 	Backups []GameServerBackup `json:"backups,omitempty"`
+}
+
+// ListGameServerConsoleHistoryResponse is the API's v1ListGameServerConsoleHistoryResponse object.
+type ListGameServerConsoleHistoryResponse struct {
+	Events        []AuditEvent `json:"events,omitempty"`
+	NextPageToken string       `json:"nextPageToken,omitempty"`
+	// More than total_count events match.
+	TotalCapped bool `json:"totalCapped,omitempty"`
+	// Matching events (page set only), counted up to 10000.
+	TotalCount int32 `json:"totalCount,omitempty"`
+}
+
+// ListGameServerConsoleListingsResponse is the API's v1ListGameServerConsoleListingsResponse object.
+type ListGameServerConsoleListingsResponse struct {
+	Listings []GameServerConsoleAccess `json:"listings,omitempty"`
+}
+
+// ListGameServerConsolePlayersResponse is the API's v1ListGameServerConsolePlayersResponse object.
+type ListGameServerConsolePlayersResponse struct {
+	Result *GameServerConsoleOutput `json:"result,omitempty"`
+}
+
+// ListGameServerFollowsResponse is the API's v1ListGameServerFollowsResponse object.
+type ListGameServerFollowsResponse struct {
+	// Where alerts go: the account's e-mail address.
+	Email   string             `json:"email,omitempty"`
+	Follows []GameServerFollow `json:"follows,omitempty"`
+	// The most servers one user may follow (10).
+	Limit int32 `json:"limit,omitempty"`
+}
+
+// ListGameServerRolesResponse is the API's v1ListGameServerRolesResponse object.
+type ListGameServerRolesResponse struct {
+	// Hard upper limit of max_ban_hours.
+	MaxBanHoursLimit int32            `json:"maxBanHoursLimit,omitempty"`
+	Roles            []GameServerRole `json:"roles,omitempty"`
+}
+
+// ListGameServerSubscriptionsRequest is the API's v1ListGameServerSubscriptionsRequest object.
+type ListGameServerSubscriptionsRequest struct {
+	// Token of the manage-subscriptions link.
+	ManageToken string `json:"manageToken,omitempty"`
+}
+
+// ListGameServerSubscriptionsResponse is the API's v1ListGameServerSubscriptionsResponse object.
+type ListGameServerSubscriptionsResponse struct {
+	// Subscriptions an address may have.
+	Limit         int32                    `json:"limit,omitempty"`
+	MaskedEmail   string                   `json:"maskedEmail,omitempty"`
+	Subscriptions []GameServerSubscription `json:"subscriptions,omitempty"`
 }
 
 // ListGameServerTemplatesResponse is the API's v1ListGameServerTemplatesResponse object.
@@ -4654,6 +8374,18 @@ type ListHookScriptsResponse struct {
 	TotalCount  int32        `json:"totalCount,omitempty"`
 }
 
+// ListHostedGameServerCandidatesResponse is the API's v1ListHostedGameServerCandidatesResponse object.
+type ListHostedGameServerCandidatesResponse struct {
+	Candidates []HostedGameServerCandidate `json:"candidates,omitempty"`
+}
+
+// ListIncidentsResponse is the API's v1ListIncidentsResponse object.
+type ListIncidentsResponse struct {
+	Incidents []UptimeIncident `json:"incidents,omitempty"`
+	// next_page_token is empty on the last page.
+	NextPageToken string `json:"nextPageToken,omitempty"`
+}
+
 // ListInstantAppsResponse is the API's v1ListInstantAppsResponse object.
 type ListInstantAppsResponse struct {
 	InstantApps []InstantApp `json:"instantApps,omitempty"`
@@ -4689,12 +8421,23 @@ type ListLinkedIdentitiesResponse struct {
 	SSORegistered bool `json:"ssoRegistered,omitempty"`
 }
 
+// ListMaintenanceWindowsResponse is the API's v1ListMaintenanceWindowsResponse object.
+type ListMaintenanceWindowsResponse struct {
+	Timezone string                    `json:"timezone,omitempty"`
+	Windows  []UptimeMaintenanceWindow `json:"windows,omitempty"`
+}
+
 // ListMarketplaceProviderDirectoryResponse is the API's v1ListMarketplaceProviderDirectoryResponse object.
 type ListMarketplaceProviderDirectoryResponse struct {
 	Page       int32          `json:"page,omitempty"`
 	PageSize   int32          `json:"pageSize,omitempty"`
 	Providers  []ProviderInfo `json:"providers,omitempty"`
 	TotalCount int32          `json:"totalCount,omitempty"`
+}
+
+// ListMetricTemplatesResponse is the API's v1ListMetricTemplatesResponse object.
+type ListMetricTemplatesResponse struct {
+	Templates []MetricTemplate `json:"templates,omitempty"`
 }
 
 // ListMetricsResponse is the API's v1ListMetricsResponse object.
@@ -4707,6 +8450,11 @@ type ListMetricsResponse struct {
 type ListMetricsWriteCredentialsResponse struct {
 	Credentials []MetricsWriteCredential `json:"credentials,omitempty"`
 	TotalCount  int32                    `json:"totalCount,omitempty"`
+}
+
+// ListMonitorsResponse is the API's v1ListMonitorsResponse object.
+type ListMonitorsResponse struct {
+	Monitors []UptimeMonitor `json:"monitors,omitempty"`
 }
 
 // ListMyInvitesResponse is the API's v1ListMyInvitesResponse object.
@@ -4755,6 +8503,22 @@ type ListOAuth2ClientsResponse struct {
 // ListOrderGamesResponse is the API's v1ListOrderGamesResponse object.
 type ListOrderGamesResponse struct {
 	Games []OrderGame `json:"games,omitempty"`
+}
+
+// ListOrgPlayerFlagLabelsResponse is the API's v1ListOrgPlayerFlagLabelsResponse object.
+type ListOrgPlayerFlagLabelsResponse struct {
+	Labels []OrgPlayerFlagLabel `json:"labels,omitempty"`
+}
+
+// ListOrganizationRisksResponse is the API's v1ListOrganizationRisksResponse object.
+type ListOrganizationRisksResponse struct {
+	FlaggedCount int32 `json:"flaggedCount,omitempty"`
+	// Latest scores by level, whatever the filter.
+	HighCount     int32                     `json:"highCount,omitempty"`
+	LowCount      int32                     `json:"lowCount,omitempty"`
+	MediumCount   int32                     `json:"mediumCount,omitempty"`
+	Organizations []OrganizationRiskSummary `json:"organizations,omitempty"`
+	Total         int32                     `json:"total,omitempty"`
 }
 
 // ListOrganizationsResponse is the API's v1ListOrganizationsResponse object.
@@ -4859,12 +8623,39 @@ type ListProviderReviewsResponse struct {
 	TotalCount           int32                       `json:"totalCount,omitempty"`
 }
 
+// ListProviderVerificationsResponse is the API's v1ListProviderVerificationsResponse object.
+type ListProviderVerificationsResponse struct {
+	Organizations []ProviderVerification `json:"organizations,omitempty"`
+	// Organizations waiting for review, whatever the filter.
+	PendingCount int32 `json:"pendingCount,omitempty"`
+	Total        int32 `json:"total,omitempty"`
+}
+
 // ListProvidersResponse is the API's v1ListProvidersResponse object.
 type ListProvidersResponse struct {
 	Page       int32          `json:"page,omitempty"`
 	PageSize   int32          `json:"pageSize,omitempty"`
 	Providers  []ProviderInfo `json:"providers,omitempty"`
 	TotalCount int32          `json:"totalCount,omitempty"`
+}
+
+// ListPublicGameServersResponse is the API's v1ListPublicGameServersResponse object.
+type ListPublicGameServersResponse struct {
+	// Pass as cursor for the next page (empty on the last page).
+	NextCursor string        `json:"nextCursor,omitempty"`
+	Servers    []GameListing `json:"servers,omitempty"`
+}
+
+// ListPublicGamesResponse is the API's v1ListPublicGamesResponse object.
+type ListPublicGamesResponse struct {
+	Games []GameMetricsGame `json:"games,omitempty"`
+}
+
+// ListPublicPlayersResponse is the API's v1ListPublicPlayersResponse object.
+type ListPublicPlayersResponse struct {
+	// next_page_token is empty on the last page.
+	NextPageToken string         `json:"nextPageToken,omitempty"`
+	Players       []PublicPlayer `json:"players,omitempty"`
 }
 
 // ListPublicStorefrontsResponse is the API's v1ListPublicStorefrontsResponse object.
@@ -4887,6 +8678,14 @@ type ListRefundsResponse struct {
 type ListRegionsResponse struct {
 	Regions    []Region `json:"regions,omitempty"`
 	TotalCount int32    `json:"totalCount,omitempty"`
+}
+
+// ListRegisteredDomainsResponse is the API's v1ListRegisteredDomainsResponse object.
+type ListRegisteredDomainsResponse struct {
+	Domains    []RegisteredDomain `json:"domains,omitempty"`
+	Page       int32              `json:"page,omitempty"`
+	PageSize   int32              `json:"pageSize,omitempty"`
+	TotalCount int32              `json:"totalCount,omitempty"`
 }
 
 // ListRoadmapFeatureRequestCommentsResponse is the API's v1ListRoadmapFeatureRequestCommentsResponse object.
@@ -4953,6 +8752,11 @@ type ListSnapshotsResponse struct {
 	TotalCount int32      `json:"totalCount,omitempty"`
 }
 
+// ListStatusPagesResponse is the API's v1ListStatusPagesResponse object.
+type ListStatusPagesResponse struct {
+	Pages []StatusPage `json:"pages,omitempty"`
+}
+
 // ListSubscriptionsResponse is the API's v1ListSubscriptionsResponse object.
 type ListSubscriptionsResponse struct {
 	Subscriptions []Subscription `json:"subscriptions,omitempty"`
@@ -4983,6 +8787,42 @@ type ListTicketsResponse struct {
 	Tickets             []Ticket                       `json:"tickets,omitempty"`
 	TotalCount          int32                          `json:"totalCount,omitempty"`
 	UserDetails         map[string]UserDetails         `json:"userDetails,omitempty"`
+}
+
+// ListTldOfferingsResponse is the API's v1ListTldOfferingsResponse object.
+type ListTldOfferingsResponse struct {
+	Offerings  []TldOffering `json:"offerings,omitempty"`
+	Page       int32         `json:"page,omitempty"`
+	PageSize   int32         `json:"pageSize,omitempty"`
+	TotalCount int32         `json:"totalCount,omitempty"`
+}
+
+// ListTldPricesResponse is the API's v1ListTldPricesResponse object.
+type ListTldPricesResponse struct {
+	// Set while the registrar reports maintenance (banner text; empty = none).
+	MaintenanceNotice string `json:"maintenanceNotice,omitempty"`
+	// When the expiry notices go out, one line each (fee page).
+	NoticeSchedule []string `json:"noticeSchedule,omitempty"`
+	// ERRP §4: how expiry notices are sent. Sender address of every domain
+	// email (registrar.noticeFrom).
+	NoticeSender string     `json:"noticeSender,omitempty"`
+	Page         int32      `json:"page,omitempty"`
+	PageSize     int32      `json:"pageSize,omitempty"`
+	Tlds         []TldPrice `json:"tlds,omitempty"`
+	TotalCount   int32      `json:"totalCount,omitempty"`
+}
+
+// ListTrackedPlayerFollowsResponse is the API's v1ListTrackedPlayerFollowsResponse object.
+type ListTrackedPlayerFollowsResponse struct {
+	Follows []TrackedPlayerFollow `json:"follows,omitempty"`
+	// Most players one account follows.
+	Limit int32 `json:"limit,omitempty"`
+}
+
+// ListTrackedPlayerSessionsResponse is the API's v1ListTrackedPlayerSessionsResponse object.
+type ListTrackedPlayerSessionsResponse struct {
+	NextPageToken string                `json:"nextPageToken,omitempty"`
+	Sessions      []PublicPlayerSession `json:"sessions,omitempty"`
 }
 
 // ListUsageRecordsResponse is the API's v1ListUsageRecordsResponse object.
@@ -5030,6 +8870,13 @@ type LiveValidationCheckView struct {
 	Passed bool   `json:"passed,omitempty"`
 }
 
+// LocationError: LocationError is the last error one probe location reported.
+type LocationError struct {
+	At       *time.Time `json:"at,omitempty"`
+	Error    string     `json:"error,omitempty"`
+	Location string     `json:"location,omitempty"`
+}
+
 // LoginMFAVerifyRequest is the API's v1LoginMfaVerifyRequest object.
 type LoginMFAVerifyRequest struct {
 	// Authenticator TOTP code or a one-time recovery code.
@@ -5058,6 +8905,15 @@ type LoginResponse struct {
 // LogoutRequest is the API's v1LogoutRequest object.
 type LogoutRequest struct {
 	InvalidateAll *bool `json:"invalidateAll,omitempty"`
+}
+
+// MaintenanceWindowInput is the API's v1MaintenanceWindowInput object.
+type MaintenanceWindowInput struct {
+	EndsAt    *time.Time `json:"endsAt,omitempty"`
+	MonitorID string     `json:"monitorId,omitempty"`
+	Note      string     `json:"note,omitempty"`
+	Rrule     string     `json:"rrule,omitempty"`
+	StartsAt  *time.Time `json:"startsAt,omitempty"`
 }
 
 // ManualPayout is the API's v1ManualPayout object.
@@ -5146,6 +9002,11 @@ type MarketplaceSearchResult struct {
 	Vcpus            int32                               `json:"vcpus,omitempty"`
 }
 
+// MessageGameServerPlayersResponse is the API's v1MessageGameServerPlayersResponse object.
+type MessageGameServerPlayersResponse struct {
+	Result *GameServerConsoleOutput `json:"result,omitempty"`
+}
+
 // Metadata is the API's v1Metadata object.
 type Metadata struct {
 	BuildBranch    string `json:"buildBranch,omitempty"`
@@ -5188,6 +9049,21 @@ const (
 	MetricAggregationCount            MetricAggregation = "METRIC_AGGREGATION_COUNT"
 )
 
+// MetricTemplate is the API's v1MetricTemplate object.
+type MetricTemplate struct {
+	// comparison is ">" or "<".
+	Comparison        string  `json:"comparison,omitempty"`
+	DefaultForSeconds int32   `json:"defaultForSeconds,omitempty"`
+	DefaultThreshold  float64 `json:"defaultThreshold,omitempty"`
+	Description       string  `json:"description,omitempty"`
+	FixedThreshold    bool    `json:"fixedThreshold,omitempty"`
+	ID                string  `json:"id,omitempty"`
+	Name              string  `json:"name,omitempty"`
+	// resource_kinds are "vm" and/or "game_server".
+	ResourceKinds []string `json:"resourceKinds,omitempty"`
+	Unit          string   `json:"unit,omitempty"`
+}
+
 // MetricType is an API enum.
 type MetricType string
 
@@ -5218,6 +9094,52 @@ type MetricsWriteCredential struct {
 type MoneyAmount struct {
 	Amount   string `json:"amount,omitempty"`
 	Currency string `json:"currency,omitempty"`
+}
+
+// MonitorInput: MonitorInput is the editable part of a monitor.
+type MonitorInput struct {
+	ChannelIDs            []string `json:"channelIds,omitempty"`
+	EscalateAfterSeconds  int32    `json:"escalateAfterSeconds,omitempty"`
+	EscalationChannelIDs  []string `json:"escalationChannelIds,omitempty"`
+	HeartbeatGraceSeconds int32    `json:"heartbeatGraceSeconds,omitempty"`
+	HeartbeatSchedule     string   `json:"heartbeatSchedule,omitempty"`
+	IntervalSeconds       int32    `json:"intervalSeconds,omitempty"`
+	Kind                  string   `json:"kind,omitempty"`
+	MessageTemplate       string   `json:"messageTemplate,omitempty"`
+	// UptimeMetricRule is the rule of a monitor of kind "metric".
+	Metric               *UptimeMetricRule `json:"metric,omitempty"`
+	Name                 string            `json:"name,omitempty"`
+	NotifyAfterSeconds   int32             `json:"notifyAfterSeconds,omitempty"`
+	Params               map[string]any    `json:"params,omitempty"`
+	RenotifyEverySeconds int32             `json:"renotifyEverySeconds,omitempty"`
+	// resource_id is required for heartbeat and metric monitors.
+	ResourceID string `json:"resourceId,omitempty"`
+	Retry      *bool  `json:"retry,omitempty"`
+	// target is a host name, an IP address or (http and ssl) a URL. Unused for heartbeat and metric.
+	Target    string `json:"target,omitempty"`
+	TimeoutMs int32  `json:"timeoutMs,omitempty"`
+}
+
+// MonitorLatency is the API's v1MonitorLatency object.
+type MonitorLatency struct {
+	MonitorID   string          `json:"monitorId,omitempty"`
+	Range       string          `json:"range,omitempty"`
+	Series      []LatencySeries `json:"series,omitempty"`
+	StepSeconds int32           `json:"stepSeconds,omitempty"`
+}
+
+// MonitorSummary is the API's v1MonitorSummary object.
+type MonitorSummary struct {
+	AverageOutageSeconds int64 `json:"averageOutageSeconds,omitempty,string"`
+	// daily is the 90-day strip, oldest first.
+	Daily []UptimeDay `json:"daily,omitempty"`
+	// history_days is the organization's history retention: windows and days
+	// older than it have no data.
+	HistoryDays           int32          `json:"historyDays,omitempty"`
+	LongestOutageSeconds  int64          `json:"longestOutageSeconds,omitempty,string"`
+	MonitorID             string         `json:"monitorId,omitempty"`
+	ShortestOutageSeconds int64          `json:"shortestOutageSeconds,omitempty,string"`
+	Windows               []UptimeWindow `json:"windows,omitempty"`
 }
 
 // MyStorefront is the API's v1MyStorefront object.
@@ -5483,6 +9405,75 @@ type OrderGame struct {
 	Variables []EggVariable `json:"variables,omitempty"`
 }
 
+// OrgPlayerFlag is the API's v1OrgPlayerFlag object.
+type OrgPlayerFlag struct {
+	Author     string     `json:"author,omitempty"`
+	CreateTime *time.Time `json:"createTime,omitempty"`
+	Label      string     `json:"label,omitempty"`
+}
+
+// OrgPlayerFlagLabel is the API's v1OrgPlayerFlagLabel object.
+type OrgPlayerFlagLabel struct {
+	Label   string `json:"label,omitempty"`
+	Players int32  `json:"players,omitempty"`
+}
+
+// OrgPlayerNote is the API's v1OrgPlayerNote object.
+type OrgPlayerNote struct {
+	Author     string     `json:"author,omitempty"`
+	Body       string     `json:"body,omitempty"`
+	CreateTime *time.Time `json:"createTime,omitempty"`
+	ID         string     `json:"id,omitempty"`
+}
+
+// OrgPlayerProfile is the API's v1OrgPlayerProfile object.
+type OrgPlayerProfile struct {
+	Flags []OrgPlayerFlag `json:"flags,omitempty"`
+	// Newest first.
+	Notes []OrgPlayerNote `json:"notes,omitempty"`
+	// A player on the organization's servers.
+	Player  *OrgPlayerSummary `json:"player,omitempty"`
+	Servers []OrgPlayerServer `json:"servers,omitempty"`
+	// Newest first, at most 50.
+	Sessions []OrgPlayerSession `json:"sessions,omitempty"`
+}
+
+// OrgPlayerServer: The player's time on one of the organization's servers.
+type OrgPlayerServer struct {
+	FirstSeen     *time.Time `json:"firstSeen,omitempty"`
+	LastSeen      *time.Time `json:"lastSeen,omitempty"`
+	ListingID     string     `json:"listingId,omitempty"`
+	SecondsPlayed int64      `json:"secondsPlayed,omitempty,string"`
+	ServerName    string     `json:"serverName,omitempty"`
+	Sessions      int32      `json:"sessions,omitempty"`
+}
+
+// OrgPlayerSession is the API's v1OrgPlayerSession object.
+type OrgPlayerSession struct {
+	// Unset while the session is open.
+	End        *time.Time `json:"end,omitempty"`
+	ListingID  string     `json:"listingId,omitempty"`
+	Seconds    int64      `json:"seconds,omitempty,string"`
+	ServerName string     `json:"serverName,omitempty"`
+	Start      *time.Time `json:"start,omitempty"`
+}
+
+// OrgPlayerSummary: A player on the organization's servers.
+type OrgPlayerSummary struct {
+	FirstSeen *time.Time `json:"firstSeen,omitempty"`
+	Flags     []string   `json:"flags,omitempty"`
+	Game      string     `json:"game,omitempty"`
+	LastSeen  *time.Time `json:"lastSeen,omitempty"`
+	// Empty when none of the organization's servers keeps player names.
+	Name   string `json:"name,omitempty"`
+	Online bool   `json:"online,omitempty"`
+	// Organization-scoped player key (not linkable across organizations).
+	PlayerKey     string `json:"playerKey,omitempty"`
+	SecondsPlayed int64  `json:"secondsPlayed,omitempty,string"`
+	ServerCount   int32  `json:"serverCount,omitempty"`
+	Sessions      int32  `json:"sessions,omitempty"`
+}
+
 // Organization: Organization object for providers and clients
 type Organization struct {
 	ASN int64 `json:"asn,omitempty,string"`
@@ -5513,12 +9504,37 @@ type Organization struct {
 	Subscriptions      []string         `json:"subscriptions,omitempty"`
 	Timestamps         *Timestamps      `json:"timestamps,omitempty"`
 	Type               OrganizationType `json:"type,omitempty"`
+	// Why NodeRings staff rejected the last provider verification request. Empty
+	// unless the request was rejected; the provider can fix the profile and submit again.
+	VerificationRejectionReason string `json:"verificationRejectionReason,omitempty"`
 }
 
 // OrganizationDetails: OrganizationDetails contains organization information
 type OrganizationDetails struct {
 	Name    string `json:"name,omitempty"`
 	OrgType string `json:"orgType,omitempty"`
+}
+
+// OrganizationRiskSummary: An organization and its latest score (list row).
+type OrganizationRiskSummary struct {
+	AssessedAt     *time.Time `json:"assessedAt,omitempty"`
+	Banned         bool       `json:"banned,omitempty"`
+	BillingCountry string     `json:"billingCountry,omitempty"`
+	CardCountry    string     `json:"cardCountry,omitempty"`
+	Declines30D    int32      `json:"declines30d,omitempty"`
+	// E-mail of the member who saved the latest card.
+	Email                  string     `json:"email,omitempty"`
+	Flagged                bool       `json:"flagged,omitempty"`
+	IPCountry              string     `json:"ipCountry,omitempty"`
+	Level                  string     `json:"level,omitempty"`
+	OrganizationCreateTime *time.Time `json:"organizationCreateTime,omitempty"`
+	OrganizationID         string     `json:"organizationId,omitempty"`
+	OrganizationName       string     `json:"organizationName,omitempty"`
+	OrganizationType       string     `json:"organizationType,omitempty"`
+	PurchasesBlocked       bool       `json:"purchasesBlocked,omitempty"`
+	// Codes of the matched signals, highest points first.
+	ReasonCodes []string `json:"reasonCodes,omitempty"`
+	Score       int32    `json:"score,omitempty"`
 }
 
 // OrganizationType is an API enum.
@@ -5580,6 +9596,91 @@ type PaymentMethod struct {
 	Timestamps                     *Timestamps   `json:"timestamps,omitempty"`
 	// Payment method type: "card", "paypal", etc.
 	Type string `json:"type,omitempty"`
+}
+
+// PaymentRiskAssessment: One score of an organization.
+type PaymentRiskAssessment struct {
+	CreateTime *time.Time `json:"createTime,omitempty"`
+	// High score or a hard signal: would count as abuse once enforcement is on.
+	Flagged bool   `json:"flagged,omitempty"`
+	ID      string `json:"id,omitempty"`
+	// What the score looked at (countries, card, counts, e-mail, address).
+	Inputs map[string]any `json:"inputs,omitempty"`
+	// low, medium or high.
+	Level        string              `json:"level,omitempty"`
+	Reasons      []PaymentRiskReason `json:"reasons,omitempty"`
+	RulesVersion string              `json:"rulesVersion,omitempty"`
+	Score        int32               `json:"score,omitempty"`
+	// card_attached, charge_succeeded, charge_declined or manual.
+	Trigger string `json:"trigger,omitempty"`
+}
+
+// PaymentRiskCheck: The report of one background check.
+type PaymentRiskCheck struct {
+	CreateTime  *time.Time     `json:"createTime,omitempty"`
+	DurationMs  int32          `json:"durationMs,omitempty"`
+	ID          string         `json:"id,omitempty"`
+	Result      map[string]any `json:"result,omitempty"`
+	RiskEventID string         `json:"riskEventId,omitempty"`
+	// tor_exit, stopforumspam, disposable_email, email_mx, postal_code, address_geocode, hosting_network, proxycheck.
+	Source string `json:"source,omitempty"`
+	// clean, flagged, error or skipped.
+	Status  string `json:"status,omitempty"`
+	Summary string `json:"summary,omitempty"`
+}
+
+// PaymentRiskEvent: A payment fact the monitor recorded.
+type PaymentRiskEvent struct {
+	AddressCheck    string         `json:"addressCheck,omitempty"`
+	AmountCents     int64          `json:"amountCents,omitempty,string"`
+	BillingCountry  string         `json:"billingCountry,omitempty"`
+	CardBrand       string         `json:"cardBrand,omitempty"`
+	CardCountry     string         `json:"cardCountry,omitempty"`
+	CardFingerprint string         `json:"cardFingerprint,omitempty"`
+	CardFunding     string         `json:"cardFunding,omitempty"`
+	CardIssuer      string         `json:"cardIssuer,omitempty"`
+	CreateTime      *time.Time     `json:"createTime,omitempty"`
+	Currency        string         `json:"currency,omitempty"`
+	CvcCheck        string         `json:"cvcCheck,omitempty"`
+	DeclineCode     string         `json:"declineCode,omitempty"`
+	Detail          map[string]any `json:"detail,omitempty"`
+	FailureCode     string         `json:"failureCode,omitempty"`
+	ID              string         `json:"id,omitempty"`
+	IP              string         `json:"ip,omitempty"`
+	IPCountry       string         `json:"ipCountry,omitempty"`
+	// card_attached, charge_succeeded or charge_declined.
+	Kind               string `json:"kind,omitempty"`
+	NetworkDeclineCode string `json:"networkDeclineCode,omitempty"`
+	PostalCheck        string `json:"postalCheck,omitempty"`
+	RadarRiskLevel     string `json:"radarRiskLevel,omitempty"`
+	RadarRiskScore     int64  `json:"radarRiskScore,omitempty,string"`
+	TransactionID      string `json:"transactionId,omitempty"`
+	UserEmail          string `json:"userEmail,omitempty"`
+}
+
+// PaymentRiskMember: PaymentRiskMember is a user with a role in the organization.
+type PaymentRiskMember struct {
+	BanReason  string     `json:"banReason,omitempty"`
+	BannedAt   *time.Time `json:"bannedAt,omitempty"`
+	CreateTime *time.Time `json:"createTime,omitempty"`
+	Email      string     `json:"email,omitempty"`
+	Name       string     `json:"name,omitempty"`
+	// Other organizations the user belongs to (a ban covers all of them).
+	OtherOrganizations int32 `json:"otherOrganizations,omitempty"`
+	// Role names in this organization, e.g. "owner".
+	Roles []string `json:"roles,omitempty"`
+	// active, inactive or banned.
+	Status string `json:"status,omitempty"`
+	UserID string `json:"userId,omitempty"`
+}
+
+// PaymentRiskReason: One matched signal of a risk score.
+type PaymentRiskReason struct {
+	Code   string `json:"code,omitempty"`
+	Detail string `json:"detail,omitempty"`
+	// Hard signals flag the organization whatever the score is.
+	Hard   bool  `json:"hard,omitempty"`
+	Points int32 `json:"points,omitempty"`
 }
 
 // PaymentStatus is an API enum.
@@ -5952,6 +10053,21 @@ type PlatformVersions struct {
 	// Schema version for forward-compatible clients (currently "1").
 	SchemaVersion string `json:"schemaVersion,omitempty"`
 }
+
+// PredictionConfidence: Confidence of a predicted date.
+//
+//   - PREDICTION_CONFIDENCE_CONFIRMED: The owner set the date.
+//   - PREDICTION_CONFIDENCE_ESTIMATED: Every recent wipe followed the same pattern.
+//   - PREDICTION_CONFIDENCE_UNCERTAIN: A pattern exists but recent wipes vary.
+type PredictionConfidence string
+
+// Values of PredictionConfidence.
+const (
+	PredictionConfidenceUnspecified PredictionConfidence = "PREDICTION_CONFIDENCE_UNSPECIFIED"
+	PredictionConfidenceConfirmed   PredictionConfidence = "PREDICTION_CONFIDENCE_CONFIRMED"
+	PredictionConfidenceEstimated   PredictionConfidence = "PREDICTION_CONFIDENCE_ESTIMATED"
+	PredictionConfidenceUncertain   PredictionConfidence = "PREDICTION_CONFIDENCE_UNCERTAIN"
+)
 
 // Prefix is the API's v1Prefix object.
 type Prefix struct {
@@ -6492,6 +10608,184 @@ type ProviderTicketNotificationPolicy struct {
 	NotifyOnEscalated     *bool          `json:"notifyOnEscalated,omitempty"`
 }
 
+// ProviderVerification is the API's v1ProviderVerification object.
+type ProviderVerification struct {
+	ASN          int64                        `json:"asn,omitempty,string"`
+	CreateTime   *time.Time                   `json:"createTime,omitempty"`
+	DDoSProvider string                       `json:"ddosProvider,omitempty"`
+	Description  string                       `json:"description,omitempty"`
+	Domains      []ProviderVerificationDomain `json:"domains,omitempty"`
+	IsVerified   bool                         `json:"isVerified,omitempty"`
+	// Profile the provider submitted (billing and support contacts, address, VAT id, socials).
+	Metadata        map[string]any              `json:"metadata,omitempty"`
+	Name            string                      `json:"name,omitempty"`
+	Onboarded       bool                        `json:"onboarded,omitempty"`
+	OrganizationID  string                      `json:"organizationId,omitempty"`
+	Owners          []ProviderVerificationOwner `json:"owners,omitempty"`
+	ProviderLogoURL string                      `json:"providerLogoUrl,omitempty"`
+	ReviewRequested bool                        `json:"reviewRequested,omitempty"`
+	// Where a provider organization is in staff verification.
+	//
+	//  - PROVIDER_VERIFICATION_STATE_PENDING: Asked for review (profile submitted with a verified domain) and not decided yet.
+	// A verified organization that changed its profile is pending again; it keeps
+	// working while staff look, and Approve clears the flag.
+	//  - PROVIDER_VERIFICATION_STATE_VERIFIED: Approved by staff, nothing waiting.
+	//  - PROVIDER_VERIFICATION_STATE_REJECTED: Rejected by staff; waiting for the provider to fix the profile and submit again.
+	//  - PROVIDER_VERIFICATION_STATE_NOT_SUBMITTED: Signed up as a provider but never asked for review.
+	State ProviderVerificationState `json:"state,omitempty"`
+	// Organization status (active, banned, ...).
+	Status                      string     `json:"status,omitempty"`
+	UpdateTime                  *time.Time `json:"updateTime,omitempty"`
+	VerificationDecidedAt       *time.Time `json:"verificationDecidedAt,omitempty"`
+	VerificationDecidedBy       string     `json:"verificationDecidedBy,omitempty"`
+	VerificationRejectionReason string     `json:"verificationRejectionReason,omitempty"`
+}
+
+// ProviderVerificationDomain is the API's v1ProviderVerificationDomain object.
+type ProviderVerificationDomain struct {
+	IsVerified bool   `json:"isVerified,omitempty"`
+	Name       string `json:"name,omitempty"`
+	Status     string `json:"status,omitempty"`
+}
+
+// ProviderVerificationOwner is the API's v1ProviderVerificationOwner object.
+type ProviderVerificationOwner struct {
+	Email         string `json:"email,omitempty"`
+	EmailVerified bool   `json:"emailVerified,omitempty"`
+	FirstName     string `json:"firstName,omitempty"`
+	LastName      string `json:"lastName,omitempty"`
+	UserID        string `json:"userId,omitempty"`
+}
+
+// ProviderVerificationState: Where a provider organization is in staff verification.
+//
+//   - PROVIDER_VERIFICATION_STATE_PENDING: Asked for review (profile submitted with a verified domain) and not decided yet.
+//
+// A verified organization that changed its profile is pending again; it keeps
+// working while staff look, and Approve clears the flag.
+//   - PROVIDER_VERIFICATION_STATE_VERIFIED: Approved by staff, nothing waiting.
+//   - PROVIDER_VERIFICATION_STATE_REJECTED: Rejected by staff; waiting for the provider to fix the profile and submit again.
+//   - PROVIDER_VERIFICATION_STATE_NOT_SUBMITTED: Signed up as a provider but never asked for review.
+type ProviderVerificationState string
+
+// Values of ProviderVerificationState.
+const (
+	ProviderVerificationStateUnspecified  ProviderVerificationState = "PROVIDER_VERIFICATION_STATE_UNSPECIFIED"
+	ProviderVerificationStatePending      ProviderVerificationState = "PROVIDER_VERIFICATION_STATE_PENDING"
+	ProviderVerificationStateVerified     ProviderVerificationState = "PROVIDER_VERIFICATION_STATE_VERIFIED"
+	ProviderVerificationStateRejected     ProviderVerificationState = "PROVIDER_VERIFICATION_STATE_REJECTED"
+	ProviderVerificationStateNotSubmitted ProviderVerificationState = "PROVIDER_VERIFICATION_STATE_NOT_SUBMITTED"
+)
+
+// PublicPlayer: PublicPlayer is a player of one game over the last 30 days.
+type PublicPlayer struct {
+	Game     string     `json:"game,omitempty"`
+	LastSeen *time.Time `json:"lastSeen,omitempty"`
+	Name     string     `json:"name,omitempty"`
+	// online is true while the player is on that server.
+	Online bool `json:"online,omitempty"`
+	// server_id is the public server page id (/v1/public/game-servers/{id})
+	// of the server the player was last seen on.
+	ServerID      string `json:"serverId,omitempty"`
+	ServerName    string `json:"serverName,omitempty"`
+	SessionsCount int32  `json:"sessionsCount,omitempty"`
+	// total_seconds is the time played over the last 30 days.
+	TotalSeconds int64 `json:"totalSeconds,omitempty,string"`
+}
+
+// PublicPlayerSession: PublicPlayerSession is one play session on a public server.
+type PublicPlayerSession struct {
+	DurationSeconds int64 `json:"durationSeconds,omitempty,string"`
+	// end is unset while the session is open.
+	End        *time.Time `json:"end,omitempty"`
+	ServerID   string     `json:"serverId,omitempty"`
+	ServerName string     `json:"serverName,omitempty"`
+	Start      *time.Time `json:"start,omitempty"`
+}
+
+// PublicProductCount: One product's provisioning counters.
+type PublicProductCount struct {
+	// Provisioned in the last 30 days.
+	Last30Days int32 `json:"last30Days,omitempty"`
+	// Provisioned since launch, including ones deleted since.
+	Total int32 `json:"total,omitempty"`
+}
+
+// PublicStatusComponent is the API's v1PublicStatusComponent object.
+type PublicStatusComponent struct {
+	Daily []UptimeDay `json:"daily,omitempty"`
+	Name  string      `json:"name,omitempty"`
+	// state is up, down, degraded, paused or unknown.
+	State            string  `json:"state,omitempty"`
+	Uptime90DPercent float64 `json:"uptime90dPercent,omitempty"`
+}
+
+// PublicStatusFeed: PublicStatusFeed is the history of a public status page for its RSS and
+// Atom feeds: incident updates and maintenance of the last 90 days (and
+// maintenance scheduled for the next 14 days), newest first.
+type PublicStatusFeed struct {
+	Description string                  `json:"description,omitempty"`
+	Entries     []PublicStatusFeedEntry `json:"entries,omitempty"`
+	GeneratedAt *time.Time              `json:"generatedAt,omitempty"`
+	Indexable   bool                    `json:"indexable,omitempty"`
+	Slug        string                  `json:"slug,omitempty"`
+	Title       string                  `json:"title,omitempty"`
+}
+
+// PublicStatusFeedEntry: PublicStatusFeedEntry is one item of a public status page feed.
+type PublicStatusFeedEntry struct {
+	// at is the publication time: when the update was posted, or when the
+	// maintenance was announced (at most 14 days before it starts).
+	At *time.Time `json:"at,omitempty"`
+	// components are the names of the services a maintenance covers.
+	Components []string   `json:"components,omitempty"`
+	EndsAt     *time.Time `json:"endsAt,omitempty"`
+	// guid is stable and opaque (it reveals no internal ID).
+	Guid string `json:"guid,omitempty"`
+	// kind is incident or maintenance.
+	Kind    string `json:"kind,omitempty"`
+	Message string `json:"message,omitempty"`
+	// starts_at and ends_at are set for maintenance.
+	StartsAt *time.Time `json:"startsAt,omitempty"`
+	// status is investigating, identified, monitoring or resolved for an
+	// incident, and scheduled, in_progress or completed for maintenance.
+	Status string `json:"status,omitempty"`
+	// title and message are the owner's incident update (empty for maintenance).
+	Title string `json:"title,omitempty"`
+}
+
+// PublicStatusMaintenance: PublicStatusMaintenance is one occurrence of a maintenance window that
+// covers services of a public status page. The owner's note is not shown.
+type PublicStatusMaintenance struct {
+	// components are the names of the services it covers.
+	Components []string   `json:"components,omitempty"`
+	EndsAt     *time.Time `json:"endsAt,omitempty"`
+	StartsAt   *time.Time `json:"startsAt,omitempty"`
+	// status is scheduled, in_progress or completed.
+	Status string `json:"status,omitempty"`
+}
+
+// PublicStatusPage is the API's v1PublicStatusPage object.
+type PublicStatusPage struct {
+	Components  []PublicStatusComponent `json:"components,omitempty"`
+	Description string                  `json:"description,omitempty"`
+	// footer names the service ("Powered by NodeRings Observability & Alerting").
+	Footer      string     `json:"footer,omitempty"`
+	GeneratedAt *time.Time `json:"generatedAt,omitempty"`
+	// history_days is how far back the uptime of the components goes (the
+	// owner's history retention); uptime_90d_percent covers at most that.
+	HistoryDays int32 `json:"historyDays,omitempty"`
+	Indexable   bool  `json:"indexable,omitempty"`
+	// maintenance lists the maintenance in progress and the maintenance
+	// scheduled for the next 14 days on the page's services, soonest first.
+	Maintenance []PublicStatusMaintenance `json:"maintenance,omitempty"`
+	// overall is operational, degraded or outage.
+	Overall string                 `json:"overall,omitempty"`
+	Slug    string                 `json:"slug,omitempty"`
+	Title   string                 `json:"title,omitempty"`
+	Updates []StatusIncidentUpdate `json:"updates,omitempty"`
+}
+
 // PublicStorefront is the API's v1PublicStorefront object.
 type PublicStorefront struct {
 	AboutHTML  string     `json:"aboutHtml,omitempty"`
@@ -6548,6 +10842,23 @@ type PurchaseCreditsResponse struct {
 // ReadFileResponse is the API's v1ReadFileResponse object.
 type ReadFileResponse struct {
 	Content []byte `json:"content,omitempty"`
+}
+
+// ReauthenticateUserRequest is the API's v1ReauthenticateUserRequest object.
+type ReauthenticateUserRequest struct {
+	// Current TOTP or an unused recovery code; required when 2FA is enabled.
+	Code string `json:"code,omitempty"`
+	// Required when the account has a local password.
+	Password string `json:"password,omitempty"`
+}
+
+// ReauthenticateUserResponse is the API's v1ReauthenticateUserResponse object.
+type ReauthenticateUserResponse struct {
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	// What was re-checked: "password", "mfa" or "password+mfa".
+	Method string `json:"method,omitempty"`
+	// Step-up token; pass it as reauth_token to sensitive actions.
+	ReauthToken string `json:"reauthToken,omitempty"`
 }
 
 // RecordUsageRequest is the API's v1RecordUsageRequest object.
@@ -6652,12 +10963,165 @@ type RegionLocation struct {
 
 // RegisterUserRequest is the API's v1RegisterUserRequest object.
 type RegisterUserRequest struct {
-	Email     string `json:"email,omitempty"`
-	FirstName string `json:"firstName,omitempty"`
-	LastName  string `json:"lastName,omitempty"`
-	Password  string `json:"password,omitempty"`
+	// First and last touch before an account was created.
+	Attribution *SignupAttribution `json:"attribution,omitempty"`
+	Email       string             `json:"email,omitempty"`
+	FirstName   string             `json:"firstName,omitempty"`
+	LastName    string             `json:"lastName,omitempty"`
+	Password    string             `json:"password,omitempty"`
+	// Relative page the visitor goes to once the account is ready. When it is the
+	// create-VM page carrying picks from a /deploy/<app> page, the picks (app,
+	// plan, region) are kept on the user so a reminder can resume them.
+	// Optional; older clients leave it out.
+	Redirect string `json:"redirect,omitempty"`
 	// Cloudflare Turnstile token from the client widget (optional unless auth.turnstile is enabled).
 	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// RegisteredDomain is the API's v1RegisteredDomain object.
+type RegisteredDomain struct {
+	AdminContact *DomainContact `json:"adminContact,omitempty"`
+	AutoRenew    bool           `json:"autoRenew,omitempty"`
+	// NodeRings DNS zone for this domain, if any.
+	DNSZoneID string        `json:"dnsZoneId,omitempty"`
+	DNSSEC    *DomainDNSSEC `json:"dnssec,omitempty"`
+	ExpiresAt *time.Time    `json:"expiresAt,omitempty"`
+	Holds     []DomainHold  `json:"holds,omitempty"`
+	// Read-only: set by the API.
+	ID           string     `json:"id,omitempty"`
+	LastSyncedAt *time.Time `json:"lastSyncedAt,omitempty"`
+	Name         string     `json:"name,omitempty"`
+	Nameservers  []string   `json:"nameservers,omitempty"`
+	// - DOMAIN_NS_MODE_NODERINGS: NodeRings DNS (cfg.PowerDNS.AssignedNameservers).
+	//  - DOMAIN_NS_MODE_CUSTOM: Customer nameservers.
+	NsMode DomainNsMode `json:"nsMode,omitempty"`
+	// A delegation change that waits for DNS caches or our nameservers (§12, §17).
+	NsSwitch *DomainNameserverSwitch `json:"nsSwitch,omitempty"`
+	// A registrar update is in progress ("Updating at the registry…").
+	OperationPending bool `json:"operationPending,omitempty"`
+	// Read-only: set by the API.
+	OrganizationID   string            `json:"organizationId,omitempty"`
+	PrivacyAllowed   bool              `json:"privacyAllowed,omitempty"`
+	RegisteredAt     *time.Time        `json:"registeredAt,omitempty"`
+	Registrant       *DomainContact    `json:"registrant,omitempty"`
+	RegistrantChange *RegistrantChange `json:"registrantChange,omitempty"`
+	// Registrant contact id and display name (company, else "First Last");
+	// also set in list responses, where the full contacts are not loaded.
+	//
+	// Read-only: set by the API.
+	RegistrantContactID string `json:"registrantContactId,omitempty"`
+	// Read-only: set by the API.
+	RegistrantDisplayName string `json:"registrantDisplayName,omitempty"`
+	// Sponsoring registrar shown on the domain page (RAA reseller duty).
+	RegistrarName string `json:"registrarName,omitempty"`
+	// Date the domain stops working if not renewed (registrar renewal date).
+	RenewBy *time.Time         `json:"renewBy,omitempty"`
+	Renewal *DomainRenewalInfo `json:"renewal,omitempty"`
+	// The renewal card changed brand (network update): renewals wait until the
+	// customer confirms auto-renew again (SetDomainAutoRenew with mit_consent).
+	//
+	// Read-only: set by the API.
+	RenewalConsentRequired bool   `json:"renewalConsentRequired,omitempty"`
+	RenewalPaymentMethodID string `json:"renewalPaymentMethodId,omitempty"`
+	// Lifecycle state of a registered domain.
+	State                 RegisteredDomainState `json:"state,omitempty"`
+	TechContact           *DomainContact        `json:"techContact,omitempty"`
+	Timestamps            *Timestamps           `json:"timestamps,omitempty"`
+	Tld                   string                `json:"tld,omitempty"`
+	TransferIn            *DomainTransferIn     `json:"transferIn,omitempty"`
+	TransferLock          bool                  `json:"transferLock,omitempty"`
+	TransferLockUntil     *time.Time            `json:"transferLockUntil,omitempty"`
+	TransferOut           *DomainTransferOut    `json:"transferOut,omitempty"`
+	Verification          *DomainVerification   `json:"verification,omitempty"`
+	WhoisPrivacy          bool                  `json:"whoisPrivacy,omitempty"`
+	WhoisPrivacyAutoRenew bool                  `json:"whoisPrivacyAutoRenew,omitempty"`
+	WhoisPrivacyPaidUntil *time.Time            `json:"whoisPrivacyPaidUntil,omitempty"`
+}
+
+// RegisteredDomainState: Lifecycle state of a registered domain.
+type RegisteredDomainState string
+
+// Values of RegisteredDomainState.
+const (
+	RegisteredDomainStateUnspecified        RegisteredDomainState = "REGISTERED_DOMAIN_STATE_UNSPECIFIED"
+	RegisteredDomainStateRegistering        RegisteredDomainState = "REGISTERED_DOMAIN_STATE_REGISTERING"
+	RegisteredDomainStateActive             RegisteredDomainState = "REGISTERED_DOMAIN_STATE_ACTIVE"
+	RegisteredDomainStateTransferInPending  RegisteredDomainState = "REGISTERED_DOMAIN_STATE_TRANSFER_IN_PENDING"
+	RegisteredDomainStateTransferOutPending RegisteredDomainState = "REGISTERED_DOMAIN_STATE_TRANSFER_OUT_PENDING"
+	RegisteredDomainStateExpiring           RegisteredDomainState = "REGISTERED_DOMAIN_STATE_EXPIRING"
+	RegisteredDomainStateExpired            RegisteredDomainState = "REGISTERED_DOMAIN_STATE_EXPIRED"
+	RegisteredDomainStateRedemption         RegisteredDomainState = "REGISTERED_DOMAIN_STATE_REDEMPTION"
+	RegisteredDomainStatePendingDelete      RegisteredDomainState = "REGISTERED_DOMAIN_STATE_PENDING_DELETE"
+	RegisteredDomainStateTransferredOut     RegisteredDomainState = "REGISTERED_DOMAIN_STATE_TRANSFERRED_OUT"
+	RegisteredDomainStateDeleted            RegisteredDomainState = "REGISTERED_DOMAIN_STATE_DELETED"
+	RegisteredDomainStateFailed             RegisteredDomainState = "REGISTERED_DOMAIN_STATE_FAILED"
+)
+
+// RegistrantChange is the API's v1RegistrantChange object.
+type RegistrantChange struct {
+	ExpiresAt    *time.Time `json:"expiresAt,omitempty"`
+	NewContactID string     `json:"newContactId,omitempty"`
+	// The 60-day transfer lock after the change was waived.
+	SkipTransferLock bool                  `json:"skipTransferLock,omitempty"`
+	State            RegistrantChangeState `json:"state,omitempty"`
+}
+
+// RegistrantChangeDetails: A change of registrant as shown on the anonymous approval page.
+type RegistrantChangeDetails struct {
+	// One side of a change of registrant, as shown on the approval page.
+	CurrentRegistrant *RegistrantChangeParty `json:"currentRegistrant,omitempty"`
+	DomainExpiresAt   *time.Time             `json:"domainExpiresAt,omitempty"`
+	DomainName        string                 `json:"domainName,omitempty"`
+	// The approval link stops working at this time.
+	LinkExpiresAt *time.Time `json:"linkExpiresAt,omitempty"`
+	// One side of a change of registrant, as shown on the approval page.
+	NewRegistrant *RegistrantChangeParty `json:"newRegistrant,omitempty"`
+	RequestedAt   *time.Time             `json:"requestedAt,omitempty"`
+	// The 60-day transfer lock after the change is waived.
+	SkipTransferLock bool                  `json:"skipTransferLock,omitempty"`
+	State            RegistrantChangeState `json:"state,omitempty"`
+}
+
+// RegistrantChangeParty: One side of a change of registrant, as shown on the approval page.
+type RegistrantChangeParty struct {
+	Country string `json:"country,omitempty"`
+	// Company, else "First Last".
+	DisplayName string `json:"displayName,omitempty"`
+	// Masked for the anonymous approval page (j***@example.com).
+	Email        string `json:"email,omitempty"`
+	Organization string `json:"organization,omitempty"`
+}
+
+// RegistrantChangeState is an API enum.
+type RegistrantChangeState string
+
+// Values of RegistrantChangeState.
+const (
+	RegistrantChangeStateUnspecified RegistrantChangeState = "REGISTRANT_CHANGE_STATE_UNSPECIFIED"
+	RegistrantChangeStatePending     RegistrantChangeState = "REGISTRANT_CHANGE_STATE_PENDING"
+	RegistrantChangeStateApproved    RegistrantChangeState = "REGISTRANT_CHANGE_STATE_APPROVED"
+	RegistrantChangeStateRejected    RegistrantChangeState = "REGISTRANT_CHANGE_STATE_REJECTED"
+	RegistrantChangeStateExpired     RegistrantChangeState = "REGISTRANT_CHANGE_STATE_EXPIRED"
+)
+
+// RegistrarCatalogReportRow is the API's v1RegistrarCatalogReportRow object.
+type RegistrarCatalogReportRow struct {
+	Blocked bool `json:"blocked,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility TldEligibility `json:"eligibility,omitempty"`
+	Enabled     bool           `json:"enabled,omitempty"`
+	Featured    bool           `json:"featured,omitempty"`
+	IsPromotion bool           `json:"isPromotion,omitempty"`
+	Provider    string         `json:"provider,omitempty"`
+	Reason      string         `json:"reason,omitempty"`
+	// Code part of the disabled/blocked reason ("no_usd_price", "blocked", "ops", ...).
+	ReasonCode string `json:"reasonCode,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier TldRiskTier `json:"riskTier,omitempty"`
+	SyncedAt *time.Time  `json:"syncedAt,omitempty"`
+	Tld      string      `json:"tld,omitempty"`
 }
 
 // ReinstallStatus is an API enum.
@@ -6677,6 +11141,16 @@ const (
 // RemoveAddonResponse is the API's v1RemoveAddonResponse object.
 type RemoveAddonResponse struct {
 	AddonSubscription *AddonSubscription `json:"addonSubscription,omitempty"`
+}
+
+// RemoveGameBanResponse is the API's v1RemoveGameBanResponse object.
+type RemoveGameBanResponse struct {
+	Ban *GameBan `json:"ban,omitempty"`
+}
+
+// RemoveOrgPlayerFlagResponse is the API's v1RemoveOrgPlayerFlagResponse object.
+type RemoveOrgPlayerFlagResponse struct {
+	Profile *OrgPlayerProfile `json:"profile,omitempty"`
 }
 
 // RemovePaymentMethodResponse is the API's v1RemovePaymentMethodResponse object.
@@ -6702,6 +11176,11 @@ type ReplaceRoleForUserRequest struct {
 	UserID string `json:"userId,omitempty"`
 }
 
+// ResendRegistrantVerificationResponse is the API's v1ResendRegistrantVerificationResponse object.
+type ResendRegistrantVerificationResponse struct {
+	Verification *DomainVerification `json:"verification,omitempty"`
+}
+
 // ResendVerificationEmailRequest is the API's v1ResendVerificationEmailRequest object.
 type ResendVerificationEmailRequest struct {
 	Email string `json:"email,omitempty"`
@@ -6709,11 +11188,32 @@ type ResendVerificationEmailRequest struct {
 	TurnstileToken string `json:"turnstileToken,omitempty"`
 }
 
+// ResetGameListingCredentialTLSPinResponse is the API's v1ResetGameListingCredentialTlsPinResponse object.
+type ResetGameListingCredentialTLSPinResponse struct {
+	// State of a listing's RCON/REST credential. The secret itself is write-only:
+	// no call returns it.
+	Credential *GameListingCredential `json:"credential,omitempty"`
+}
+
 // ResetPasswordRequest is the API's v1ResetPasswordRequest object.
 type ResetPasswordRequest struct {
 	Email       string `json:"email,omitempty"`
 	NewPassword string `json:"newPassword,omitempty"`
 	ResetToken  string `json:"resetToken,omitempty"`
+}
+
+// ResolveGameMetricsFakePopulationResponse is the API's v1ResolveGameMetricsFakePopulationResponse object.
+type ResolveGameMetricsFakePopulationResponse struct {
+}
+
+// ResolveGameMetricsPlayerRemovalRequestResponse is the API's v1ResolveGameMetricsPlayerRemovalRequestResponse object.
+type ResolveGameMetricsPlayerRemovalRequestResponse struct {
+	Request *GameMetricsPlayerRemovalRequest `json:"request,omitempty"`
+}
+
+// ResolveGameMetricsReportResponse is the API's v1ResolveGameMetricsReportResponse object.
+type ResolveGameMetricsReportResponse struct {
+	Report *GameMetricsReport `json:"report,omitempty"`
 }
 
 // ResourceInstanceInput is the API's v1ResourceInstanceInput object.
@@ -6738,6 +11238,24 @@ const (
 	RestoreStatusFailed      RestoreStatus = "RESTORE_STATUS_FAILED"
 )
 
+// ResumeMonitorByLinkRequest is the API's v1ResumeMonitorByLinkRequest object.
+type ResumeMonitorByLinkRequest struct {
+	// token is the signed token from the auto-pause e-mail's resume link.
+	Token string `json:"token,omitempty"`
+}
+
+// ResumeMonitorByLinkResponse is the API's v1ResumeMonitorByLinkResponse object.
+type ResumeMonitorByLinkResponse struct {
+	// already_running is true when the monitor was running before.
+	AlreadyRunning bool   `json:"alreadyRunning,omitempty"`
+	MonitorName    string `json:"monitorName,omitempty"`
+}
+
+// RetryGameBanEnforcementResponse is the API's v1RetryGameBanEnforcementResponse object.
+type RetryGameBanEnforcementResponse struct {
+	Queued int32 `json:"queued,omitempty"`
+}
+
 // RetryPaymentRequest is the API's v1RetryPaymentRequest object.
 type RetryPaymentRequest struct {
 	PaymentMethodID string `json:"paymentMethodId,omitempty"`
@@ -6752,12 +11270,27 @@ type RetryPaymentResponse struct {
 	TransactionID string        `json:"transactionId,omitempty"`
 }
 
+// RetryRegistrarOperationRequest is the API's v1RetryRegistrarOperationRequest object.
+type RetryRegistrarOperationRequest struct {
+	// Exactly one of order_item_id / renewal_id.
+	OrderItemID string `json:"orderItemId,omitempty"`
+	Reason      string `json:"reason,omitempty"`
+	RenewalID   string `json:"renewalId,omitempty"`
+}
+
 // RevokeCouponResponse is the API's v1RevokeCouponResponse object.
 type RevokeCouponResponse struct {
 	// A discount. Codes customers type live in CouponCode. Provider coupons apply
 	// to that provider's plans. Platform coupons apply across providers.
 	Coupon              *Coupon `json:"coupon,omitempty"`
 	RevokedApplications int32   `json:"revokedApplications,omitempty"`
+}
+
+// RevokeGameMetricsAPIKeyResponse is the API's v1RevokeGameMetricsApiKeyResponse object.
+type RevokeGameMetricsAPIKeyResponse struct {
+	// A Game Metrics API key of the organization. The key itself is shown only
+	// once, in CreateGameMetricsApiKeyResponse.
+	APIKey *GameMetricsAPIKey `json:"apiKey,omitempty"`
 }
 
 // RevokeTokenRequest is the API's v1RevokeTokenRequest object.
@@ -6856,6 +11389,18 @@ type Role struct {
 	Users          []UserSummary  `json:"users,omitempty"`
 }
 
+// RotateGameListingCredentialResponse is the API's v1RotateGameListingCredentialResponse object.
+type RotateGameListingCredentialResponse struct {
+	// State of a listing's RCON/REST credential. The secret itself is write-only:
+	// no call returns it.
+	Credential *GameListingCredential `json:"credential,omitempty"`
+}
+
+// RotateHeartbeatTokenResponse is the API's v1RotateHeartbeatTokenResponse object.
+type RotateHeartbeatTokenResponse struct {
+	HeartbeatURL string `json:"heartbeatUrl,omitempty"`
+}
+
 // RotateMonitoringDatasourceTokenRequest is the API's v1RotateMonitoringDatasourceTokenRequest object.
 type RotateMonitoringDatasourceTokenRequest struct {
 }
@@ -6885,6 +11430,11 @@ type Rules struct {
 	RuleKey    string     `json:"ruleKey,omitempty"`
 }
 
+// RunGameServerConsoleCommandResponse is the API's v1RunGameServerConsoleCommandResponse object.
+type RunGameServerConsoleCommandResponse struct {
+	Result *GameServerConsoleOutput `json:"result,omitempty"`
+}
+
 // SSHKey: SSH Key messages
 type SSHKey struct {
 	Fingerprint string `json:"fingerprint,omitempty"`
@@ -6900,6 +11450,44 @@ type SSHKey struct {
 // ScanDNSZoneRecordsResponse is the API's v1ScanDnsZoneRecordsResponse object.
 type ScanDNSZoneRecordsResponse struct {
 	Records []DNSRecord `json:"records,omitempty"`
+}
+
+// SearchDomainsRequest is the API's v1SearchDomainsRequest object.
+type SearchDomainsRequest struct {
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category TldCategory `json:"category,omitempty"`
+	// Check only the exact name, served from the availability cache (type-ahead).
+	ExactOnly *bool `json:"exactOnly,omitempty"`
+	// Include registrar name suggestions (when the adapter supports them).
+	IncludeSuggestions *bool `json:"includeSuggestions,omitempty"`
+	// A name (evergreen-coffee.com), a label (evergreencoffee) or short keywords.
+	Query string `json:"query,omitempty"`
+	// Restrict results to these TLDs (without leading dot). Empty = featured TLDs.
+	Tlds []string `json:"tlds,omitempty"`
+	// Turnstile token; required for anonymous callers.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// SearchDomainsResponse is the API's v1SearchDomainsResponse object.
+type SearchDomainsResponse struct {
+	// Set while the registrar reports maintenance: show it as a banner
+	// (searches may show "unknown" availability, checkout may be paused).
+	MaintenanceNotice string `json:"maintenanceNotice,omitempty"`
+	// Label extracted from the query (LDH, lower case).
+	NormalizedLabel string `json:"normalizedLabel,omitempty"`
+	Query           string `json:"query,omitempty"`
+	// Exact match first, then featured TLDs, then suggestions (max 25).
+	Results []DomainSearchResult `json:"results,omitempty"`
+}
+
+// SearchGameServerActivityResponse is the API's v1SearchGameServerActivityResponse object.
+type SearchGameServerActivityResponse struct {
+	Events        []GameServerLiveEvent `json:"events,omitempty"`
+	NextPageToken string                `json:"nextPageToken,omitempty"`
+	// More than total_count events match: narrow the filters to reach them.
+	TotalCapped bool `json:"totalCapped,omitempty"`
+	// Matching events (page set only), counted up to 10000.
+	TotalCount int32 `json:"totalCount,omitempty"`
 }
 
 // SearchMarketplaceRequest: Natural-language marketplace search (anonymous landing page).
@@ -6921,6 +11509,14 @@ type SearchMarketplaceResponse struct {
 	ParsedQuery *MarketplaceSearchParsedQuery `json:"parsedQuery,omitempty"`
 	Results     []MarketplaceSearchResult     `json:"results,omitempty"`
 	TotalCount  int32                         `json:"totalCount,omitempty"`
+}
+
+// SearchOrgPlayersResponse is the API's v1SearchOrgPlayersResponse object.
+type SearchOrgPlayersResponse struct {
+	NextPageToken string             `json:"nextPageToken,omitempty"`
+	Players       []OrgPlayerSummary `json:"players,omitempty"`
+	// How many verified servers the organization has (0: nothing to show yet).
+	VerifiedServers int32 `json:"verifiedServers,omitempty"`
 }
 
 // SearchTicketsRequest is the API's v1SearchTicketsRequest object.
@@ -7022,6 +11618,73 @@ type SetDefaultPaymentMethodResponse struct {
 	PaymentMethod *PaymentMethod `json:"paymentMethod,omitempty"`
 }
 
+// SetDomainPrivacyResponse is the API's v1SetDomainPrivacyResponse object.
+type SetDomainPrivacyResponse struct {
+	Domain *RegisteredDomain `json:"domain,omitempty"`
+	// Set when enabling privacy needs payment: continue at /domains/checkout/<order_id>.
+	OrderID string `json:"orderId,omitempty"`
+}
+
+// SetGameListingCredentialResponse is the API's v1SetGameListingCredentialResponse object.
+type SetGameListingCredentialResponse struct {
+	// State of a listing's RCON/REST credential. The secret itself is write-only:
+	// no call returns it.
+	Credential *GameListingCredential `json:"credential,omitempty"`
+}
+
+// SetGameListingPlayerTrackingResponse is the API's v1SetGameListingPlayerTrackingResponse object.
+type SetGameListingPlayerTrackingResponse struct {
+	Tracking *GameListingPlayerTracking `json:"tracking,omitempty"`
+}
+
+// SetGameMetricsFleetPauseRequest is the API's v1SetGameMetricsFleetPauseRequest object.
+type SetGameMetricsFleetPauseRequest struct {
+	Paused *bool  `json:"paused,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// SetGameMetricsFleetPauseResponse is the API's v1SetGameMetricsFleetPauseResponse object.
+type SetGameMetricsFleetPauseResponse struct {
+	Message     string `json:"message,omitempty"`
+	StaffPaused bool   `json:"staffPaused,omitempty"`
+}
+
+// SetGameMetricsPlayerHiddenRequest is the API's v1SetGameMetricsPlayerHiddenRequest object.
+type SetGameMetricsPlayerHiddenRequest struct {
+	Game   string `json:"game,omitempty"`
+	Hidden *bool  `json:"hidden,omitempty"`
+	Name   string `json:"name,omitempty"`
+	Reason string `json:"reason,omitempty"`
+}
+
+// SetGameMetricsPlayerHiddenResponse is the API's v1SetGameMetricsPlayerHiddenResponse object.
+type SetGameMetricsPlayerHiddenResponse struct {
+}
+
+// SetGameMetricsProbeDrainRequest is the API's v1SetGameMetricsProbeDrainRequest object.
+type SetGameMetricsProbeDrainRequest struct {
+	// True drains, false undrains.
+	Drained *bool `json:"drained,omitempty"`
+	// node or location.
+	Kind   string `json:"kind,omitempty"`
+	Reason string `json:"reason,omitempty"`
+	// The node name or the location id.
+	Target string `json:"target,omitempty"`
+}
+
+// SetGameMetricsProbeDrainResponse is the API's v1SetGameMetricsProbeDrainResponse object.
+type SetGameMetricsProbeDrainResponse struct {
+	// One staff drain of a probe worker or a location.
+	Drain   *GameMetricsProbeDrain `json:"drain,omitempty"`
+	Drained bool                   `json:"drained,omitempty"`
+	Message string                 `json:"message,omitempty"`
+}
+
+// SetGameMetricsServerPlayerTrackingResponse is the API's v1SetGameMetricsServerPlayerTrackingResponse object.
+type SetGameMetricsServerPlayerTrackingResponse struct {
+	Tracking *GameListingPlayerTracking `json:"tracking,omitempty"`
+}
+
 // SetGameNestOrderingRequest is the API's v1SetGameNestOrderingRequest object.
 type SetGameNestOrderingRequest struct {
 	CatalogKey      string `json:"catalogKey,omitempty"`
@@ -7029,9 +11692,29 @@ type SetGameNestOrderingRequest struct {
 	PlatformID      string `json:"platformId,omitempty"`
 }
 
+// SetGameServerAutomationRuleEnabledResponse is the API's v1SetGameServerAutomationRuleEnabledResponse object.
+type SetGameServerAutomationRuleEnabledResponse struct {
+	Rule *GameServerAutomationRule `json:"rule,omitempty"`
+}
+
+// SetGameServerRoleMembersResponse is the API's v1SetGameServerRoleMembersResponse object.
+type SetGameServerRoleMembersResponse struct {
+	Role *GameServerRole `json:"role,omitempty"`
+}
+
 // SetPasswordRequest: SetPassword is for passwordless (SSO-only) accounts that have never set a local password.
 type SetPasswordRequest struct {
 	NewPassword string `json:"newPassword,omitempty"`
+}
+
+// SignupAttribution: First and last touch before an account was created.
+type SignupAttribution struct {
+	// One marketing touch: how a visitor arrived on the site. No IP, user agent or
+	// other personal data.
+	FirstTouch *AttributionTouch `json:"firstTouch,omitempty"`
+	// One marketing touch: how a visitor arrived on the site. No IP, user agent or
+	// other personal data.
+	LastTouch *AttributionTouch `json:"lastTouch,omitempty"`
 }
 
 // SMTPOutboundProviderPolicy is the API's v1SmtpOutboundProviderPolicy object.
@@ -7108,6 +11791,30 @@ type StartConnectOAuthResponse struct {
 	AuthorizeURL string `json:"authorizeUrl,omitempty"`
 }
 
+// StartGameServerClaimRequest is the API's v1StartGameServerClaimRequest object.
+type StartGameServerClaimRequest struct {
+	// Public listing id (the id in /servers/<game>/<slug>-<id> URLs).
+	ListingID string `json:"listingId,omitempty"`
+}
+
+// StartGameServerClaimResponse is the API's v1StartGameServerClaimResponse object.
+type StartGameServerClaimResponse struct {
+	// The listing was already verified (nothing left to do).
+	AlreadyVerified bool `json:"alreadyVerified,omitempty"`
+	// Query protocol family of the game (a2s, minecraft, raknet, cfx...).
+	Family string `json:"family,omitempty"`
+	// One public or owned game server listing.
+	Listing *GameListing `json:"listing,omitempty"`
+	// Verification token to put in the server (same as owner.verify_token).
+	Token string `json:"token,omitempty"`
+	// Where the ownership check looks for the token on this game, in the
+	// order it checks: name, motd, tags, description, rules.
+	TokenFields   []string `json:"tokenFields,omitempty"`
+	VerifiedLimit int32    `json:"verifiedLimit,omitempty"`
+	// Owner-proven servers the organization has, and the most it may have.
+	VerifiedUsed int32 `json:"verifiedUsed,omitempty"`
+}
+
 // StartPlanLiveValidationResponse is the API's v1StartPlanLiveValidationResponse object.
 type StartPlanLiveValidationResponse struct {
 	RunID  string `json:"runId,omitempty"`
@@ -7123,6 +11830,55 @@ type StartupVariable struct {
 	ServerValue  string `json:"serverValue,omitempty"`
 	UserEditable bool   `json:"userEditable,omitempty"`
 	UserViewable bool   `json:"userViewable,omitempty"`
+}
+
+// StatusIncidentUpdate is the API's v1StatusIncidentUpdate object.
+type StatusIncidentUpdate struct {
+	At         *time.Time `json:"at,omitempty"`
+	ID         string     `json:"id,omitempty"`
+	IncidentID string     `json:"incidentId,omitempty"`
+	Message    string     `json:"message,omitempty"`
+	// status is investigating, identified, monitoring or resolved.
+	Status string `json:"status,omitempty"`
+	Title  string `json:"title,omitempty"`
+}
+
+// StatusPage is the API's v1StatusPage object.
+type StatusPage struct {
+	// blocked is set when NodeRings staff took the page down for abuse: the
+	// public page answers 404 whatever public says.
+	Blocked bool `json:"blocked,omitempty"`
+	// blocked_reason says why, when staff gave a reason.
+	BlockedReason string                `json:"blockedReason,omitempty"`
+	Components    []StatusPageComponent `json:"components,omitempty"`
+	Description   string                `json:"description,omitempty"`
+	ID            string                `json:"id,omitempty"`
+	// indexable lets search engines index the public page (noindex by default).
+	Indexable  bool                   `json:"indexable,omitempty"`
+	Public     bool                   `json:"public,omitempty"`
+	Slug       string                 `json:"slug,omitempty"`
+	Timestamps *Timestamps            `json:"timestamps,omitempty"`
+	Title      string                 `json:"title,omitempty"`
+	Updates    []StatusIncidentUpdate `json:"updates,omitempty"`
+}
+
+// StatusPageComponent is the API's v1StatusPageComponent object.
+type StatusPageComponent struct {
+	ID        string `json:"id,omitempty"`
+	MonitorID string `json:"monitorId,omitempty"`
+	Name      string `json:"name,omitempty"`
+	Position  int32  `json:"position,omitempty"`
+}
+
+// StatusPageInput is the API's v1StatusPageInput object.
+type StatusPageInput struct {
+	// components replace the page's components in this order.
+	Components  []StatusPageComponent `json:"components,omitempty"`
+	Description string                `json:"description,omitempty"`
+	Indexable   *bool                 `json:"indexable,omitempty"`
+	Public      *bool                 `json:"public,omitempty"`
+	Slug        string                `json:"slug,omitempty"`
+	Title       string                `json:"title,omitempty"`
 }
 
 // StoragePool is the API's v1StoragePool object.
@@ -7214,6 +11970,31 @@ type SubscribeResponse struct {
 	Subscription *Subscription `json:"subscription,omitempty"`
 }
 
+// SubscribeToBlogRequest is the API's v1SubscribeToBlogRequest object.
+type SubscribeToBlogRequest struct {
+	// Address that should receive new posts.
+	Email string `json:"email,omitempty"`
+	// Where the form was shown, for example "blog_index" or "post:what-noderings-is".
+	Source string `json:"source,omitempty"`
+	// Cloudflare Turnstile token from the widget. Required when the backend enables Turnstile for blog sign-ups.
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+	// Honeypot. Real readers never see or fill this field.
+	Website string `json:"website,omitempty"`
+}
+
+// SubscribeToBlogResponse is the API's v1SubscribeToBlogResponse object.
+type SubscribeToBlogResponse struct {
+	Message string `json:"message,omitempty"`
+	// Always true when the request was accepted. The same answer is returned for new, pending and already confirmed addresses so the API does not reveal who is subscribed.
+	Success bool `json:"success,omitempty"`
+}
+
+// SubscribeToGameServerResponse is the API's v1SubscribeToGameServerResponse object.
+type SubscribeToGameServerResponse struct {
+	Message string `json:"message,omitempty"`
+	Success bool   `json:"success,omitempty"`
+}
+
 // Subscription is the API's v1Subscription object.
 type Subscription struct {
 	// Service account that started this subscription. Empty when a user did, or when neither is recorded.
@@ -7296,6 +12077,74 @@ const (
 // SuccessResponse is the API's v1SuccessResponse object.
 type SuccessResponse struct {
 	Success bool `json:"success,omitempty"`
+}
+
+// SyncTldCatalogRequest is the API's v1SyncTldCatalogRequest object.
+type SyncTldCatalogRequest struct {
+	// Empty = every configured provider.
+	Provider string `json:"provider,omitempty"`
+	Reason   string `json:"reason,omitempty"`
+}
+
+// SyncTldCatalogResponse is the API's v1SyncTldCatalogResponse object.
+type SyncTldCatalogResponse struct {
+	// The sync was queued on the registrar task queue.
+	Queued bool   `json:"queued,omitempty"`
+	TaskID string `json:"taskId,omitempty"`
+}
+
+// TestGameListingCredentialResponse is the API's v1TestGameListingCredentialResponse object.
+type TestGameListingCredentialResponse struct {
+	// State of a listing's RCON/REST credential. The secret itself is write-only:
+	// no call returns it.
+	Credential *GameListingCredential `json:"credential,omitempty"`
+	// Error class when it did not (auth, timeout, refused, rate_limited,
+	// skipped_offline, tls_pin_mismatch, ...).
+	Error string `json:"error,omitempty"`
+	// Probe location that ran the check.
+	Location string `json:"location,omitempty"`
+	// A sentence for the owner.
+	Message string `json:"message,omitempty"`
+	// The credentialed query succeeded.
+	Ok bool `json:"ok,omitempty"`
+	// Data read over the owner's RCON/REST credential (owner only).
+	Rcon *GameServerRconInsights `json:"rcon,omitempty"`
+}
+
+// TestGameServerRequest is the API's v1TestGameServerRequest object.
+type TestGameServerRequest struct {
+	Address string `json:"address,omitempty"`
+	Game    string `json:"game,omitempty"`
+	// Query port to try first (0 = detect).
+	QueryPort int32 `json:"queryPort,omitempty"`
+	// Cloudflare Turnstile token (required when Game Metrics Turnstile is on).
+	TurnstileToken string `json:"turnstileToken,omitempty"`
+}
+
+// TestGameServerResponse is the API's v1TestGameServerResponse object.
+type TestGameServerResponse struct {
+	IP         string  `json:"ip,omitempty"`
+	LatencyMs  float64 `json:"latencyMs,omitempty"`
+	Map        string  `json:"map,omitempty"`
+	MaxPlayers int32   `json:"maxPlayers,omitempty"`
+	Name       string  `json:"name,omitempty"`
+	Online     bool    `json:"online,omitempty"`
+	Players    int32   `json:"players,omitempty"`
+	Port       int32   `json:"port,omitempty"`
+	// The query port that answered.
+	QueryPort int32 `json:"queryPort,omitempty"`
+	// Why the server did not answer (timeout, refused...).
+	Reason string `json:"reason,omitempty"`
+	// Query ports tried, in order (at most 3).
+	TriedQueryPorts []int32 `json:"triedQueryPorts,omitempty"`
+	Version         string  `json:"version,omitempty"`
+}
+
+// TestMonitorResponse is the API's v1TestMonitorResponse object.
+type TestMonitorResponse struct {
+	// locations the check was sent to; results arrive like any other check.
+	Locations []string `json:"locations,omitempty"`
+	Message   string   `json:"message,omitempty"`
 }
 
 // Ticket is the API's v1Ticket object.
@@ -7448,6 +12297,106 @@ type Timestamps struct {
 	UpdateTime *time.Time `json:"updateTime,omitempty"`
 }
 
+// TldCategory: Grouping for "Show more extensions" in search and the pricing page (§8.2).
+type TldCategory string
+
+// Values of TldCategory.
+const (
+	TldCategoryUnspecified TldCategory = "TLD_CATEGORY_UNSPECIFIED"
+	TldCategoryGeneric     TldCategory = "TLD_CATEGORY_GENERIC"
+	TldCategoryCountry     TldCategory = "TLD_CATEGORY_COUNTRY"
+	TldCategoryTech        TldCategory = "TLD_CATEGORY_TECH"
+	TldCategoryBusiness    TldCategory = "TLD_CATEGORY_BUSINESS"
+	TldCategoryCreative    TldCategory = "TLD_CATEGORY_CREATIVE"
+	TldCategoryCommunity   TldCategory = "TLD_CATEGORY_COMMUNITY"
+	TldCategoryGeographic  TldCategory = "TLD_CATEGORY_GEOGRAPHIC"
+	TldCategoryLifestyle   TldCategory = "TLD_CATEGORY_LIFESTYLE"
+	TldCategoryShopping    TldCategory = "TLD_CATEGORY_SHOPPING"
+	TldCategoryOther       TldCategory = "TLD_CATEGORY_OTHER"
+)
+
+// TldEligibility: Who may register under a TLD (§8.2).
+//
+//   - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+type TldEligibility string
+
+// Values of TldEligibility.
+const (
+	TldEligibilityUnspecified   TldEligibility = "TLD_ELIGIBILITY_UNSPECIFIED"
+	TldEligibilityAnyone        TldEligibility = "TLD_ELIGIBILITY_ANYONE"
+	TldEligibilityResidentsOnly TldEligibility = "TLD_ELIGIBILITY_RESIDENTS_ONLY"
+)
+
+// TldOffering: Catalog row with costs (ops only).
+type TldOffering struct {
+	Blocked       bool   `json:"blocked,omitempty"`
+	BlockedReason string `json:"blockedReason,omitempty"`
+	CostCurrency  string `json:"costCurrency,omitempty"`
+	CostPrivacy   string `json:"costPrivacy,omitempty"`
+	CostRegister  string `json:"costRegister,omitempty"`
+	CostRenew     string `json:"costRenew,omitempty"`
+	CostRestore   string `json:"costRestore,omitempty"`
+	CostTransfer  string `json:"costTransfer,omitempty"`
+	// Why the catalog sync left or switched the TLD off (no USD price, manual docs, unrenderable fields, ...).
+	DisabledReason string `json:"disabledReason,omitempty"`
+	Enabled        bool   `json:"enabled,omitempty"`
+	// Public price row (also the ICANN ERRP fee schedule).
+	Price         *TldPrice      `json:"price,omitempty"`
+	PriceOverride map[string]any `json:"priceOverride,omitempty"`
+	Provider      string         `json:"provider,omitempty"`
+	SyncedAt      *time.Time     `json:"syncedAt,omitempty"`
+	Tld           string         `json:"tld,omitempty"`
+}
+
+// TldPrice: Public price row (also the ICANN ERRP fee schedule).
+type TldPrice struct {
+	// Grouping for "Show more extensions" in search and the pricing page (§8.2).
+	Category      TldCategory `json:"category,omitempty"`
+	Currency      string      `json:"currency,omitempty"`
+	DisplayOrder  int32       `json:"displayOrder,omitempty"`
+	DNSSECAllowed bool        `json:"dnssecAllowed,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility     TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote string         `json:"eligibilityNote,omitempty"`
+	// ISO 3166-1 alpha-2 countries allowed when eligibility is RESIDENTS_ONLY.
+	EligibleCountries []string `json:"eligibleCountries,omitempty"`
+	Featured          bool     `json:"featured,omitempty"`
+	// Fee schedule line for this TLD: renewal, late renewal and redemption
+	// prices (ICANN ERRP fee page).
+	FeeScheduleNote       string `json:"feeScheduleNote,omitempty"`
+	IsPromotion           bool   `json:"isPromotion,omitempty"`
+	MaxYears              int32  `json:"maxYears,omitempty"`
+	MinYears              int32  `json:"minYears,omitempty"`
+	PrivacyAllowed        bool   `json:"privacyAllowed,omitempty"`
+	PrivacyPrice          string `json:"privacyPrice,omitempty"`
+	RegisterPrice         string `json:"registerPrice,omitempty"`
+	RenewPrice            string `json:"renewPrice,omitempty"`
+	RequiresExtensionData bool   `json:"requiresExtensionData,omitempty"`
+	RestorePrice          string `json:"restorePrice,omitempty"`
+	RiskNote              string `json:"riskNote,omitempty"`
+	// - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+	RiskTier TldRiskTier `json:"riskTier,omitempty"`
+	// Renewing in soft quarantine (expired, before redemption): the normal
+	// renewal price (§13.4). restore_price is the redemption (hard quarantine)
+	// price.
+	SoftRestorePrice  string `json:"softRestorePrice,omitempty"`
+	Tld               string `json:"tld,omitempty"`
+	TransferPrice     string `json:"transferPrice,omitempty"`
+	TransferSupported bool   `json:"transferSupported,omitempty"`
+}
+
+// TldRiskTier:  - TLD_RISK_TIER_HIGH: Cheap, frequently abused TLD: stricter checks at checkout.
+type TldRiskTier string
+
+// Values of TldRiskTier.
+const (
+	TldRiskTierUnspecified TldRiskTier = "TLD_RISK_TIER_UNSPECIFIED"
+	TldRiskTierNormal      TldRiskTier = "TLD_RISK_TIER_NORMAL"
+	TldRiskTierHigh        TldRiskTier = "TLD_RISK_TIER_HIGH"
+)
+
 // TokenRequest is the API's v1TokenRequest object.
 type TokenRequest struct {
 	ClientID     string `json:"clientId,omitempty"`
@@ -7468,9 +12417,136 @@ type TokenResponse struct {
 	TokenType    string `json:"tokenType,omitempty"`
 }
 
+// TrackedPlayer is the API's v1TrackedPlayer object.
+type TrackedPlayer struct {
+	// The open session of an online player.
+	CurrentSession *TrackedPlayerCurrentSession `json:"currentSession,omitempty"`
+	FirstSeen      *time.Time                   `json:"firstSeen,omitempty"`
+	// The caller follows this player.
+	Followed bool       `json:"followed,omitempty"`
+	Game     string     `json:"game,omitempty"`
+	LastSeen *time.Time `json:"lastSeen,omitempty"`
+	// The newest spelling of the name.
+	Name   string `json:"name,omitempty"`
+	Online bool   `json:"online,omitempty"`
+	// Servers by time played (at most 200).
+	Servers       []TrackedPlayerServer `json:"servers,omitempty"`
+	ServersCount  int32                 `json:"serversCount,omitempty"`
+	SessionsCount int32                 `json:"sessionsCount,omitempty"`
+	TotalSeconds  int64                 `json:"totalSeconds,omitempty,string"`
+	// Days of history covered (365).
+	WindowDays int32 `json:"windowDays,omitempty"`
+}
+
+// TrackedPlayerCurrentSession: The open session of an online player.
+type TrackedPlayerCurrentSession struct {
+	DurationSeconds int64 `json:"durationSeconds,omitempty,string"`
+	// Public listing id of the server.
+	ServerID   string     `json:"serverId,omitempty"`
+	ServerName string     `json:"serverName,omitempty"`
+	Start      *time.Time `json:"start,omitempty"`
+}
+
+// TrackedPlayerDay is the API's v1TrackedPlayerDay object.
+type TrackedPlayerDay struct {
+	// UTC day, YYYY-MM-DD.
+	Day     string `json:"day,omitempty"`
+	Seconds int64  `json:"seconds,omitempty,string"`
+}
+
+// TrackedPlayerFollow is the API's v1TrackedPlayerFollow object.
+type TrackedPlayerFollow struct {
+	CreateTime       *time.Time `json:"createTime,omitempty"`
+	Game             string     `json:"game,omitempty"`
+	ID               string     `json:"id,omitempty"`
+	LastNotifiedTime *time.Time `json:"lastNotifiedTime,omitempty"`
+	Name             string     `json:"name,omitempty"`
+}
+
+// TrackedPlayerServer: One server of a profile.
+type TrackedPlayerServer struct {
+	FirstSeen *time.Time `json:"firstSeen,omitempty"`
+	LastSeen  *time.Time `json:"lastSeen,omitempty"`
+	Online    bool       `json:"online,omitempty"`
+	// Public listing id of the server.
+	ServerID      string `json:"serverId,omitempty"`
+	ServerName    string `json:"serverName,omitempty"`
+	SessionsCount int32  `json:"sessionsCount,omitempty"`
+	TotalSeconds  int64  `json:"totalSeconds,omitempty,string"`
+}
+
+// TransferCheckResult is the API's v1TransferCheckResult object.
+type TransferCheckResult struct {
+	AuthCodeRequired   bool     `json:"authCodeRequired,omitempty"`
+	Currency           string   `json:"currency,omitempty"`
+	CurrentNameservers []string `json:"currentNameservers,omitempty"`
+	// Who may register under a TLD (§8.2).
+	//
+	//  - TLD_ELIGIBILITY_RESIDENTS_ONLY: Registrant must be in one of eligible_countries (or meet the nexus rule in eligibility_note).
+	Eligibility       TldEligibility `json:"eligibility,omitempty"`
+	EligibilityNote   string         `json:"eligibilityNote,omitempty"`
+	EligibleCountries []string       `json:"eligibleCountries,omitempty"`
+	// The transfer adds one year to the registration.
+	IncludesRenewalYear bool   `json:"includesRenewalYear,omitempty"`
+	Name                string `json:"name,omitempty"`
+	// Why it cannot be transferred (product copy).
+	Reason        string `json:"reason,omitempty"`
+	TransferPrice string `json:"transferPrice,omitempty"`
+	Transferable  bool   `json:"transferable,omitempty"`
+	// Warnings to show (unlock at the old registrar, disable DNSSEC, 60-day rules).
+	Warnings []string `json:"warnings,omitempty"`
+}
+
 // UndoCancelRenewalRequest is the API's v1UndoCancelRenewalRequest object.
 type UndoCancelRenewalRequest struct {
 	SubscriptionID string `json:"subscriptionId,omitempty"`
+}
+
+// UnfollowGameServerResponse is the API's v1UnfollowGameServerResponse object.
+type UnfollowGameServerResponse struct {
+}
+
+// UnfollowTrackedPlayerResponse is the API's v1UnfollowTrackedPlayerResponse object.
+type UnfollowTrackedPlayerResponse struct {
+}
+
+// UnsubscribeFromBlogRequest is the API's v1UnsubscribeFromBlogRequest object.
+type UnsubscribeFromBlogRequest struct {
+	// Token from the unsubscribe link in any blog email.
+	Token string `json:"token,omitempty"`
+}
+
+// UnsubscribeFromBlogResponse is the API's v1UnsubscribeFromBlogResponse object.
+type UnsubscribeFromBlogResponse struct {
+	MaskedEmail string `json:"maskedEmail,omitempty"`
+	Message     string `json:"message,omitempty"`
+	// State of a blog email subscription.
+	//
+	//  - BLOG_SUBSCRIPTION_STATUS_PENDING: Waiting for the reader to click the confirmation link.
+	//  - BLOG_SUBSCRIPTION_STATUS_VERIFIED: Confirmed. New posts are emailed to this address.
+	//  - BLOG_SUBSCRIPTION_STATUS_UNSUBSCRIBED: The reader unsubscribed. Nothing is sent.
+	Status BlogSubscriptionStatus `json:"status,omitempty"`
+}
+
+// UnsubscribeFromGameServerRequest is the API's v1UnsubscribeFromGameServerRequest object.
+type UnsubscribeFromGameServerRequest struct {
+	// Unsubscribe token of one subscription (in every alert email).
+	Token string `json:"token,omitempty"`
+}
+
+// UnsubscribeFromGameServerResponse is the API's v1UnsubscribeFromGameServerResponse object.
+type UnsubscribeFromGameServerResponse struct {
+	// Token of the manage-subscriptions link.
+	ManageToken string `json:"manageToken,omitempty"`
+	MaskedEmail string `json:"maskedEmail,omitempty"`
+	// State of one email subscription.
+	//
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_PENDING: Waiting for the confirmation link.
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_CONFIRMED: Confirmed: alerts are emailed.
+	//  - GAME_SERVER_SUBSCRIPTION_STATUS_UNSUBSCRIBED: Ended by the subscriber.
+	Status GameServerSubscriptionStatus `json:"status,omitempty"`
+	// One server subscription as its subscriber sees it.
+	Subscription *GameServerSubscription `json:"subscription,omitempty"`
 }
 
 // UpdateAgentResponse is the API's v1UpdateAgentResponse object.
@@ -7499,6 +12575,80 @@ type UpdateConnectTaxSettingsRequest struct {
 // UpdateConnectTaxSettingsResponse is the API's v1UpdateConnectTaxSettingsResponse object.
 type UpdateConnectTaxSettingsResponse struct {
 	Settings *ConnectTaxSettingsDetails `json:"settings,omitempty"`
+}
+
+// UpdateDomainContactResponse is the API's v1UpdateDomainContactResponse object.
+type UpdateDomainContactResponse struct {
+	AffectedDomains []string       `json:"affectedDomains,omitempty"`
+	Contact         *DomainContact `json:"contact,omitempty"`
+	// When registrant_change_required: the contact holding the new identity.
+	// The edited contact keeps the old identity until the current registrant
+	// approves (then the domains switch to new_contact_id).
+	NewContactID              string     `json:"newContactId,omitempty"`
+	RegistrantChangeExpiresAt *time.Time `json:"registrantChangeExpiresAt,omitempty"`
+	// Name, organization or email changed on a registrant of live domains:
+	// a change-of-registrant confirmation was started for these domains.
+	RegistrantChangeRequired bool `json:"registrantChangeRequired,omitempty"`
+	// Domains whose registry contact update was queued (phone, address and
+	// other fields that change in place).
+	UpdatedDomains []string `json:"updatedDomains,omitempty"`
+}
+
+// UpdateDomainContactsResponse is the API's v1UpdateDomainContactsResponse object.
+type UpdateDomainContactsResponse struct {
+	Domain                    *RegisteredDomain `json:"domain,omitempty"`
+	RegistrantChangeExpiresAt *time.Time        `json:"registrantChangeExpiresAt,omitempty"`
+	// A change of registrant was started; it waits for email approval.
+	RegistrantChangePending bool `json:"registrantChangePending,omitempty"`
+}
+
+// UpdateGameBanListResponse is the API's v1UpdateGameBanListResponse object.
+type UpdateGameBanListResponse struct {
+	List *GameBanList `json:"list,omitempty"`
+}
+
+// UpdateGameListingResponse is the API's v1UpdateGameListingResponse object.
+type UpdateGameListingResponse struct {
+	// One public or owned game server listing.
+	Listing *GameListing `json:"listing,omitempty"`
+}
+
+// UpdateGameServerAutomationRuleResponse is the API's v1UpdateGameServerAutomationRuleResponse object.
+type UpdateGameServerAutomationRuleResponse struct {
+	Rule *GameServerAutomationRule `json:"rule,omitempty"`
+}
+
+// UpdateGameServerConsolePolicyResponse is the API's v1UpdateGameServerConsolePolicyResponse object.
+type UpdateGameServerConsolePolicyResponse struct {
+	// GameServerConsolePolicy is a listing's console command policy. Entries
+	// are command names (the first word, case-insensitive); a trailing "*"
+	// matches a prefix ("sv_*").
+	Policy *GameServerConsolePolicy `json:"policy,omitempty"`
+}
+
+// UpdateGameServerRoleResponse is the API's v1UpdateGameServerRoleResponse object.
+type UpdateGameServerRoleResponse struct {
+	Role *GameServerRole `json:"role,omitempty"`
+}
+
+// UpdateGameServerSubscriptionRequest is the API's v1UpdateGameServerSubscriptionRequest object.
+type UpdateGameServerSubscriptionRequest struct {
+	// Subscription id; empty with unsubscribe_all.
+	ID          string `json:"id,omitempty"`
+	ManageToken string `json:"manageToken,omitempty"`
+	OnOffline   *bool  `json:"onOffline,omitempty"`
+	OnOnline    *bool  `json:"onOnline,omitempty"`
+	OnRestart   *bool  `json:"onRestart,omitempty"`
+	OnWipe      *bool  `json:"onWipe,omitempty"`
+	// End this subscription.
+	Unsubscribe *bool `json:"unsubscribe,omitempty"`
+	// End every subscription of the address.
+	UnsubscribeAll *bool `json:"unsubscribeAll,omitempty"`
+}
+
+// UpdateGameServerSubscriptionResponse is the API's v1UpdateGameServerSubscriptionResponse object.
+type UpdateGameServerSubscriptionResponse struct {
+	Subscriptions []GameServerSubscription `json:"subscriptions,omitempty"`
 }
 
 // UpdateGroupResponse is the API's v1UpdateGroupResponse object.
@@ -7643,6 +12793,11 @@ type UpdateSMTPOutboundProviderPolicyRequest struct {
 	BlockByDefault *bool `json:"blockByDefault,omitempty"`
 }
 
+// UpdateUptimeSettingsRequest is the API's v1UpdateUptimeSettingsRequest object.
+type UpdateUptimeSettingsRequest struct {
+	Timezone string `json:"timezone,omitempty"`
+}
+
 // UpdateUserResponse is the API's v1UpdateUserResponse object.
 type UpdateUserResponse struct {
 	User *User `json:"user,omitempty"`
@@ -7671,6 +12826,243 @@ type UpsertHookScriptRequest struct {
 	Script  string        `json:"script,omitempty"`
 	// LifecycleHook is the VM operation that triggers a provider hook script.
 	Subject HookSubject `json:"subject,omitempty"`
+}
+
+// UptimeChannel is the API's v1UptimeChannel object.
+type UptimeChannel struct {
+	// destination is a redacted view (the address, or the URL's host); secrets are never returned.
+	Destination    string     `json:"destination,omitempty"`
+	DisabledReason string     `json:"disabledReason,omitempty"`
+	Enabled        bool       `json:"enabled,omitempty"`
+	FailingSince   *time.Time `json:"failingSince,omitempty"`
+	ID             string     `json:"id,omitempty"`
+	// kind is email, webhook, discord, slack, telegram or teams.
+	Kind      string `json:"kind,omitempty"`
+	LastError string `json:"lastError,omitempty"`
+	Name      string `json:"name,omitempty"`
+	// notify_on are the event kinds sent: down, up, degraded, ssl; empty means all.
+	NotifyOn   []string    `json:"notifyOn,omitempty"`
+	Timestamps *Timestamps `json:"timestamps,omitempty"`
+	Verified   bool        `json:"verified,omitempty"`
+}
+
+// UptimeDay is the API's v1UptimeDay object.
+type UptimeDay struct {
+	Date            string  `json:"date,omitempty"`
+	DowntimeSeconds int64   `json:"downtimeSeconds,omitempty,string"`
+	UptimePercent   float64 `json:"uptimePercent,omitempty"`
+}
+
+// UptimeEligibility: UptimeEligibility says whether the organization may use Observability & Alerting.
+type UptimeEligibility struct {
+	// eligible is true while the organization has an active virtual machine or game server.
+	Eligible bool `json:"eligible,omitempty"`
+	// grace_until is set after the last resource is gone: monitors keep running until then.
+	GraceUntil       *time.Time `json:"graceUntil,omitempty"`
+	HasActiveAsset   bool       `json:"hasActiveAsset,omitempty"`
+	HeartbeatBaseURL string     `json:"heartbeatBaseUrl,omitempty"`
+	// history_days is how far back the organization can read its uptime
+	// history (90 with an active service or during grace, 7 without). Older
+	// history is not served and is deleted.
+	HistoryDays int32 `json:"historyDays,omitempty"`
+	// UptimeLapse is the organization's lapse state. Banners: billing_problem
+	// and grace (yellow, orange from the reminder day), downgraded (red),
+	// restored (green, for 3 days).
+	Lapse              *UptimeLapse `json:"lapse,omitempty"`
+	MinIntervalSeconds int32        `json:"minIntervalSeconds,omitempty"`
+	// monitor_count is the number of monitors that count toward monitor_limit
+	// (automatic monitors of the organization's own VMs are left out).
+	MonitorCount int32 `json:"monitorCount,omitempty"`
+	// monitor_limit is the organization's monitor allowance (per resource, capped per organization, or the limited tier's cap).
+	MonitorLimit int32 `json:"monitorLimit,omitempty"`
+	// paused is true when the monitors were paused after the grace period.
+	Paused           bool  `json:"paused,omitempty"`
+	PerResourceLimit int32 `json:"perResourceLimit,omitempty"`
+	// plan_limit_paused counts monitors paused because the organization has
+	// more than its tier allows; they resume when it is entitled again.
+	PlanLimitPaused int32 `json:"planLimitPaused,omitempty"`
+	// tier is "standard" while the organization has an active NodeRings asset
+	// (a server, game server, paid subscription or domain that is not deleted
+	// or cancelled) and "limited" otherwise. monitor_limit and
+	// min_interval_seconds above are the tier's values.
+	Tier string `json:"tier,omitempty"`
+}
+
+// UptimeHour: UptimeHour is one hour of a monitor's status strip.
+type UptimeHour struct {
+	DowntimeSeconds int64      `json:"downtimeSeconds,omitempty,string"`
+	Start           *time.Time `json:"start,omitempty"`
+	// uptime_percent is time based and leaves out periods without data; unset when there is no data.
+	UptimePercent float64 `json:"uptimePercent,omitempty"`
+}
+
+// UptimeIncident is the API's v1UptimeIncident object.
+type UptimeIncident struct {
+	AcknowledgedAt  *time.Time `json:"acknowledgedAt,omitempty"`
+	AcknowledgedBy  string     `json:"acknowledgedBy,omitempty"`
+	Cause           string     `json:"cause,omitempty"`
+	DurationSeconds int64      `json:"durationSeconds,omitempty,string"`
+	Error           string     `json:"error,omitempty"`
+	EscalatedAt     *time.Time `json:"escalatedAt,omitempty"`
+	ID              string     `json:"id,omitempty"`
+	// location_errors is the last error per probe location: set when the
+	// incident opens and updated while it stays open.
+	LocationErrors []LocationError `json:"locationErrors,omitempty"`
+	MonitorID      string          `json:"monitorId,omitempty"`
+	MonitorName    string          `json:"monitorName,omitempty"`
+	ResolvedAt     *time.Time      `json:"resolvedAt,omitempty"`
+	StartedAt      *time.Time      `json:"startedAt,omitempty"`
+}
+
+// UptimeLapse: UptimeLapse is the organization's lapse state. Banners: billing_problem
+// and grace (yellow, orange from the reminder day), downgraded (red),
+// restored (green, for 3 days).
+type UptimeLapse struct {
+	// deletion_at is when the oldest paused monitors are deleted.
+	DeletionAt *time.Time `json:"deletionAt,omitempty"`
+	// grace_ends_at is when the organization moves to the limited plan (state grace).
+	GraceEndsAt *time.Time `json:"graceEndsAt,omitempty"`
+	// paused counts monitors paused by the plan limit or a removed server.
+	Paused int32 `json:"paused,omitempty"`
+	// reminder is true from the grace reminder day on (2 days left).
+	Reminder   bool       `json:"reminder,omitempty"`
+	RestoredAt *time.Time `json:"restoredAt,omitempty"`
+	Since      *time.Time `json:"since,omitempty"`
+	// state is active, billing_problem, grace, downgraded or restored.
+	State string `json:"state,omitempty"`
+	// will_pause lists the monitors the downgrade pauses, in the fixed order (state grace).
+	WillPause []UptimeLapseMonitor `json:"willPause,omitempty"`
+}
+
+// UptimeLapseMonitor is the API's v1UptimeLapseMonitor object.
+type UptimeLapseMonitor struct {
+	ID     string `json:"id,omitempty"`
+	Name   string `json:"name,omitempty"`
+	Target string `json:"target,omitempty"`
+}
+
+// UptimeMaintenanceWindow is the API's v1UptimeMaintenanceWindow object.
+type UptimeMaintenanceWindow struct {
+	ActiveNow bool       `json:"activeNow,omitempty"`
+	EndsAt    *time.Time `json:"endsAt,omitempty"`
+	ID        string     `json:"id,omitempty"`
+	// monitor_id empty means every monitor of the organization.
+	MonitorID string `json:"monitorId,omitempty"`
+	Note      string `json:"note,omitempty"`
+	// rrule repeats the window (RFC 5545, without DTSTART) in the organization's time zone.
+	Rrule    string     `json:"rrule,omitempty"`
+	StartsAt *time.Time `json:"startsAt,omitempty"`
+}
+
+// UptimeMetricRule: UptimeMetricRule is the rule of a monitor of kind "metric".
+type UptimeMetricRule struct {
+	// for_seconds is how long the condition must hold before the rule fires.
+	ForSeconds int32 `json:"forSeconds,omitempty"`
+	// severity is info, warning or critical.
+	Severity string `json:"severity,omitempty"`
+	// template is a MetricTemplate id (cpu_high, memory_high, disk_high, disk_full_24h,
+	// network_in_high, network_out_high, vm_stopped, gameserver_process_down).
+	Template  string  `json:"template,omitempty"`
+	Threshold float64 `json:"threshold,omitempty"`
+}
+
+// UptimeMonitor is the API's v1UptimeMonitor object.
+type UptimeMonitor struct {
+	// auto is true for a monitor NodeRings created for one of the
+	// organization's own VMs (ping and SSH); it is deleted with the VM.
+	Auto                  bool       `json:"auto,omitempty"`
+	ChannelIDs            []string   `json:"channelIds,omitempty"`
+	Enabled               bool       `json:"enabled,omitempty"`
+	EscalateAfterSeconds  int32      `json:"escalateAfterSeconds,omitempty"`
+	EscalationChannelIDs  []string   `json:"escalationChannelIds,omitempty"`
+	Flapping              bool       `json:"flapping,omitempty"`
+	HeartbeatGraceSeconds int32      `json:"heartbeatGraceSeconds,omitempty"`
+	HeartbeatLastPingAt   *time.Time `json:"heartbeatLastPingAt,omitempty"`
+	HeartbeatSchedule     string     `json:"heartbeatSchedule,omitempty"`
+	ID                    string     `json:"id,omitempty"`
+	IntervalSeconds       int32      `json:"intervalSeconds,omitempty"`
+	// kind is icmp, tcp, udp, http, ssl, dns, game, heartbeat or metric.
+	Kind string `json:"kind,omitempty"`
+	// last_24h is the hourly status strip of the last 24 hours, oldest first.
+	// Set by ListMonitors and GetMonitor.
+	Last24H     []UptimeHour `json:"last24h,omitempty"`
+	LastCheckAt *time.Time   `json:"lastCheckAt,omitempty"`
+	LastError   string       `json:"lastError,omitempty"`
+	// latency_p95_ms is the response-time p95 of the last hour, taken at the
+	// slowest probe location. Set by ListMonitors and GetMonitor when there is data.
+	LatencyP95Ms    float64 `json:"latencyP95Ms,omitempty"`
+	MessageTemplate string  `json:"messageTemplate,omitempty"`
+	// UptimeMetricRule is the rule of a monitor of kind "metric".
+	Metric             *UptimeMetricRule `json:"metric,omitempty"`
+	Name               string            `json:"name,omitempty"`
+	NotifyAfterSeconds int32             `json:"notifyAfterSeconds,omitempty"`
+	// open_incident_id is set while the monitor is down.
+	OpenIncidentID string `json:"openIncidentId,omitempty"`
+	// params are the kind's settings (port, path, keyword, expect_status, record type, game id...).
+	Params               map[string]any `json:"params,omitempty"`
+	RenotifyEverySeconds int32          `json:"renotifyEverySeconds,omitempty"`
+	ResourceID           string         `json:"resourceId,omitempty"`
+	Retry                bool           `json:"retry,omitempty"`
+	// ssl_days_left is the days until the TLS certificate expires, from the
+	// latest check; -1 when unknown or the kind is not ssl or http.
+	SSLDaysLeft int32 `json:"sslDaysLeft,omitempty"`
+	// state is unknown, up, down, degraded or paused.
+	State      string     `json:"state,omitempty"`
+	StateSince *time.Time `json:"stateSince,omitempty"`
+	// suspended_reason is set when the system paused the monitor (ownership, no_eligible_resource).
+	SuspendedReason string      `json:"suspendedReason,omitempty"`
+	Target          string      `json:"target,omitempty"`
+	TimeoutMs       int32       `json:"timeoutMs,omitempty"`
+	Timestamps      *Timestamps `json:"timestamps,omitempty"`
+	// uptime_30d is the time-based uptime percent (0-100) of the last 30
+	// days, like the summary's 30d window. Unset when there is no data or the
+	// plan keeps less history. Set by ListMonitors and GetMonitor.
+	Uptime30D float64 `json:"uptime30d,omitempty"`
+}
+
+// UptimeOverview is the API's v1UptimeOverview object.
+type UptimeOverview struct {
+	Degraded      int32 `json:"degraded,omitempty"`
+	Down          int32 `json:"down,omitempty"`
+	MonitorLimit  int32 `json:"monitorLimit,omitempty"`
+	OpenIncidents int32 `json:"openIncidents,omitempty"`
+	Paused        int32 `json:"paused,omitempty"`
+	Total         int32 `json:"total,omitempty"`
+	Unknown       int32 `json:"unknown,omitempty"`
+	Up            int32 `json:"up,omitempty"`
+}
+
+// UptimeSettings is the API's v1UptimeSettings object.
+type UptimeSettings struct {
+	// timezone is the IANA zone maintenance windows and heartbeat schedules use.
+	Timezone string `json:"timezone,omitempty"`
+}
+
+// UptimeTarget: UptimeTarget is a resource the organization can monitor.
+type UptimeTarget struct {
+	// addresses are the resource's own IP addresses (virtual machines).
+	Addresses []string `json:"addresses,omitempty"`
+	// allocation is "ip:port" of a game server; only that port can be monitored.
+	Allocation string `json:"allocation,omitempty"`
+	// metric_templates are the metric alert templates that work for this resource.
+	MetricTemplates []string `json:"metricTemplates,omitempty"`
+	// monitor_count is the number of the resource's monitors that count
+	// toward the per-resource limit (automatic monitors are left out).
+	MonitorCount int32  `json:"monitorCount,omitempty"`
+	Name         string `json:"name,omitempty"`
+	ResourceID   string `json:"resourceId,omitempty"`
+	// resource_kind is "vm" or "game_server".
+	ResourceKind string `json:"resourceKind,omitempty"`
+}
+
+// UptimeWindow is the API's v1UptimeWindow object.
+type UptimeWindow struct {
+	DowntimeSeconds int64 `json:"downtimeSeconds,omitempty,string"`
+	Outages         int32 `json:"outages,omitempty"`
+	// uptime_percent is time-based and leaves out periods without data; unset when there is no data.
+	UptimePercent float64 `json:"uptimePercent,omitempty"`
+	// window is 24h, 7d, 30d or 90d.
+	Window string `json:"window,omitempty"`
 }
 
 // UsageAggregate is the API's v1UsageAggregate object.
@@ -7784,6 +13176,23 @@ type VMTemplate struct {
 	Timestamps     *Timestamps   `json:"timestamps,omitempty"`
 }
 
+// ValidateDomainContactRequest is the API's v1ValidateDomainContactRequest object.
+type ValidateDomainContactRequest struct {
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Contact *DomainContactInput `json:"contact,omitempty"`
+	Tlds    []string            `json:"tlds,omitempty"`
+}
+
+// ValidateDomainContactResponse is the API's v1ValidateDomainContactResponse object.
+type ValidateDomainContactResponse struct {
+	Errors []ContactFieldError `json:"errors,omitempty"`
+	// Writable contact fields. ASCII only in v1; the server normalizes and validates.
+	Normalized *DomainContactInput `json:"normalized,omitempty"`
+	Valid      bool                `json:"valid,omitempty"`
+	// Non-blocking (e.g. role address for an individual).
+	Warnings []ContactFieldError `json:"warnings,omitempty"`
+}
+
 // ValidateNodeTopologyRequest is the API's v1ValidateNodeTopologyRequest object.
 type ValidateNodeTopologyRequest struct {
 	// Optional node to cross-check the paste against (edit flow). When set, the
@@ -7827,6 +13236,17 @@ const (
 	VerificationTypeHTTPS       VerificationType = "VERIFICATION_TYPE_HTTPS"
 )
 
+// VerifyGameListingOwnershipResponse is the API's v1VerifyGameListingOwnershipResponse object.
+type VerifyGameListingOwnershipResponse struct {
+	// Where the token was found (name, motd, description, tags, rule:<key>).
+	FoundIn string `json:"foundIn,omitempty"`
+	// What to do when the token was not found.
+	Message string `json:"message,omitempty"`
+	// The token to put on the server.
+	Token    string `json:"token,omitempty"`
+	Verified bool   `json:"verified,omitempty"`
+}
+
 // VerifyMFAEnrollmentRequest is the API's v1VerifyMfaEnrollmentRequest object.
 type VerifyMFAEnrollmentRequest struct {
 	Code string `json:"code,omitempty"`
@@ -7855,6 +13275,11 @@ type VirtualMachine struct {
 	// VirtualMachineBandwidthQuota summarizes plan bandwidth allowance and metered usage for graphs/billing UX.
 	// Shared by both bandwidth_egress and bandwidth_ingress on VirtualMachine.
 	BandwidthIngress *VirtualMachineBandwidthQuota `json:"bandwidthIngress,omitempty"`
+	// True when the VM is stopped for non-payment. It cannot be started until
+	// the unpaid invoice is paid.
+	//
+	// Read-only: set by the API.
+	BillingStopped bool `json:"billingStopped,omitempty"`
 	// Features that hypervisor supports (same strings as marketplace ProviderInfo).
 	//
 	// Read-only: set by the API.
@@ -7929,7 +13354,12 @@ type VirtualMachine struct {
 	// The amount of memory in MB allocated to the virtual machine.
 	Memory          int32           `json:"memory,omitempty"`
 	OperationStatus OperationStatus `json:"operationStatus,omitempty"`
-	PlanBillingType BillingType     `json:"planBillingType,omitempty"`
+	// How many more times the customer can charge their card with the Pay button
+	// for this VM's subscription (at most 3 overall).
+	//
+	// Read-only: set by the API.
+	PayAttemptsLeft int32       `json:"payAttemptsLeft,omitempty"`
+	PlanBillingType BillingType `json:"planBillingType,omitempty"`
 	// Marketplace plan code for this VM's subscription (e.g. "DC-CPU-4C-4G-160").
 	//
 	// Read-only: set by the API.
@@ -7964,6 +13394,11 @@ type VirtualMachine struct {
 	// Target storage for full clone.
 	Storage int32    `json:"storage,omitempty"`
 	Tags    []string `json:"tags,omitempty"`
+	// Unpaid (past due or open) invoice of the VM's subscription, if any. Pay it
+	// with InvoiceService.PayInvoice.
+	//
+	// Read-only: set by the API.
+	UnpaidInvoiceID string `json:"unpaidInvoiceId,omitempty"`
 	// The last update timestamp of the virtual machine.
 	//
 	// Read-only: set by the API.
