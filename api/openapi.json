@@ -302,6 +302,50 @@
     },
     "type": "object"
    },
+   "DnsPoolServiceUpdateDnsPoolBody": {
+    "description": "UpdateDnsPoolRequest replaces the pool's settings and its endpoint list\n(endpoints are matched by id; one without an id is new, a missing one is removed).",
+    "properties": {
+     "allDown": {
+      "type": "string"
+     },
+     "channelIds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "endpoints": {
+      "items": {
+       "$ref": "#/components/schemas/v1DnsPoolEndpoint"
+      },
+      "type": "array"
+     },
+     "fallback": {
+      "type": "string"
+     },
+     "forcedEndpointId": {
+      "type": "string"
+     },
+     "holdSeconds": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "locked": {
+      "type": "boolean"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "ttl": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "DnsRecordServiceCheckDnsGeoRecordBody": {
     "properties": {
      "continent": {
@@ -3971,6 +4015,49 @@
     },
     "type": "object"
    },
+   "v1CreateDnsPoolRequest": {
+    "properties": {
+     "allDown": {
+      "type": "string"
+     },
+     "channelIds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "endpoints": {
+      "items": {
+       "$ref": "#/components/schemas/v1DnsPoolEndpoint"
+      },
+      "type": "array"
+     },
+     "fallback": {
+      "type": "string"
+     },
+     "holdSeconds": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "mode": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "ttl": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "type": {
+      "type": "string"
+     },
+     "zoneId": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
    "v1CreateDnsZoneRequest": {
     "properties": {
      "name": {
@@ -5602,6 +5689,262 @@
       "type": "integer"
      },
      "type": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DnsPool": {
+    "description": "DnsPool is one health-checked record.",
+    "properties": {
+     "allDown": {
+      "description": "all_down is the answer when no endpoint is healthy: keep (the last\nanswer, default), all (every endpoint) or fallback (the fallback address).",
+      "type": "string"
+     },
+     "channelIds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "createTime": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "endpoints": {
+      "items": {
+       "$ref": "#/components/schemas/v1DnsPoolEndpoint"
+      },
+      "type": "array"
+     },
+     "fallback": {
+      "type": "string"
+     },
+     "forcedEndpointId": {
+      "description": "forced_endpoint_id answers with one endpoint whatever its health.",
+      "type": "string"
+     },
+     "fqdn": {
+      "type": "string"
+     },
+     "holdSeconds": {
+      "description": "hold_seconds is how long an endpoint must be up before it answers again.",
+      "format": "int32",
+      "type": "integer"
+     },
+     "id": {
+      "type": "string"
+     },
+     "lastError": {
+      "type": "string"
+     },
+     "locked": {
+      "description": "locked keeps the record as it is; health is still tracked.",
+      "type": "boolean"
+     },
+     "mode": {
+      "description": "mode is failover (default), weighted or geo.",
+      "type": "string"
+     },
+     "name": {
+      "description": "name is the owner name relative to the zone (@ for the apex); fqdn the full name.",
+      "type": "string"
+     },
+     "published": {
+      "description": "Read-only state.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "publishedAt": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "regions": {
+      "description": "regions is the answer per continent of a geo pool (read-only).",
+      "items": {
+       "$ref": "#/components/schemas/v1DnsPoolRegion"
+      },
+      "type": "array"
+     },
+     "status": {
+      "description": "status is healthy, failover, all_down, forced, locked, frozen, disabled or pending.",
+      "type": "string"
+     },
+     "ttl": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "type": {
+      "description": "type is A, AAAA or CNAME. A CNAME pool answers with one host name and is failover only.",
+      "type": "string"
+     },
+     "zoneId": {
+      "type": "string"
+     },
+     "zoneName": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DnsPoolDetail": {
+    "properties": {
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/v1DnsPoolEvent"
+      },
+      "type": "array"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/v1DnsPoolPlan"
+     },
+     "pool": {
+      "$ref": "#/components/schemas/v1DnsPool"
+     }
+    },
+    "type": "object"
+   },
+   "v1DnsPoolEndpoint": {
+    "description": "DnsPoolEndpoint is one address a pool can answer with.",
+    "properties": {
+     "address": {
+      "type": "string"
+     },
+     "drained": {
+      "description": "drained takes the endpoint out of the answer until it is cleared.",
+      "type": "boolean"
+     },
+     "healthy": {
+      "description": "Read-only state.",
+      "type": "boolean"
+     },
+     "healthySince": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "id": {
+      "description": "id is empty for a new endpoint in a create or update request.",
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "monitorId": {
+      "description": "monitor_id is the uptime monitor that decides health; empty = always healthy.",
+      "type": "string"
+     },
+     "monitorKind": {
+      "type": "string"
+     },
+     "monitorName": {
+      "type": "string"
+     },
+     "monitorState": {
+      "description": "monitor_state is unknown, up, down, degraded or paused; empty without a monitor.",
+      "type": "string"
+     },
+     "monitorTarget": {
+      "type": "string"
+     },
+     "priority": {
+      "description": "priority 1 answers first; a higher number is a backup. Endpoints that share a priority answer together.",
+      "format": "int32",
+      "type": "integer"
+     },
+     "region": {
+      "description": "region is the continent this endpoint serves in a geo pool: AF, AN, AS,\nEU, NA, OC or SA; empty serves every continent without an endpoint of its own.",
+      "type": "string"
+     },
+     "serving": {
+      "description": "serving is true while the record holds this address.",
+      "type": "boolean"
+     },
+     "weight": {
+      "description": "weight is the endpoint's share of answers in a weighted pool and inside a\nregion of a geo pool (1 to 1000, default 1).",
+      "format": "int32",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "v1DnsPoolEvent": {
+    "description": "DnsPoolEvent is one change of the record.",
+    "properties": {
+     "createTime": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "detail": {
+      "type": "string"
+     },
+     "fromAnswers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "description": "kind is created, failover, recovery, manual, all_down, repair, frozen or unfrozen.",
+      "type": "string"
+     },
+     "toAnswers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1DnsPoolPlan": {
+    "description": "DnsPoolPlan is what the organization may use.",
+    "properties": {
+     "maxEndpoints": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "maxPools": {
+      "format": "int32",
+      "type": "integer"
+     },
+     "maxTtl": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "minTtl": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "tier": {
+      "description": "tier is \"customer\" while the organization has an active NodeRings asset, \"free\" otherwise.",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "v1DnsPoolRegion": {
+    "description": "DnsPoolRegion is what one continent gets from a geo pool right now.",
+    "properties": {
+     "answers": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "region": {
+      "description": "region is a continent code, or \"default\" for every other visitor.",
+      "type": "string"
+     },
+     "source": {
+      "description": "source is the region whose endpoints answer: the region itself, the\nnearest region with a healthy endpoint, or \"default\".",
       "type": "string"
      }
     },
@@ -9159,6 +9502,24 @@
      "records": {
       "items": {
        "$ref": "#/components/schemas/v1DnsGeoRecord"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "v1ListDnsPoolsResponse": {
+    "properties": {
+     "available": {
+      "description": "available is false when DNS Failover is not open to the organization.",
+      "type": "boolean"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/v1DnsPoolPlan"
+     },
+     "pools": {
+      "items": {
+       "$ref": "#/components/schemas/v1DnsPool"
       },
       "type": "array"
      }
@@ -19949,6 +20310,170 @@
     },
     "tags": [
      "DnsRecordService"
+    ]
+   }
+  },
+  "/v1/dns/pools": {
+   "get": {
+    "operationId": "DnsPoolService_ListDnsPools",
+    "parameters": [
+     {
+      "description": "zone_id limits the list to one zone (optional).",
+      "in": "query",
+      "name": "zoneId",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1ListDnsPoolsResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DNS Failover"
+    ]
+   },
+   "post": {
+    "operationId": "DnsPoolService_CreateDnsPool",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/v1CreateDnsPoolRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DnsPoolDetail"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DNS Failover"
+    ]
+   }
+  },
+  "/v1/dns/pools/{id}": {
+   "delete": {
+    "operationId": "DnsPoolService_DeleteDnsPool",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "description": "delete_record also removes the DNS record; otherwise it stays as a normal record with its current addresses.",
+      "in": "query",
+      "name": "deleteRecord",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1SuccessResponse"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DNS Failover"
+    ]
+   },
+   "get": {
+    "operationId": "DnsPoolService_GetDnsPool",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DnsPoolDetail"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DNS Failover"
+    ]
+   },
+   "put": {
+    "operationId": "DnsPoolService_UpdateDnsPool",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DnsPoolServiceUpdateDnsPoolBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/v1DnsPoolDetail"
+        }
+       }
+      },
+      "description": "A successful response."
+     }
+    },
+    "tags": [
+     "DNS Failover"
     ]
    }
   },
@@ -36109,6 +36634,10 @@
   },
   {
    "name": "CouponService"
+  },
+  {
+   "description": "Health-checked DNS records: pools, endpoints, manual controls and the event history.",
+   "name": "DNS Failover"
   }
  ]
 }

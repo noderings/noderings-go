@@ -64,6 +64,33 @@ func ExampleDNSRecordService_UpsertDNSRecord() {
 	}
 }
 
+// Put a health-checked record in front of two servers. DNS Failover steers
+// visitors with DNS answers; it is not a proxy, and a change reaches most
+// visitors within one to two minutes, never instantly. An update replaces the
+// whole pool, so send every setting and every endpoint each time.
+func ExampleDNSFailoverService_CreateDNSPool() {
+	client, _ := noderings.NewClient(os.Getenv("NODERINGS_TOKEN"))
+	ctx := context.Background()
+	list, err := client.DNSFailover.ListDNSPools(ctx, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if !list.Available {
+		log.Fatal("DNS Failover is in early access and not open to this organization yet")
+	}
+	detail, err := client.DNSFailover.CreateDNSPool(ctx, &noderings.CreateDNSPoolRequest{
+		ZoneID: "your-zone-id", Name: "app", Type: "A", TTL: 60,
+		Endpoints: []noderings.DNSPoolEndpoint{
+			{Address: "203.0.113.10", Label: "primary", Priority: 1, MonitorID: "uptime-monitor-id"},
+			{Address: "203.0.113.11", Label: "backup", Priority: 2},
+		},
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(detail.Pool.FQDN, "answers with", detail.Pool.Published)
+}
+
 // Errors carry the API's status code; helpers check the common cases.
 func ExampleIsNotFound() {
 	client, _ := noderings.NewClient(os.Getenv("NODERINGS_TOKEN"))

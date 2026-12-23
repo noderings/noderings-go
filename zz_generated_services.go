@@ -1561,6 +1561,89 @@ func (s *CreditService) RedeemPromoCode(ctx context.Context, body *RedeemPromoCo
 	return out, nil
 }
 
+// DNSFailoverService calls the NodeRings DNS Failover API.
+type DNSFailoverService struct{ client *Client }
+
+// CreateDNSPool calls POST /v1/dns/pools.
+func (s *DNSFailoverService) CreateDNSPool(ctx context.Context, body *CreateDNSPoolRequest) (*DNSPoolDetail, error) {
+	out := new(DNSPoolDetail)
+	err := s.client.call(ctx, &request{method: http.MethodPost, path: "/v1/dns/pools", query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DeleteDNSPoolParams are the query parameters of DNSFailoverService.DeleteDNSPool.
+type DeleteDNSPoolParams struct {
+	// delete_record also removes the DNS record; otherwise it stays as a normal record with its current addresses.
+	DeleteRecord *bool
+}
+
+func (p *DeleteDNSPoolParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "deleteRecord", p.DeleteRecord)
+	return q
+}
+
+// DeleteDNSPool calls DELETE /v1/dns/pools/{id}.
+func (s *DNSFailoverService) DeleteDNSPool(ctx context.Context, id string, params *DeleteDNSPoolParams) (*SuccessResponse, error) {
+	out := new(SuccessResponse)
+	err := s.client.call(ctx, &request{method: http.MethodDelete, path: "/v1/dns/pools/" + url.PathEscape(id), query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetDNSPool calls GET /v1/dns/pools/{id}.
+func (s *DNSFailoverService) GetDNSPool(ctx context.Context, id string) (*DNSPoolDetail, error) {
+	out := new(DNSPoolDetail)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/dns/pools/" + url.PathEscape(id), query: nil, body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ListDNSPoolsParams are the query parameters of DNSFailoverService.ListDNSPools.
+type ListDNSPoolsParams struct {
+	// zone_id limits the list to one zone (optional).
+	ZoneID string
+}
+
+func (p *ListDNSPoolsParams) values() url.Values {
+	q := url.Values{}
+	if p == nil {
+		return q
+	}
+	addQuery(q, "zoneId", p.ZoneID)
+	return q
+}
+
+// ListDNSPools calls GET /v1/dns/pools.
+func (s *DNSFailoverService) ListDNSPools(ctx context.Context, params *ListDNSPoolsParams) (*ListDNSPoolsResponse, error) {
+	out := new(ListDNSPoolsResponse)
+	err := s.client.call(ctx, &request{method: http.MethodGet, path: "/v1/dns/pools", query: params.values(), body: nil, idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// UpdateDNSPool calls PUT /v1/dns/pools/{id}.
+func (s *DNSFailoverService) UpdateDNSPool(ctx context.Context, id string, body *UpdateDNSPoolBody) (*DNSPoolDetail, error) {
+	out := new(DNSPoolDetail)
+	err := s.client.call(ctx, &request{method: http.MethodPut, path: "/v1/dns/pools/" + url.PathEscape(id), query: nil, body: bodyOrNil(body), idempotent: false}, out)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DNSRecordService calls the NodeRings DnsRecordService API.
 type DNSRecordService struct{ client *Client }
 
@@ -9989,6 +10072,8 @@ type services struct {
 	Coupon *CouponService
 	// Credit calls the CreditService API.
 	Credit *CreditService
+	// DNSFailover calls the DNS Failover API.
+	DNSFailover *DNSFailoverService
 	// DNSRecord calls the DnsRecordService API.
 	DNSRecord *DNSRecordService
 	// DNSZone calls the DnsZoneService API.
@@ -10119,6 +10204,7 @@ func (c *Client) initServices() {
 	c.CloudInitUserData = &CloudInitUserDataService{client: c}
 	c.Coupon = &CouponService{client: c}
 	c.Credit = &CreditService{client: c}
+	c.DNSFailover = &DNSFailoverService{client: c}
 	c.DNSRecord = &DNSRecordService{client: c}
 	c.DNSZone = &DNSZoneService{client: c}
 	c.DNSSEC = &DNSSECService{client: c}

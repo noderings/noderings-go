@@ -6,6 +6,14 @@ All notable changes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `Client.DNSFailover`: list, get, create, update and delete DNS Failover pools (health-checked
+  A, AAAA and CNAME records with failover, weighted and geo modes). The feature is in early
+  access: `ListDNSPools` returns `Available: false` for organizations it is not open to. It steers
+  visitors with DNS answers and is not a proxy; a change reaches most visitors within one to two
+  minutes.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added
