@@ -5,7 +5,8 @@ Thanks for helping improve noderings-go.
 1. Open an issue before large changes.
 2. Do not edit `zz_generated_*.go` by hand. Change the generator in `internal/gen` (or update
    `api/openapi.json`) and run `go generate ./...`. CI fails when the generated code is stale.
-3. `go test -race ./...` and `golangci-lint run` must pass. The unit tests need no token.
+3. `make check` must pass (golangci-lint v2.16.0, `go mod tidy -diff`, `go test -race ./...`).
+   The unit tests need no token.
 4. For changes that affect requests, also run the live tests against your own organization:
 
    ```sh

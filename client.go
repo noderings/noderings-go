@@ -280,7 +280,7 @@ func (c *Client) wait(ctx context.Context, attempt int, hint time.Duration) erro
 	if d > c.maxBackoff || d <= 0 {
 		d = c.maxBackoff
 	}
-	d = d/2 + time.Duration(rand.Int64N(int64(d)/2+1)) // jitter
+	d = d/2 + time.Duration(rand.Int64N(int64(d)/2+1)) //nolint:gosec // G404: retry jitter needs no cryptographic randomness
 	if hint > d {
 		d = min(hint, c.maxBackoff)
 	}

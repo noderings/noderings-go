@@ -819,10 +819,10 @@ func sortedKeys[V any](m map[string]V) []string {
 func writeGo(path string, src []byte) {
 	out, err := format.Source(src)
 	if err != nil {
-		_ = os.WriteFile(path+".broken", src, 0o644)
+		_ = os.WriteFile(path+".broken", src, 0o644) //nolint:gosec // G306: generated Go source is committed and world-readable
 		log.Fatalf("formatting %s: %v (unformatted source in %s.broken)", path, err, path)
 	}
-	if err := os.WriteFile(path, out, 0o644); err != nil {
+	if err := os.WriteFile(path, out, 0o644); err != nil { //nolint:gosec // G306: generated Go source is committed and world-readable
 		log.Fatal(err)
 	}
 }
