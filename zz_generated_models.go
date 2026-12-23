@@ -133,6 +133,21 @@ type UpdateCouponCodeBody struct {
 	ValidUntil     *time.Time `json:"validUntil,omitempty"`
 }
 
+// UpdateDNSPoolBody: UpdateDnsPoolRequest replaces the pool's settings and its endpoint list
+// (endpoints are matched by id; one without an id is new, a missing one is removed).
+type UpdateDNSPoolBody struct {
+	AllDown          string            `json:"allDown,omitempty"`
+	ChannelIDs       []string          `json:"channelIds,omitempty"`
+	Enabled          *bool             `json:"enabled,omitempty"`
+	Endpoints        []DNSPoolEndpoint `json:"endpoints,omitempty"`
+	Fallback         string            `json:"fallback,omitempty"`
+	ForcedEndpointID string            `json:"forcedEndpointId,omitempty"`
+	HoldSeconds      int32             `json:"holdSeconds,omitempty"`
+	Locked           *bool             `json:"locked,omitempty"`
+	Mode             string            `json:"mode,omitempty"`
+	TTL              int64             `json:"ttl,omitempty"`
+}
+
 // CheckDNSGeoRecordBody is the API's DnsRecordServiceCheckDnsGeoRecordBody object.
 type CheckDNSGeoRecordBody struct {
 	Continent string `json:"continent,omitempty"`
@@ -2075,6 +2090,20 @@ type CreateCouponResponse struct {
 	Coupon *Coupon `json:"coupon,omitempty"`
 }
 
+// CreateDNSPoolRequest is the API's v1CreateDnsPoolRequest object.
+type CreateDNSPoolRequest struct {
+	AllDown     string            `json:"allDown,omitempty"`
+	ChannelIDs  []string          `json:"channelIds,omitempty"`
+	Endpoints   []DNSPoolEndpoint `json:"endpoints,omitempty"`
+	Fallback    string            `json:"fallback,omitempty"`
+	HoldSeconds int32             `json:"holdSeconds,omitempty"`
+	Mode        string            `json:"mode,omitempty"`
+	Name        string            `json:"name,omitempty"`
+	TTL         int64             `json:"ttl,omitempty"`
+	Type        string            `json:"type,omitempty"`
+	ZoneID      string            `json:"zoneId,omitempty"`
+}
+
 // CreateDNSZoneRequest is the API's v1CreateDnsZoneRequest object.
 type CreateDNSZoneRequest struct {
 	Name string `json:"name,omitempty"`
@@ -2861,6 +2890,113 @@ type DNSGeoRecord struct {
 	Regions      map[string]string `json:"regions,omitempty"`
 	TTL          int64             `json:"ttl,omitempty"`
 	Type         string            `json:"type,omitempty"`
+}
+
+// DNSPool: DnsPool is one health-checked record.
+type DNSPool struct {
+	// all_down is the answer when no endpoint is healthy: keep (the last
+	// answer, default), all (every endpoint) or fallback (the fallback address).
+	AllDown    string            `json:"allDown,omitempty"`
+	ChannelIDs []string          `json:"channelIds,omitempty"`
+	CreateTime *time.Time        `json:"createTime,omitempty"`
+	Enabled    bool              `json:"enabled,omitempty"`
+	Endpoints  []DNSPoolEndpoint `json:"endpoints,omitempty"`
+	Fallback   string            `json:"fallback,omitempty"`
+	// forced_endpoint_id answers with one endpoint whatever its health.
+	ForcedEndpointID string `json:"forcedEndpointId,omitempty"`
+	FQDN             string `json:"fqdn,omitempty"`
+	// hold_seconds is how long an endpoint must be up before it answers again.
+	HoldSeconds int32  `json:"holdSeconds,omitempty"`
+	ID          string `json:"id,omitempty"`
+	LastError   string `json:"lastError,omitempty"`
+	// locked keeps the record as it is; health is still tracked.
+	Locked bool `json:"locked,omitempty"`
+	// mode is failover (default), weighted or geo.
+	Mode string `json:"mode,omitempty"`
+	// name is the owner name relative to the zone (@ for the apex); fqdn the full name.
+	Name string `json:"name,omitempty"`
+	// Read-only state.
+	Published   []string   `json:"published,omitempty"`
+	PublishedAt *time.Time `json:"publishedAt,omitempty"`
+	// regions is the answer per continent of a geo pool (read-only).
+	Regions []DNSPoolRegion `json:"regions,omitempty"`
+	// status is healthy, failover, all_down, forced, locked, frozen, disabled or pending.
+	Status string `json:"status,omitempty"`
+	TTL    int64  `json:"ttl,omitempty"`
+	// type is A, AAAA or CNAME. A CNAME pool answers with one host name and is failover only.
+	Type     string `json:"type,omitempty"`
+	ZoneID   string `json:"zoneId,omitempty"`
+	ZoneName string `json:"zoneName,omitempty"`
+}
+
+// DNSPoolDetail is the API's v1DnsPoolDetail object.
+type DNSPoolDetail struct {
+	Events []DNSPoolEvent `json:"events,omitempty"`
+	// DnsPoolPlan is what the organization may use.
+	Plan *DNSPoolPlan `json:"plan,omitempty"`
+	// DnsPool is one health-checked record.
+	Pool *DNSPool `json:"pool,omitempty"`
+}
+
+// DNSPoolEndpoint: DnsPoolEndpoint is one address a pool can answer with.
+type DNSPoolEndpoint struct {
+	Address string `json:"address,omitempty"`
+	// drained takes the endpoint out of the answer until it is cleared.
+	Drained *bool `json:"drained,omitempty"`
+	// Read-only state.
+	Healthy      *bool      `json:"healthy,omitempty"`
+	HealthySince *time.Time `json:"healthySince,omitempty"`
+	// id is empty for a new endpoint in a create or update request.
+	ID    string `json:"id,omitempty"`
+	Label string `json:"label,omitempty"`
+	// monitor_id is the uptime monitor that decides health; empty = always healthy.
+	MonitorID   string `json:"monitorId,omitempty"`
+	MonitorKind string `json:"monitorKind,omitempty"`
+	MonitorName string `json:"monitorName,omitempty"`
+	// monitor_state is unknown, up, down, degraded or paused; empty without a monitor.
+	MonitorState  string `json:"monitorState,omitempty"`
+	MonitorTarget string `json:"monitorTarget,omitempty"`
+	// priority 1 answers first; a higher number is a backup. Endpoints that share a priority answer together.
+	Priority int32 `json:"priority,omitempty"`
+	// region is the continent this endpoint serves in a geo pool: AF, AN, AS,
+	// EU, NA, OC or SA; empty serves every continent without an endpoint of its own.
+	Region string `json:"region,omitempty"`
+	// serving is true while the record holds this address.
+	Serving *bool `json:"serving,omitempty"`
+	// weight is the endpoint's share of answers in a weighted pool and inside a
+	// region of a geo pool (1 to 1000, default 1).
+	Weight int32 `json:"weight,omitempty"`
+}
+
+// DNSPoolEvent: DnsPoolEvent is one change of the record.
+type DNSPoolEvent struct {
+	CreateTime  *time.Time `json:"createTime,omitempty"`
+	Detail      string     `json:"detail,omitempty"`
+	FromAnswers []string   `json:"fromAnswers,omitempty"`
+	ID          string     `json:"id,omitempty"`
+	// kind is created, failover, recovery, manual, all_down, repair, frozen or unfrozen.
+	Kind      string   `json:"kind,omitempty"`
+	ToAnswers []string `json:"toAnswers,omitempty"`
+}
+
+// DNSPoolPlan: DnsPoolPlan is what the organization may use.
+type DNSPoolPlan struct {
+	MaxEndpoints int32 `json:"maxEndpoints,omitempty"`
+	MaxPools     int32 `json:"maxPools,omitempty"`
+	MaxTTL       int64 `json:"maxTtl,omitempty"`
+	MinTTL       int64 `json:"minTtl,omitempty"`
+	// tier is "customer" while the organization has an active NodeRings asset, "free" otherwise.
+	Tier string `json:"tier,omitempty"`
+}
+
+// DNSPoolRegion: DnsPoolRegion is what one continent gets from a geo pool right now.
+type DNSPoolRegion struct {
+	Answers []string `json:"answers,omitempty"`
+	// region is a continent code, or "default" for every other visitor.
+	Region string `json:"region,omitempty"`
+	// source is the region whose endpoints answer: the region itself, the
+	// nearest region with a healthy endpoint, or "default".
+	Source string `json:"source,omitempty"`
 }
 
 // DNSRecord is the API's v1DnsRecord object.
@@ -4545,6 +4681,15 @@ type ListDNSGeoLocationsResponse struct {
 // ListDNSGeoRecordsResponse is the API's v1ListDnsGeoRecordsResponse object.
 type ListDNSGeoRecordsResponse struct {
 	Records []DNSGeoRecord `json:"records,omitempty"`
+}
+
+// ListDNSPoolsResponse is the API's v1ListDnsPoolsResponse object.
+type ListDNSPoolsResponse struct {
+	// available is false when DNS Failover is not open to the organization.
+	Available bool `json:"available,omitempty"`
+	// DnsPoolPlan is what the organization may use.
+	Plan  *DNSPoolPlan `json:"plan,omitempty"`
+	Pools []DNSPool    `json:"pools,omitempty"`
 }
 
 // ListDNSRecordsResponse is the API's v1ListDnsRecordsResponse object.
